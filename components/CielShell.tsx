@@ -6,11 +6,11 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   BookOpen,
+  Compass,
   Home,
   Kanban,
   MessageSquare,
   Settings,
-  Sun,
   Wallet,
 } from "lucide-react";
 import { resolveTimeTheme, type TimeThemeKey } from "@/lib/time-theme";
@@ -68,7 +68,7 @@ export function CielShell({
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] pb-24 md:pb-6 md:pl-22">
-      {/* Desktop Floating Rail */}
+      {/* Desktop Floating Rail (V7 FigCraft Parity) */}
       <aside
         aria-label="Navigasi Utama"
         className="hidden md:flex fixed left-4 top-4 bottom-4 w-14 flex-col items-center justify-between py-4 rounded-[26px] bg-[var(--rail-bg)] border border-[var(--border-subtle)] z-30"
@@ -82,7 +82,7 @@ export function CielShell({
         </Link>
 
         <nav className="flex flex-col gap-2">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.slice(0, 6).map((item) => {
             const active =
               item.href === "/"
                 ? pathname === "/"
@@ -106,15 +106,33 @@ export function CielShell({
           })}
         </nav>
 
-        <button
-          type="button"
-          onClick={handleCycleTheme}
-          title={`Tema: ${activeMeta.label} (${themePref})`}
-          aria-label="Ganti fase waktu Mimikyu"
-          className="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center text-[#C5BEB8] hover:text-white cursor-pointer"
-        >
-          <Sun className="w-4 h-4" />
-        </button>
+        <div className="flex flex-col items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleCycleTheme}
+            title={`Tema: ${activeMeta.label} (${themePref})`}
+            aria-label="Ganti fase waktu Mimikyu"
+            className="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center text-[#C5BEB8] hover:text-white cursor-pointer"
+          >
+            <Compass className="w-4 h-4" />
+          </button>
+          <Link
+            href="/settings"
+            title="Settings & Profil Ciel"
+            aria-label="Settings & Profil"
+            className={`w-10 h-10 rounded-full overflow-hidden border-2 transition-colors ${
+              pathname.startsWith("/settings")
+                ? "border-[var(--amber)] ring-2 ring-[var(--amber)]/40"
+                : "border-[var(--amber)]/75 hover:border-[var(--amber)]"
+            }`}
+          >
+            <img
+              src="/assets/ciel-avatar.png"
+              alt="Ciel"
+              className="w-full h-full object-cover"
+            />
+          </Link>
+        </div>
       </aside>
 
       {/* Main Content Container */}

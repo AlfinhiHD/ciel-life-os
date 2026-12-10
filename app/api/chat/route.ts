@@ -151,7 +151,7 @@ export async function POST(req: NextRequest) {
     await sendTelegramMessage({
       chatId: hqGroupId,
       messageThreadId: threadMap[topic],
-      text: `[Web -> #${topic}] ${text}\n\nCiel: ${replyText}`,
+      text: `Alfin (via Web): ${text}\n\n${replyText}`,
     });
   }
 

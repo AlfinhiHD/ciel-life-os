@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CielShell } from "./CielShell";
+import { EmptyState } from "./EmptyState";
+import { MimikyuDatePicker } from "./MimikyuDatePicker";
 import { PaceRing } from "./PaceRing";
 import { resolveTimeTheme } from "@/lib/time-theme";
 import type {
@@ -70,6 +72,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
   const [quickInput, setQuickInput] = useState("");
   const [quickWallet, setQuickWallet] = useState("BNI (Harian)");
   const [quickTaskCat, setQuickTaskCat] = useState<TaskCategory>("Kantor");
+  const [quickTaskDue, setQuickTaskDue] = useState("");
   const [quickImageB64, setQuickImageB64] = useState("");
   const [quickImageMime, setQuickImageMime] = useState("image/jpeg");
   const [statusToast, setStatusToast] = useState("");
@@ -142,7 +145,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
             },
           }));
           setChatReply(
-            `"${json.estimate.title} (~${json.estimate.calories} kcal, P ${json.estimate.proteinG}g) udah masuk health.food_logs!"`
+            `"${json.estimate.title} (~${json.estimate.calories} kcal, P ${json.estimate.proteinG}g) udah kucatat ke health.food_logs ya!"`
           );
           flash(`Makan dicatat: +${json.estimate.calories} kcal`);
         }
@@ -154,6 +157,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
             title: text,
             category: quickTaskCat,
             status: "focus",
+            dueDate: quickTaskDue || null,
           }),
         });
         const json = (await res.json()) as { task?: DashboardSnapshot["tasks"][number] };
@@ -181,6 +185,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
       }
       setChatInput("");
       setQuickInput("");
+      setQuickTaskDue("");
       setQuickImageB64("");
       setQuickModalOpen(false);
     } finally {
@@ -276,7 +281,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         <Link
           key={id}
           href="/health"
-          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] hover:border-[var(--border-default)] transition-colors block"
+          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] hover:border-[var(--border-default)] transition-colors flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-bold">Calories Taken</h2>
@@ -288,33 +293,35 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           </div>
           <div className="flex items-center gap-4">
             <PaceRing
+              variant="segmented"
+              size={120}
               ratio={
                 data.calories.caloriesIn / Math.max(1, data.calories.baselineTdee)
               }
               valueLabel={data.calories.caloriesIn.toLocaleString("id-ID")}
               subLabel="kcal masuk"
             />
-            <div className="flex-1 space-y-1.5 text-xs font-mono">
-              <div className="flex justify-between">
+            <div className="flex-1 space-y-2 text-xs">
+              <div className="flex justify-between font-mono">
                 <span className="text-[var(--text-muted)]">Baseline (Non-Sport)</span>
                 <span className="font-semibold tabular-nums">
                   {data.calories.baselineTdee.toLocaleString("id-ID")} kcal
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between font-mono">
                 <span className="text-[var(--text-muted)]">Strava Sport Burn</span>
                 <span className="text-[var(--sage)] font-semibold tabular-nums">
                   -{data.calories.stravaBurn} kcal
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Protein ISSN</span>
-                <span className="font-semibold tabular-nums">
-                  {data.calories.proteinG}/{data.calories.proteinTargetG}g
+              <div className="flex justify-between font-mono">
+                <span className="text-[var(--text-muted)]">Est. Net Defisit</span>
+                <span className="font-bold text-[var(--amber)] tabular-nums">
+                  {data.calories.netDelta} kcal
                 </span>
               </div>
-              <p className="text-[11px] text-[var(--text-muted)] pt-1 font-sans">
-                Rekap EOD dikirim otomatis ke Telegram #briefing.
+              <p className="text-[11px] text-[var(--text-muted)] pt-1">
+                Laporan EOD otomatis dikirim ke Telegram #briefing.
               </p>
             </div>
           </div>
@@ -326,7 +333,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
       return (
         <section
           key={id}
-          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)]"
+          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-bold">Ciel Learn</h2>
@@ -334,44 +341,54 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
               Urut Due Date
             </span>
           </div>
-          <div className="space-y-2.5">
-            {data.learnSummary.map((c) => {
-              const pct = Math.min(
-                100,
-                Math.round((c.completedCount / Math.max(1, c.totalCount)) * 100)
-              );
-              return (
-                <Link
-                  key={c.slug}
-                  href={`/learn?slug=${encodeURIComponent(c.slug)}`}
-                  className="block rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 hover:border-[var(--border-default)] transition-colors"
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                    <span className="truncate">{c.title}</span>
-                    <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--amber)]">
-                      Due: {c.dueDate}
-                    </span>
-                  </div>
-                  <div className="mt-2 h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[var(--amber)]"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono">
-                    <span>
-                      {c.completedCount}/{c.totalCount} materi · {pct}%
-                    </span>
-                    {c.voiceDrillNextPhase ? (
-                      <span className="text-[var(--amber)]">Voice: Next Phase</span>
-                    ) : (
-                      <span>Saku Catatan .md</span>
-                    )}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+          {data.learnSummary.length === 0 ? (
+            <EmptyState
+              compact
+              title="Belum ada kursus aktif"
+              description="Buka Learn Studio untuk mulai materi dari ciel-learn."
+              actionLabel="Buka /learn"
+              actionHref="/learn"
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {data.learnSummary.map((c) => {
+                const pct = Math.min(
+                  100,
+                  Math.round((c.completedCount / Math.max(1, c.totalCount)) * 100)
+                );
+                return (
+                  <Link
+                    key={c.slug}
+                    href={`/learn?slug=${encodeURIComponent(c.slug)}`}
+                    className="block rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 hover:border-[var(--border-default)] transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                      <span className="truncate">{c.title}</span>
+                      <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--amber)]">
+                        Due: {c.dueDate}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--amber)]"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono">
+                      <span>
+                        {c.completedCount}/{c.totalCount} materi · {pct}%
+                      </span>
+                      {c.voiceDrillNextPhase ? (
+                        <span className="text-[var(--amber)]">Voice: Next Phase</span>
+                      ) : (
+                        <span className="text-[var(--amber)]">Lanjut Baca -&gt;</span>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </section>
       );
     }
@@ -381,54 +398,61 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         <Link
           key={id}
           href="/finance"
-          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] hover:border-[var(--border-default)] transition-colors block"
+          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] hover:border-[var(--border-default)] transition-colors flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-base font-bold">Diablo Finance</h2>
-            <span className="text-[11px] font-mono text-[var(--text-muted)]">
-              {data.finance.paydayLabel}
-            </span>
-          </div>
-          <div className="text-xs text-[var(--text-muted)]">Boleh Dipakai Hari Ini</div>
-          <div className="text-2xl font-bold tabular-nums mt-0.5">
-            Rp {data.finance.safeToSpendDaily.toLocaleString("id-ID")}
-          </div>
-
-          <div className="mt-3">
-            <div className="flex justify-between text-xs font-mono mb-1">
-              <span>Keluar Rp {data.finance.spentToday.toLocaleString("id-ID")}</span>
-              <span className="text-[var(--text-muted)]">
-                Jatah Rp {data.finance.dailyQuota.toLocaleString("id-ID")} ({data.finance.usedPct}%)
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-base font-bold">Diablo Finance</h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--sage)]">
+                {data.finance.paydayLabel} · Aman
               </span>
             </div>
-            <div className="h-2 rounded-full bg-[var(--track-bg)] overflow-hidden">
-              <div
-                className="h-full rounded-full bg-[var(--amber)]"
-                style={{ width: `${data.finance.usedPct}%` }}
-              />
+            <div className="text-xs text-[var(--text-muted)]">Boleh Dipakai Hari Ini</div>
+            <div className="text-2xl font-bold tabular-nums mt-0.5">
+              Rp {data.finance.safeToSpendDaily.toLocaleString("id-ID")}
             </div>
-          </div>
 
-          <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex flex-wrap gap-2">
-            {data.finance.debtsSummary.length === 0 ? (
-              <span className="text-[11px] text-[var(--text-muted)]">
-                Tidak ada utang/piutang terbuka.
-              </span>
-            ) : (
-              data.finance.debtsSummary.map((d) => (
-                <span
-                  key={d.label}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-mono border ${
-                    d.amount >= 0
-                      ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
-                      : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
-                  }`}
-                >
-                  {d.label} {d.amount >= 0 ? "+" : "-"}Rp{" "}
-                  {Math.abs(Math.round(d.amount / 1000))}rb
+            <div className="mt-3">
+              <div className="flex justify-between text-xs font-mono mb-1">
+                <span>Keluar Rp {data.finance.spentToday.toLocaleString("id-ID")}</span>
+                <span className="text-[var(--text-muted)]">
+                  Jatah Rp {data.finance.dailyQuota.toLocaleString("id-ID")} ({data.finance.usedPct}%)
                 </span>
-              ))
-            )}
+              </div>
+              <div className="h-2 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[var(--amber)]"
+                  style={{ width: `${data.finance.usedPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-3 pt-3 border-t border-[var(--border-subtle)]">
+            <div className="text-[11px] text-[var(--text-muted)] mb-1.5">
+              Pengingat Utang &amp; Piutang
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {data.finance.debtsSummary.length === 0 ? (
+                <span className="text-[11px] font-mono text-[var(--sage)]">
+                  Bersih — tidak ada utang/piutang terbuka.
+                </span>
+              ) : (
+                data.finance.debtsSummary.map((d) => (
+                  <span
+                    key={d.label}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-mono border ${
+                      d.amount >= 0
+                        ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                        : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+                    }`}
+                  >
+                    {d.label} {d.amount >= 0 ? "+" : "-"}Rp{" "}
+                    {Math.abs(Math.round(d.amount / 1000))}rb
+                  </span>
+                ))
+              )}
+            </div>
           </div>
         </Link>
       );
@@ -438,7 +462,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
       return (
         <section
           key={id}
-          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)]"
+          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-bold">Task &amp; Kanban</h2>
@@ -449,20 +473,33 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
               Buka Board -&gt;
             </Link>
           </div>
-          <div className="space-y-2">
-            {data.tasks.slice(0, 4).map((t) => (
-              <Link
-                key={t.id}
-                href="/board"
-                className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 text-xs hover:border-[var(--border-default)]"
-              >
-                <span className="truncate font-medium">{t.title}</span>
-                <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--text-secondary)]">
-                  {CAT_BADGE[t.category] || t.category}
-                </span>
-              </Link>
-            ))}
-          </div>
+          {data.tasks.length === 0 ? (
+            <EmptyState
+              compact
+              title="Belum ada task aktif"
+              description="Catat tugas Kantor, Project Mandiri, atau Learn di papan Kanbanmu."
+              actionLabel="+ Tambah Task"
+              onAction={() => {
+                setQuickTab("kanban");
+                setQuickModalOpen(true);
+              }}
+            />
+          ) : (
+            <div className="space-y-2">
+              {data.tasks.slice(0, 4).map((t) => (
+                <Link
+                  key={t.id}
+                  href="/board"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 text-xs hover:border-[var(--border-default)]"
+                >
+                  <span className="truncate font-medium">{t.title}</span>
+                  <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--amber)]">
+                    {CAT_BADGE[t.category] || t.category}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       );
     }
@@ -504,7 +541,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2">
               <span>
-                Rokok{" "}
+                Rokok Tapering{" "}
                 <strong className="tabular-nums">
                   {data.habits.smokingToday}/{data.habits.smokingQuota} btg
                 </strong>
@@ -531,7 +568,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
             </div>
             <div className="flex items-center justify-between rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2">
               <span>
-                Tidur ({sleepHours}j {sleepMins}m)
+                Tidur Tepat ({sleepHours}j {sleepMins}m)
               </span>
               <button
                 type="button"
@@ -549,7 +586,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     return (
       <section
         key={id}
-        className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)]"
+        className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between"
       >
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-base font-bold">Agenda &amp; Deadline</h2>
@@ -590,31 +627,41 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           </form>
         ) : null}
 
-        <div className="space-y-2">
-          {data.agendas.slice(0, 4).map((ag) => (
-            <div
-              key={ag.id}
-              className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 text-xs"
-            >
-              <div className="min-w-0">
-                <div className="font-semibold truncate">{ag.title}</div>
-                <div className="text-[11px] text-[var(--text-muted)]">
-                  Tag: {ag.tag} {ag.note ? `· ${ag.note}` : ""}
+        {data.agendas.length === 0 ? (
+          <EmptyState
+            compact
+            title="Belum ada agenda mendatang"
+            description="Pasang pengingat event Game, Bioskop, atau Marathon ber-tag agar terpantau di #briefing."
+            actionLabel="+ Tambah Agenda"
+            onAction={() => setAddingAgenda(true)}
+          />
+        ) : (
+          <div className="space-y-2">
+            {data.agendas.slice(0, 4).map((ag) => (
+              <div
+                key={ag.id}
+                className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="font-semibold truncate">{ag.title}</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    Tag: {ag.tag} {ag.note ? `· ${ag.note}` : ""}
+                  </div>
                 </div>
+                <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[10px] font-mono">
+                  {ag.tag}
+                </span>
               </div>
-              <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[10px] font-mono">
-                {ag.tag}
-              </span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     );
   }
 
   return (
     <CielShell isDemo={data.isDemo} initialTheme={data.user.timeTheme}>
-      {/* Top Header */}
+      {/* Top Header (V7 FigCraft 3-Pill Parity) */}
       <header className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
@@ -637,6 +684,10 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           >
             Customize Widget +
           </button>
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-secondary)]">
+            <span className="w-2 h-2 rounded-full bg-[var(--amber)]" />
+            {phase.label}
+          </span>
           <button
             type="button"
             onClick={() => setQuickModalOpen(true)}
@@ -710,7 +761,6 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
 
       {/* Main Split Bento: Left Living Stage + Right Dynamic Bento */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT LIVING CIEL STAGE (Anti-Double: Painted Full Scene OR Cutout over Empty Room) */}
         <section className="lg:col-span-4 rounded-[28px] bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden shadow-[var(--shadow-card)]">
           <div
             onMouseMove={(e) => {
@@ -794,7 +844,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
             <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3.5 text-sm leading-relaxed text-[var(--text-primary)]">
               {chatReply}
               <div className="mt-2 text-[11px] font-mono text-[var(--text-muted)]">
-                Gemini Free + Fallback · Mirror Telegram Ciel HQ (0 MB Media DB)
+                Gemini 3.x Free + Mirror Ciel HQ (0 MB Media DB)
               </div>
             </div>
 
@@ -817,13 +867,12 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           </div>
         </section>
 
-        {/* RIGHT ORDERED BENTO CARDS */}
         <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
           {widgets.filter((w) => w.visible).map((w) => renderWidget(w.id))}
         </div>
       </div>
 
-      {/* 4-Tab Quick Log Modal (10_Home_QuickLog_Modal) */}
+      {/* 4-Tab Quick Log Modal */}
       {quickModalOpen ? (
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
@@ -910,23 +959,30 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
               ) : null}
 
               {quickTab === "kanban" ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {(["Kantor", "Project", "Learn", "Personal", "Deadline"] as const).map(
-                    (cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setQuickTaskCat(cat)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer ${
-                          quickTaskCat === cat
-                            ? "border-[var(--amber)] text-[var(--amber)] bg-[var(--amber-tint)]"
-                            : "border-[var(--border-subtle)] bg-[var(--inset)]"
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    )
-                  )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["Kantor", "Project", "Learn", "Personal", "Deadline"] as const).map(
+                      (cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setQuickTaskCat(cat)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer ${
+                            quickTaskCat === cat
+                              ? "border-[var(--amber)] text-[var(--amber)] bg-[var(--amber-tint)]"
+                              : "border-[var(--border-subtle)] bg-[var(--inset)]"
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      )
+                    )}
+                  </div>
+                  <MimikyuDatePicker
+                    value={quickTaskDue}
+                    onChange={setQuickTaskDue}
+                    placeholder="Due Date"
+                  />
                 </div>
               ) : null}
 

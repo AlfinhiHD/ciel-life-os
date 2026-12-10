@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CielShell } from "@/components/CielShell";
+import { EmptyState } from "@/components/EmptyState";
+import { MimikyuDatePicker } from "@/components/MimikyuDatePicker";
 import type { TaskCategory, TaskRecord, TaskStatus } from "@/lib/types";
 
 const CATEGORIES: Array<"Semua" | TaskCategory> = [
@@ -128,6 +130,34 @@ export default function BoardPage() {
         </div>
       </header>
 
+      <div className="mb-4 rounded-3xl bg-[var(--surface)] border border-[var(--amber-border)] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <img
+            src="/assets/ciel-avatar.png"
+            alt="Ciel"
+            className="w-9 h-9 rounded-full object-cover border border-[var(--amber-border)] shrink-0"
+          />
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-[var(--amber)]">
+              Ciel Board Advisor
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] truncate">
+              {visibleTasks.filter((t) => t.status === "focus").length} tugas sedang fokus ·{" "}
+              {visibleTasks.filter((t) => t.status === "backlog").length} backlog ·{" "}
+              {visibleTasks.filter((t) => t.status === "done").length} selesai.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 text-[11px] font-mono">
+          <Link
+            href="/learn?notes=1"
+            className="px-3 py-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--amber-border)]"
+          >
+            Buka Catatan Notion -&gt;
+          </Link>
+        </div>
+      </div>
+
       <form
         onSubmit={handleAddTask}
         className="mb-5 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-wrap gap-2 items-center"
@@ -150,11 +180,10 @@ export default function BoardPage() {
             </option>
           ))}
         </select>
-        <input
-          type="date"
+        <MimikyuDatePicker
           value={newDue}
-          onChange={(e) => setNewDue(e.target.value)}
-          className="rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-3 py-2 text-xs font-mono"
+          onChange={setNewDue}
+          placeholder="Due Date"
         />
         <button
           type="submit"
@@ -181,12 +210,24 @@ export default function BoardPage() {
 
               <div className="space-y-2.5">
                 {items.length === 0 ? (
-                  <p className="text-xs text-[var(--text-muted)] px-1 py-4">
-                    Kosong di kolom ini.
-                  </p>
+                  <EmptyState
+                    compact
+                    title="Kolom kosong"
+                    description="Tambahkan tugas baru di atas atau pindahkan kartu dari kolom lain."
+                  />
                 ) : (
                   items.map((t) => {
                     const doneChecks = t.checklist.filter((c) => c.done).length;
+                    const progressPct =
+                      t.checklist.length > 0
+                        ? Math.round((doneChecks / t.checklist.length) * 100)
+                        : t.status === "done"
+                        ? 100
+                        : t.status === "review"
+                        ? 80
+                        : t.status === "focus"
+                        ? 50
+                        : 15;
                     return (
                       <article
                         key={t.id}
@@ -214,11 +255,19 @@ export default function BoardPage() {
                           {t.title}
                         </button>
 
-                        {t.checklist.length > 0 ? (
-                          <div className="text-[11px] font-mono text-[var(--text-muted)]">
-                            Checklist {doneChecks}/{t.checklist.length}
+                        <div className="space-y-1">
+                          <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[var(--amber)] transition-all"
+                              style={{ width: `${progressPct}%` }}
+                            />
                           </div>
-                        ) : null}
+                          {t.checklist.length > 0 ? (
+                            <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                              Checklist {doneChecks}/{t.checklist.length}
+                            </div>
+                          ) : null}
+                        </div>
 
                         <div className="pt-1 flex flex-wrap gap-1.5">
                           {COLUMNS.filter((c) => c.status !== t.status).map((dest) => (
@@ -253,15 +302,17 @@ export default function BoardPage() {
           <div className="w-full max-w-xl rounded-3xl bg-[var(--surface)] border border-[var(--amber-border)] p-6 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-[11px] font-mono">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
                   <span className="px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)]">
                     {selectedTask.category}
                   </span>
-                  {selectedTask.dueDate ? (
-                    <span className="text-[var(--text-muted)]">
-                      Due: {selectedTask.dueDate}
-                    </span>
-                  ) : null}
+                  <MimikyuDatePicker
+                    value={selectedTask.dueDate || ""}
+                    onChange={(d) =>
+                      persistTask({ ...selectedTask, dueDate: d || null })
+                    }
+                    placeholder="Atur tenggat"
+                  />
                 </div>
                 <h2 className="text-xl font-bold">{selectedTask.title}</h2>
               </div>

@@ -5,6 +5,7 @@ interface PaceRingProps {
   size?: number;
   valueLabel: string;
   subLabel?: string;
+  variant?: "smooth" | "segmented";
 }
 
 export function PaceRing({
@@ -12,8 +13,72 @@ export function PaceRing({
   size = 112,
   valueLabel,
   subLabel,
+  variant = "smooth",
 }: PaceRingProps) {
   const clamped = Math.max(0, Math.min(1, ratio));
+
+  if (variant === "segmented") {
+    const totalTicks = 34;
+    const activeTicks = Math.round(clamped * totalTicks);
+    const center = size / 2;
+    const outerR = size / 2 - 8;
+    const innerDotR = size / 2 - 22;
+
+    return (
+      <div
+        className="relative inline-flex items-center justify-center shrink-0"
+        style={{ width: size, height: size }}
+      >
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+          {Array.from({ length: totalTicks }, (_, i) => {
+            const angle = ((i / totalTicks) * 360 - 90) * (Math.PI / 180);
+            const x1 = center + Math.cos(angle) * (outerR - 9);
+            const y1 = center + Math.sin(angle) * (outerR - 9);
+            const x2 = center + Math.cos(angle) * outerR;
+            const y2 = center + Math.sin(angle) * outerR;
+            return (
+              <line
+                key={i}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke={i < activeTicks ? "var(--amber)" : "var(--track-bg)"}
+                strokeWidth={size >= 140 ? 5.2 : 4.2}
+                strokeLinecap="round"
+              />
+            );
+          })}
+          {Array.from({ length: 12 }, (_, i) => {
+            const angle = ((i / 12) * 360 - 90) * (Math.PI / 180);
+            const cx = center + Math.cos(angle) * innerDotR;
+            const cy = center + Math.sin(angle) * innerDotR;
+            return (
+              <circle
+                key={i}
+                cx={cx}
+                cy={cy}
+                r={1.6}
+                fill="var(--text-muted)"
+                opacity={0.45}
+              />
+            );
+          })}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+          <span className="text-xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]">
+            {valueLabel}
+          </span>
+          {subLabel ? (
+            <span className="text-[10.5px] font-medium text-[var(--text-muted)]">
+              {subLabel}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
   const strokeWidth = 9;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -55,6 +120,90 @@ export function PaceRing({
             {subLabel}
           </span>
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+interface MiniRingProps {
+  ratio: number;
+  size?: number;
+  tone?: "tone-1" | "tone-2" | "tone-3";
+}
+
+export function MiniRing({ ratio, size = 48, tone = "tone-1" }: MiniRingProps) {
+  const clamped = Math.max(0, Math.min(1, ratio));
+  const stroke = 5;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} className="-rotate-90 shrink-0" aria-hidden="true">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track-bg)" strokeWidth={stroke} />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke={`var(--${tone})`}
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={c * (1 - clamped)}
+      />
+    </svg>
+  );
+}
+
+interface IntentDonutProps {
+  segments: Array<{ label: string; value: number; tone: string }>;
+  centerLabel: string;
+  centerSub?: string;
+  size?: number;
+}
+
+export function IntentDonut({
+  segments,
+  centerLabel,
+  centerSub = "Total Keluar",
+  size = 156,
+}: IntentDonutProps) {
+  const total = segments.reduce((a, s) => a + Math.max(0, s.value), 0) || 1;
+  const stroke = 16;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  let accRatio = 0;
+
+  return (
+    <div
+      className="relative inline-flex items-center justify-center shrink-0"
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track-bg)" strokeWidth={stroke} />
+        {segments.map((seg) => {
+          const share = Math.max(0, seg.value) / total;
+          const dash = share * c;
+          const offset = -accRatio * c;
+          accRatio += share;
+          if (dash <= 0.5) return null;
+          return (
+            <circle
+              key={seg.label}
+              cx={size / 2}
+              cy={size / 2}
+              r={r}
+              fill="none"
+              stroke={seg.tone}
+              strokeWidth={stroke}
+              strokeDasharray={`${Math.max(1, dash - 2)} ${c}`}
+              strokeDashoffset={offset}
+            />
+          );
+        })}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+        <span className="text-sm font-bold tabular-nums">{centerLabel}</span>
+        <span className="text-[10px] text-[var(--text-muted)]">{centerSub}</span>
       </div>
     </div>
   );

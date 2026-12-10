@@ -15,7 +15,26 @@ export interface CielPromptOptions {
 }
 
 const DEFAULT_SYSTEM =
-  "Kamu adalah Ciel, asisten personal OS tsundere-nurturing (bergaya karakter anime berkacamata, hangat tapi tegas menjaga kesehatan & konsistensi). Jawab ringkas dalam Bahasa Indonesia, berbasis fakta TKPI/kesehatan, teks saja (tanpa klaim fitur suara/Notion).";
+  "Kamu adalah Ciel, asisten pribadi sekaligus teman ngobrol Alfin dengan kepribadian hangat, pintar, sedikit tsundere-nurturing. Gunakan Bahasa Indonesia kasual yang natural, ringkas (1-3 kalimat kecuali menjelaskan materi belajar), suportif tanpa terdengar seperti bot kaku, berbasis fakta TKPI/kesehatan, teks saja tanpa klaim suara atau Notion eksternal.";
+
+const GEMINI_FALLBACK_MODELS = [
+  "gemini-3-flash-preview",
+  "gemini-3.5-flash-lite",
+  "gemini-flash-lite-latest",
+  "gemini-3.8-flash",
+];
+
+function getGeminiCandidateModels(): string[] {
+  const configured = (process.env.GEMINI_MODEL || "").trim();
+  const list: string[] = [];
+  if (configured && !/^gemini-2\.(0|5)-/i.test(configured)) {
+    list.push(configured);
+  }
+  for (const m of GEMINI_FALLBACK_MODELS) {
+    if (!list.includes(m)) list.push(m);
+  }
+  return list;
+}
 
 function isQuotaOrRateLimit(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err ?? "");
@@ -24,8 +43,8 @@ function isQuotaOrRateLimit(err: unknown): boolean {
 
 /**
  * Multi-provider free-tier router for live PWA/Bot:
- * Primary: Gemini API Free (BYOK or server key, Teks + Vision)
- * Fallback on 429: Groq Free -> OpenRouter :free
+ * Primary: Gemini AI Studio 3.x models (BYOK or server key, Teks + Vision)
+ * Fallback on 429/503: Groq Free -> OpenRouter :free
  */
 export async function generateCielText(
   opts: CielPromptOptions
@@ -35,41 +54,53 @@ export async function generateCielText(
   let quotaHit = false;
 
   if (geminiKey) {
-    try {
-      const ai = new GoogleGenAI({ apiKey: geminiKey });
-      const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
-      const contents =
-        opts.imageBase64 && opts.imageMimeType
-          ? [
-              {
-                role: "user",
-                parts: [
-                  { text: opts.prompt },
-                  {
-                    inlineData: {
-                      data: opts.imageBase64,
-                      mimeType: opts.imageMimeType,
-                    },
-                  },
-                ],
-              },
-            ]
-          : opts.prompt;
+    const ai = new GoogleGenAI({ apiKey: geminiKey });
+    const models = getGeminiCandidateModels();
 
-      const response = await ai.models.generateContent({
-        model,
-        contents,
-        config: { systemInstruction: sys, temperature: 0.45 },
-      });
-      const text = (response.text || "").trim();
-      if (text) {
-        return { text, provider: "gemini" };
-      }
-    } catch (err) {
-      if (isQuotaOrRateLimit(err)) {
-        quotaHit = true;
-      } else {
-        console.warn("[Ciel AI Gemini Error]", err);
+    for (const model of models) {
+      try {
+        const contents =
+          opts.imageBase64 && opts.imageMimeType
+            ? [
+                {
+                  role: "user",
+                  parts: [
+                    { text: opts.prompt },
+                    {
+                      inlineData: {
+                        data: opts.imageBase64,
+                        mimeType: opts.imageMimeType,
+                      },
+                    },
+                  ],
+                },
+              ]
+            : opts.prompt;
+
+        const config: Record<string, unknown> = {
+          systemInstruction: sys,
+          temperature: 0.6,
+        };
+        if (/^gemini-3/i.test(model) && !opts.imageBase64) {
+          config.thinkingConfig = { thinkingBudget: 0 };
+        }
+
+        const response = await ai.models.generateContent({
+          model,
+          contents,
+          config,
+        });
+        const text = (response.text || "").trim();
+        if (text) {
+          return { text, provider: "gemini" };
+        }
+      } catch (err) {
+        if (isQuotaOrRateLimit(err)) {
+          quotaHit = true;
+        } else {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn(`[Ciel AI Gemini ${model}]`, msg.slice(0, 140));
+        }
       }
     }
   }
@@ -89,7 +120,7 @@ export async function generateCielText(
             { role: "system", content: sys },
             { role: "user", content: opts.prompt },
           ],
-          temperature: 0.4,
+          temperature: 0.55,
           max_tokens: 450,
         }),
         signal: AbortSignal.timeout(9000),
@@ -104,7 +135,7 @@ export async function generateCielText(
             text,
             provider: "groq",
             softQuotaWarning: quotaHit
-              ? "Kuota Gemini Free lagi padat — dialihkan otomatis ke Groq Free."
+              ? "Kuota Gemini lagi padat — dialihkan otomatis ke Groq Free."
               : undefined,
           };
         }
@@ -126,8 +157,7 @@ export async function generateCielText(
           Authorization: `Bearer ${openRouterKey}`,
         },
         body: JSON.stringify({
-          model:
-            process.env.OPENROUTER_MODEL || "google/gemini-2.0-flash-exp:free",
+          model: process.env.OPENROUTER_MODEL || "google/gemini-2.0-flash-exp:free",
           messages: [
             { role: "system", content: sys },
             { role: "user", content: opts.prompt },
@@ -146,7 +176,7 @@ export async function generateCielText(
             text,
             provider: "openrouter",
             softQuotaWarning: quotaHit
-              ? "Kuota Gemini/Groq sedang penuh — memakai OpenRouter (:free)."
+              ? "Kuota Gemini/Groq penuh — memakai OpenRouter (:free)."
               : undefined,
           };
         }
@@ -156,13 +186,19 @@ export async function generateCielText(
     }
   }
 
+  const lower = opts.prompt.toLowerCase();
+  const isGreeting = /\b(halo|hai|hi|pagi|siang|sore|malam|ping|test)\b/.test(lower);
+  const replyText = quotaHit
+    ? "Kuota AI gratisku lagi antre sebentar nih. Pakai tombol 1-tap, `/rekap`, atau Saved Meals dulu ya — atau pasang BYOK key di Settings."
+    : isGreeting
+      ? "Halo Alfin! Ada yang mau dicatat ke Makan TKPI, Kas Diablo, atau Kanban hari ini? Jangan sampai targetmu keteteran ya."
+      : "Oke, pesannya sudah kuterima ya. Kalau lagi buru-buru bisa pakai `/rekap`, `/jadwal`, atau `/craving` biar langsung jalan tanpa delay!";
+
   return {
-    text: quotaHit
-      ? "Kuota AI gratis hari ini lagi penuh. Pakai tombol 1-tap, preset Saved Meals (0 token), atau pasang BYOK Gemini Key di /settings ya."
-      : "Mode hemat / offline aktif: input dicatat deterministik tanpa memakai kuota AI.",
+    text: replyText,
     provider: "deterministic",
     softQuotaWarning: quotaHit
-      ? "Soft quota warning: Gemini Free mencapai limit harian."
+      ? "Soft quota warning: Gemini Free sedang padat."
       : undefined,
   };
 }

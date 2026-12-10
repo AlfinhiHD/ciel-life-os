@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { CielShell } from "./CielShell";
-import { PaceRing } from "./PaceRing";
+import { EmptyState } from "./EmptyState";
+import { IntentDonut, PaceRing } from "./PaceRing";
 import type { FinanceOverview } from "@/lib/finance";
 
 interface FinanceClientProps {
@@ -193,42 +194,61 @@ export function FinanceClient({
                 <div className="font-semibold text-[var(--text-secondary)]">
                   Pengingat Utang &amp; Piutang
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {ov.debts
-                    .filter((d) => d.status !== "paid")
-                    .map((d) => (
-                      <span
-                        key={d.id}
-                        className={`px-2.5 py-1 rounded-full font-mono border ${
-                          d.type === "piutang"
-                            ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
-                            : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
-                        }`}
-                      >
-                        {d.type === "piutang" ? "+" : "-"}
-                        {d.person}: Rp {(d.amount || 0).toLocaleString("id-ID")}
-                      </span>
-                    ))}
-                </div>
+                {ov.debts.filter((d) => d.status !== "paid").length === 0 ? (
+                  <EmptyState
+                    compact
+                    title="Belum ada utang/piutang aktif"
+                    description="Semua catatan pinjaman lunas atau belum ada entri."
+                  />
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {ov.debts
+                      .filter((d) => d.status !== "paid")
+                      .map((d) => (
+                        <span
+                          key={d.id}
+                          className={`px-2.5 py-1 rounded-full font-mono border ${
+                            d.type === "piutang"
+                              ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                              : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+                          }`}
+                        >
+                          {d.type === "piutang" ? "+" : "-"}
+                          {d.person}: Rp {(d.amount || 0).toLocaleString("id-ID")}
+                        </span>
+                      ))}
+                  </div>
+                )}
               </div>
 
               <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
                 <div className="text-xs font-semibold text-[var(--text-secondary)]">
                   Tagihan Terdekat
                 </div>
-                {ov.fixedCosts.slice(0, 3).map((fc) => (
-                  <div
-                    key={fc.id}
-                    className="flex items-center justify-between text-xs rounded-xl bg-[var(--inset)] px-3 py-2"
-                  >
-                    <span>
-                      Tgl {fc.dueDay || "-"} · {fc.name}
-                    </span>
-                    <span className="font-mono font-semibold">
-                      Rp {fc.amount.toLocaleString("id-ID")}
-                    </span>
-                  </div>
-                ))}
+                {ov.fixedCosts.length === 0 ? (
+                  <EmptyState
+                    compact
+                    title="Belum ada tagihan tetap"
+                    description="Atur tagihan rutin di tab Atur agar alokasi harian akurat."
+                  />
+                ) : (
+                  ov.fixedCosts.slice(0, 3).map((fc) => (
+                    <div
+                      key={fc.id}
+                      className="flex items-center justify-between gap-2 text-xs rounded-xl bg-[var(--inset)] px-3 py-2"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-7 h-7 rounded-lg bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] font-mono text-[11px] font-bold flex items-center justify-center shrink-0">
+                          {fc.dueDay || "-"}
+                        </span>
+                        <span className="truncate font-medium">{fc.name}</span>
+                      </div>
+                      <span className="font-mono font-semibold shrink-0">
+                        Rp {fc.amount.toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
             </section>
           </div>
@@ -240,29 +260,37 @@ export function FinanceClient({
                 Sumber Dana · Likuid Bersih Rp {ov.liquidNet.toLocaleString("id-ID")}
               </h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {ov.wallets.map((w) => (
-                <div
-                  key={w.id}
-                  className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-4 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold truncate">{w.name}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono uppercase">
-                      {w.role}
-                    </span>
-                  </div>
+            {ov.wallets.length === 0 ? (
+              <EmptyState
+                compact
+                title="Dompet belum terdaftar"
+                description="Tambahkan rekening atau e-wallet di Diablo agar saldo likuid terbaca live."
+              />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {ov.wallets.map((w) => (
                   <div
-                    className={`text-lg font-bold font-mono tabular-nums ${
-                      w.balance < 0 ? "text-[var(--coral)]" : ""
-                    }`}
+                    key={w.id}
+                    className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-4 space-y-1.5"
                   >
-                    {w.balance < 0 ? "-" : ""}Rp{" "}
-                    {Math.abs(w.balance).toLocaleString("id-ID")}
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold truncate">{w.name}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono uppercase">
+                        {w.role}
+                      </span>
+                    </div>
+                    <div
+                      className={`text-lg font-bold font-mono tabular-nums ${
+                        w.balance < 0 ? "text-[var(--coral)]" : ""
+                      }`}
+                    >
+                      {w.balance < 0 ? "-" : ""}Rp{" "}
+                      {Math.abs(w.balance).toLocaleString("id-ID")}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       ) : null}
@@ -310,9 +338,11 @@ export function FinanceClient({
 
           <div className="space-y-2">
             {filteredTx.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)] py-6 text-center">
-                Tidak ada transaksi cocok dengan filter ini.
-              </p>
+              <EmptyState
+                compact
+                title="Tidak ada transaksi cocok"
+                description="Catat transaksi baru di bar cepat di atas atau ubah filter dompet/intent."
+              />
             ) : (
               filteredTx.map((t) => (
                 <div
@@ -350,40 +380,52 @@ export function FinanceClient({
         <div className="space-y-5">
           <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-4">
             <h2 className="text-base font-bold">Pos Tabungan (Savings Pots)</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {ov.savingsPots.map((pot) => {
-                const ratio = pot.target > 0 ? pot.saved / pot.target : 0;
-                return (
-                  <div
-                    key={pot.id}
-                    className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-4 flex items-center gap-4"
-                  >
-                    <PaceRing
-                      ratio={ratio}
-                      size={76}
-                      valueLabel={`${Math.round(ratio * 100)}%`}
-                    />
-                    <div className="min-w-0 text-xs space-y-1">
-                      <div className="font-bold truncate">{pot.name}</div>
-                      <div className="font-mono text-[var(--text-secondary)]">
-                        Rp {pot.saved.toLocaleString("id-ID")} / Rp{" "}
-                        {pot.target.toLocaleString("id-ID")}
-                      </div>
-                      <div className="text-[11px] text-[var(--text-muted)]">
-                        +Rp {pot.monthly.toLocaleString("id-ID")}/bln
+            {ov.savingsPots.length === 0 ? (
+              <EmptyState
+                compact
+                title="Belum ada Pos Tabungan"
+                description="Buat pos tabungan dana darurat, gadget, atau tujuan di Diablo."
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {ov.savingsPots.map((pot) => {
+                  const ratio = pot.target > 0 ? pot.saved / pot.target : 0;
+                  return (
+                    <div
+                      key={pot.id}
+                      className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-4 flex items-center gap-4"
+                    >
+                      <PaceRing
+                        ratio={ratio}
+                        size={76}
+                        valueLabel={`${Math.round(ratio * 100)}%`}
+                      />
+                      <div className="min-w-0 text-xs space-y-1">
+                        <div className="font-bold truncate">{pot.name}</div>
+                        <div className="font-mono text-[var(--text-secondary)]">
+                          Rp {pot.saved.toLocaleString("id-ID")} / Rp{" "}
+                          {pot.target.toLocaleString("id-ID")}
+                        </div>
+                        <div className="text-[11px] text-[var(--text-muted)]">
+                          +Rp {pot.monthly.toLocaleString("id-ID")}/bln
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-3">
               <h2 className="text-base font-bold">Cicilan Berjangka</h2>
               {ov.installments.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)]">Belum ada cicilan.</p>
+                <EmptyState
+                  compact
+                  title="Belum ada cicilan berjangka"
+                  description="Semua cicilan bersih atau belum ditambahkan."
+                />
               ) : (
                 ov.installments.map((inst) => (
                   <div
@@ -408,7 +450,14 @@ export function FinanceClient({
 
             <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-3">
               <h2 className="text-base font-bold">Wishlist Belanja</h2>
-              {ov.wishlists.map((w) => {
+              {ov.wishlists.length === 0 ? (
+                <EmptyState
+                  compact
+                  title="Wishlist masih kosong"
+                  description="Tambahkan target barang di Diablo agar progres tabungannya terpantau."
+                />
+              ) : (
+                ov.wishlists.map((w) => {
                 const pct = w.price > 0 ? Math.min(100, Math.round((w.saved / w.price) * 100)) : 0;
                 return (
                   <div
@@ -427,13 +476,14 @@ export function FinanceClient({
                     </div>
                   </div>
                 );
-              })}
+              })
+              )}
             </section>
           </div>
         </div>
       ) : null}
 
-      {/* TAB 4: LAPORAN (Strict 5-Slot Dini Hari..Malam + Intent + CSV) */}
+      {/* TAB 4: LAPORAN (Strict 5-Slot Dini Hari..Malam + IntentDonut + CSV) */}
       {tab === "laporan" ? (
         <div className="space-y-5">
           <div className="flex justify-end">
@@ -446,20 +496,39 @@ export function FinanceClient({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <section className="lg:col-span-5 rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-3">
+            <section className="lg:col-span-5 rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-4">
               <h2 className="text-base font-bold">Komposisi Pengeluaran (Intent)</h2>
+              <div className="flex justify-center py-1">
+                <IntentDonut
+                  size={136}
+                  centerLabel={`${needPct}%`}
+                  centerSub="NEED"
+                  segments={[
+                    { label: "NEED", value: ov.intents.need, tone: "var(--tone-1)" },
+                    { label: "WANT", value: ov.intents.want, tone: "var(--tone-2)" },
+                    { label: "ASSET", value: ov.intents.asset, tone: "var(--tone-3)" },
+                    { label: "GIFT", value: ov.intents.gift, tone: "var(--tone-4)" },
+                  ]}
+                />
+              </div>
               <div className="space-y-2 text-xs font-mono">
                 {[
-                  { label: "NEED (Pokok)", val: ov.intents.need, pct: needPct },
-                  { label: "WANT (Jajan)", val: ov.intents.want, pct: wantPct },
-                  { label: "ASSET (Invest/Alat)", val: ov.intents.asset, pct: assetPct },
-                  { label: "GIFT (Berbagi)", val: ov.intents.gift, pct: giftPct },
+                  { label: "NEED (Pokok)", val: ov.intents.need, pct: needPct, tone: "var(--tone-1)" },
+                  { label: "WANT (Jajan)", val: ov.intents.want, pct: wantPct, tone: "var(--tone-2)" },
+                  { label: "ASSET (Invest/Alat)", val: ov.intents.asset, pct: assetPct, tone: "var(--tone-3)" },
+                  { label: "GIFT (Berbagi)", val: ov.intents.gift, pct: giftPct, tone: "var(--tone-4)" },
                 ].map((row) => (
                   <div
                     key={row.label}
-                    className="flex justify-between rounded-xl bg-[var(--inset)] px-3 py-2.5"
+                    className="flex justify-between items-center rounded-xl bg-[var(--inset)] px-3 py-2.5"
                   >
-                    <span>{row.label}</span>
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: row.tone }}
+                      />
+                      {row.label}
+                    </span>
                     <span>
                       {row.pct}% · Rp {row.val.toLocaleString("id-ID")}
                     </span>
@@ -512,24 +581,32 @@ export function FinanceClient({
       {tab === "atur" ? (
         <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-4">
           <h2 className="text-base font-bold">Tagihan Tetap &amp; Sinking Fund</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            {ov.fixedCosts.map((fc) => (
-              <div
-                key={fc.id}
-                className="flex items-center justify-between rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-4 py-3"
-              >
-                <div>
-                  <div className="font-semibold">{fc.name}</div>
-                  <div className="text-[11px] text-[var(--text-muted)]">
-                    Tgl {fc.dueDay || "-"} · Siklus {fc.cycleMonths} bln
+          {ov.fixedCosts.length === 0 ? (
+            <EmptyState
+              compact
+              title="Belum ada tagihan tetap"
+              description="Tagihan rutin dari Diablo akan tampil otomatis di sini."
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              {ov.fixedCosts.map((fc) => (
+                <div
+                  key={fc.id}
+                  className="flex items-center justify-between rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-4 py-3"
+                >
+                  <div>
+                    <div className="font-semibold">{fc.name}</div>
+                    <div className="text-[11px] text-[var(--text-muted)]">
+                      Tgl {fc.dueDay || "-"} · Siklus {fc.cycleMonths} bln
+                    </div>
                   </div>
+                  <span className="font-mono font-bold">
+                    Rp {fc.amount.toLocaleString("id-ID")}
+                  </span>
                 </div>
-                <span className="font-mono font-bold">
-                  Rp {fc.amount.toLocaleString("id-ID")}
-                </span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       ) : null}
     </CielShell>

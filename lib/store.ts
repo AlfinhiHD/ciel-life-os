@@ -699,6 +699,83 @@ export async function createAgendaEvent(params: {
   };
 }
 
+export interface LearningNoteRecord {
+  id: string;
+  courseSlug: string;
+  moduleId: string;
+  title: string;
+  contentMd: string;
+  panelMode: "right" | "bottom";
+  updatedAt: string;
+}
+
+const DEMO_LEARNING_NOTES: LearningNoteRecord[] = [
+  {
+    id: "demo_note_react",
+    courseSlug: "react-dasar",
+    moduleId: "2.4",
+    title: "Ringkasan Ekosistem React",
+    contentMd:
+      "# Ringkasan Ekosistem React\n\n## Inti Materi\n- Pilih framework hanya saat app butuh routing, SSR, atau data fetching kompleks.\n- [ ] Cek ukuran bundle client sebelum tambah package\n\n> **Catatan:** Gunakan komponen server sebisa mungkin supaya payload JS tetap ramping.\n",
+    panelMode: "right",
+    updatedAt: "2026-12-10T10:00:00+07:00",
+  },
+  {
+    id: "demo_note_kantor",
+    courseSlug: "personal",
+    moduleId: "kantor",
+    title: "Catatan Harian Kantor",
+    contentMd:
+      "# Catatan Harian Kantor\n\n## Follow-Up Prioritas\n- [ ] Review PR & sinkron API contract\n- [ ] Catat blocker sprint sebelum standup\n",
+    panelMode: "right",
+    updatedAt: "2026-12-10T09:15:00+07:00",
+  },
+  {
+    id: "demo_note_project",
+    courseSlug: "personal",
+    moduleId: "side-project",
+    title: "Ide & Arsitektur Side-Project",
+    contentMd:
+      "# Ide & Arsitektur Side-Project\n\n## Blueprint Ciel OS\n- Monolith Next.js + TypeScript + Neon Postgres\n- Telegram Bot topic router sebagai fast input\n",
+    panelMode: "right",
+    updatedAt: "2026-12-09T21:00:00+07:00",
+  },
+];
+
+export async function listLearningNotes(
+  userId: string,
+  isDemo: boolean
+): Promise<LearningNoteRecord[]> {
+  if (isDemo || !isNeonConfigured()) {
+    return DEMO_LEARNING_NOTES;
+  }
+  const rows = await queryRows<{
+    id: string;
+    course_slug: string;
+    module_id: string;
+    title: string;
+    content_md: string;
+    panel_mode: "right" | "bottom";
+    updated_at: Date;
+  }>(
+    `SELECT id, course_slug, module_id, title, content_md, panel_mode, updated_at
+     FROM life.learning_notes
+     WHERE user_id = $1
+     ORDER BY updated_at DESC
+     LIMIT 50`,
+    [userId]
+  );
+  return (rows || []).map((r) => ({
+    id: r.id,
+    courseSlug: r.course_slug,
+    moduleId: r.module_id,
+    title: r.title || `Catatan ${r.module_id}`,
+    contentMd: r.content_md || "",
+    panelMode: r.panel_mode === "bottom" ? "bottom" : "right",
+    updatedAt: new Date(r.updated_at).toISOString(),
+  }));
+}
+
 export async function getLearningNote(params: {
   userId: string;
   courseSlug: string;
@@ -718,14 +795,62 @@ export async function getLearningNote(params: {
 }
 
 export async function saveLearningNote(params: {
+  id?: string;
   userId: string;
   courseSlug: string;
   moduleId: string;
   title: string;
   contentMd: string;
   panelMode: "right" | "bottom";
-}): Promise<void> {
-  await queryRows(
+}): Promise<LearningNoteRecord> {
+  if (params.id) {
+    const updated = await queryRows<{
+      id: string;
+      course_slug: string;
+      module_id: string;
+      title: string;
+      content_md: string;
+      panel_mode: "right" | "bottom";
+      updated_at: Date;
+    }>(
+      `UPDATE life.learning_notes
+       SET title = $3,
+           content_md = $4,
+           panel_mode = $5,
+           updated_at = NOW()
+       WHERE user_id = $1 AND id = $2
+       RETURNING id, course_slug, module_id, title, content_md, panel_mode, updated_at`,
+      [
+        params.userId,
+        params.id,
+        params.title,
+        params.contentMd,
+        params.panelMode,
+      ]
+    );
+    if (updated && updated[0]) {
+      const r = updated[0];
+      return {
+        id: r.id,
+        courseSlug: r.course_slug,
+        moduleId: r.module_id,
+        title: r.title,
+        contentMd: r.content_md,
+        panelMode: r.panel_mode === "bottom" ? "bottom" : "right",
+        updatedAt: new Date(r.updated_at).toISOString(),
+      };
+    }
+  }
+
+  const inserted = await queryRows<{
+    id: string;
+    course_slug: string;
+    module_id: string;
+    title: string;
+    content_md: string;
+    panel_mode: "right" | "bottom";
+    updated_at: Date;
+  }>(
     `INSERT INTO life.learning_notes
        (id, user_id, course_slug, module_id, title, content_md, panel_mode, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
@@ -733,9 +858,10 @@ export async function saveLearningNote(params: {
      SET title = EXCLUDED.title,
          content_md = EXCLUDED.content_md,
          panel_mode = EXCLUDED.panel_mode,
-         updated_at = NOW()`,
+         updated_at = NOW()
+     RETURNING id, course_slug, module_id, title, content_md, panel_mode, updated_at`,
     [
-      newId("note"),
+      params.id || newId("note"),
       params.userId,
       params.courseSlug,
       params.moduleId,
@@ -743,6 +869,29 @@ export async function saveLearningNote(params: {
       params.contentMd,
       params.panelMode,
     ]
+  );
+
+  const row = inserted?.[0];
+  return {
+    id: row?.id || params.id || newId("note"),
+    courseSlug: row?.course_slug || params.courseSlug,
+    moduleId: row?.module_id || params.moduleId,
+    title: row?.title || params.title,
+    contentMd: row?.content_md ?? params.contentMd,
+    panelMode: row?.panel_mode === "bottom" ? "bottom" : params.panelMode,
+    updatedAt: row?.updated_at
+      ? new Date(row.updated_at).toISOString()
+      : new Date().toISOString(),
+  };
+}
+
+export async function deleteLearningNote(
+  userId: string,
+  noteId: string
+): Promise<void> {
+  await queryRows(
+    `DELETE FROM life.learning_notes WHERE user_id = $1 AND id = $2`,
+    [userId, noteId]
   );
 }
 
