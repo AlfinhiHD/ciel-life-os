@@ -12,19 +12,37 @@ if (!token) {
 
 const API_BASE = `https://api.telegram.org/bot${token}`;
 
+async function initBot() {
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      await fetch(`${API_BASE}/deleteWebhook`, {
+        signal: AbortSignal.timeout(8000),
+      });
+      const meRes = await fetch(`${API_BASE}/getMe`, {
+        signal: AbortSignal.timeout(8000),
+      });
+      const meJson = await meRes.json();
+      console.log(
+        `[Ciel Bot] Polling aktif sebagai @${meJson?.result?.username} -> ${appBase}/api/telegram/webhook`
+      );
+      return;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[Ciel Bot] Init retry ${attempt}/5:`, msg);
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+}
+
 async function startPolling() {
-  await fetch(`${API_BASE}/deleteWebhook`).catch(() => {});
-  const meRes = await fetch(`${API_BASE}/getMe`);
-  const meJson = await meRes.json();
-  console.log(
-    `[Ciel Bot] Polling aktif sebagai @${meJson?.result?.username} -> ${appBase}/api/telegram/webhook`
-  );
+  await initBot();
 
   let offset = 0;
   while (true) {
     try {
       const res = await fetch(
-        `${API_BASE}/getUpdates?timeout=25&offset=${offset}`
+        `${API_BASE}/getUpdates?timeout=25&offset=${offset}`,
+        { signal: AbortSignal.timeout(35000) }
       );
       const data = await res.json();
       if (data.ok && Array.isArray(data.result)) {
@@ -37,13 +55,15 @@ async function startPolling() {
               ...(secret ? { "x-telegram-bot-api-secret-token": secret } : {}),
             },
             body: JSON.stringify(update),
+            signal: AbortSignal.timeout(15000),
           }).catch((err) => {
             console.error("[Ciel Bot] Webhook forward error:", err.message);
           });
         }
       }
     } catch (err) {
-      console.error("[Ciel Bot] Poll error:", err.message);
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("[Ciel Bot] Poll error:", msg);
       await new Promise((r) => setTimeout(r, 3000));
     }
   }
