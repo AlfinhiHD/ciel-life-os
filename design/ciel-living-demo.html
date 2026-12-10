@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="night">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ciel Life OS — Living Ciel & Pokemon Mimikyu Theme Prototype</title>
+<script>
+  (function () {
+    document.documentElement.classList.add("no-trans");
+    var qs = new URLSearchParams(window.location.search);
+    var t = qs.get("theme");
+    if (t === "morning" || t === "daylight" || t === "sunset" || t === "night") {
+      document.documentElement.setAttribute("data-theme", t);
+    }
+  })();
+</script>
+<style>
+  .no-trans, .no-trans * { transition: none !important; }
+  :root, html[data-theme="night"] {
+    --canvas: #111015;
+    --surface: #19171E;
+    --elevated: #221F2A;
+    --inset: #15131A;
+    --rail: #0D0C10;
+    --border: #25222E;
+    --accent: #EBD282;
+    --accent-ink: #17141C;
+    --accent-tint: rgba(235, 210, 130, 0.12);
+    --coral: #D4756A;
+    --coral-tint: rgba(212, 117, 106, 0.14);
+    --violet: #9C92A8;
+    --violet-tint: rgba(156, 146, 168, 0.12);
+    --cyan: #B8A46F;
+    --sage: #84BA96;
+    --sage-tint: rgba(132, 186, 150, 0.12);
+    --text: #F5F1E8;
+    --text-2: #C5BEB8;
+    --muted: #878191;
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+  html[data-theme="morning"] {
+    --canvas: #F6F3EC;
+    --surface: #FFFFFF;
+    --elevated: #EFEAE0;
+    --inset: #F8F6F1;
+    --rail: #19171F;
+    --border: #EAE5DA;
+    --accent: #B88424;
+    --accent-ink: #FFFFFF;
+    --accent-tint: rgba(184, 132, 36, 0.12);
+    --coral: #C2594E;
+    --coral-tint: rgba(194, 89, 78, 0.12);
+    --violet: #8C847B;
+    --violet-tint: rgba(140, 132, 123, 0.12);
+    --cyan: #7C7469;
+    --sage: #3A7D56;
+    --sage-tint: rgba(58, 125, 86, 0.12);
+    --text: #19171C;
+    --text-2: #524C46;
+    --muted: #857D74;
+    --shadow: 0 8px 24px rgba(25, 23, 28, 0.06);
+  }
+  html[data-theme="daylight"] {
+    --canvas: #F3F4F6;
+    --surface: #FFFFFF;
+    --elevated: #ECEDF1;
+    --inset: #F7F8FA;
+    --rail: #191A22;
+    --border: #E7E9EF;
+    --accent: #B38222;
+    --accent-ink: #FFFFFF;
+    --accent-tint: rgba(179, 130, 34, 0.12);
+    --coral: #BF554B;
+    --coral-tint: rgba(191, 85, 75, 0.12);
+    --violet: #7D8294;
+    --violet-tint: rgba(125, 130, 148, 0.12);
+    --cyan: #6A6F80;
+    --sage: #2F7A52;
+    --sage-tint: rgba(47, 122, 82, 0.12);
+    --text: #17181E;
+    --text-2: #4E5262;
+    --muted: #7D8294;
+    --shadow: 0 8px 24px rgba(23, 24, 30, 0.06);
+  }
+  html[data-theme="sunset"] {
+    --canvas: #17141B;
+    --surface: #201B26;
+    --elevated: #2A2332;
+    --inset: #1B1720;
+    --rail: #120F16;
+    --border: #2D2636;
+    --accent: #E8BA5D;
+    --accent-ink: #1A140B;
+    --accent-tint: rgba(232, 186, 93, 0.14);
+    --coral: #D97568;
+    --coral-tint: rgba(217, 117, 104, 0.14);
+    --violet: #9C90A8;
+    --violet-tint: rgba(156, 144, 168, 0.12);
+    --cyan: #B9955A;
+    --sage: #84BA96;
+    --sage-tint: rgba(132, 186, 150, 0.12);
+    --text: #F6F0E4;
+    --text-2: #C8BFB8;
+    --muted: #908696;
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--canvas);
+    color: var(--text);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    transition: background 0.45s ease, color 0.35s ease;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 1400px;
+    display: grid;
+    grid-template-columns: 64px 460px 1fr;
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  /* Slim Mimikyu Rail */
+  .rail {
+    background: var(--rail);
+    border-radius: 26px;
+    padding: 18px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+  }
+  .rail-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 800;
+    font-size: 18px;
+    display: grid;
+    place-items: center;
+    letter-spacing: -0.04em;
+  }
+  .rail-icons {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 24px;
+  }
+  .rail-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: #9A93A8;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.2s, color 0.2s, transform 0.15s;
+  }
+  .rail-btn:hover { background: rgba(255,255,255,0.08); color: #F6EFE0; }
+  .rail-btn.active { background: var(--accent); color: var(--accent-ink); }
+  .rail-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    border: 2px solid var(--accent);
+    object-fit: cover;
+  }
+
+  /* Living Moving Ciel Stage */
+  .stage-card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    min-height: 840px;
+  }
+  .stage-viewport {
+    position: relative;
+    height: 612px;
+    overflow: hidden;
+    background: #141219;
+    user-select: none;
+  }
+  .stage-bg-layer {
+    position: absolute;
+    inset: -24px;
+    background-size: cover;
+    background-position: center;
+    transition: transform 0.22s ease-out, filter 0.45s ease;
+    will-change: transform;
+  }
+  .stage-cutout {
+    position: absolute;
+    left: 50%;
+    bottom: -14px;
+    width: 92%;
+    max-width: 440px;
+    transform: translateX(-50%);
+    transform-origin: bottom center;
+    pointer-events: none;
+    filter: drop-shadow(0 18px 28px rgba(10, 8, 18, 0.28));
+    will-change: transform;
+  }
+  .stage-full {
+    position: absolute;
+    left: 0;
+    top: -10px;
+    width: 100%;
+    height: 646px;
+    object-fit: cover;
+    object-position: top center;
+    transform-origin: center 75%;
+    animation: cielBreathe 4.4s ease-in-out infinite, cielSway 9s ease-in-out infinite;
+    transition: opacity 0.35s ease;
+  }
+  .stage-parallax-wrap {
+    position: absolute;
+    inset: 0;
+    display: none;
+  }
+  .stage-card.is-parallax .stage-parallax-wrap { display: block; }
+  .stage-card.is-parallax .stage-full { display: none; }
+
+  .cutout-motion {
+    width: 100%;
+    height: 100%;
+    animation: cielBreathe 4.2s ease-in-out infinite, cielSway 8.4s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+
+  @keyframes cielBreathe {
+    0%, 100% { transform: translateY(0px) scale(1); }
+    50% { transform: translateY(-4px) scale(1.012); }
+  }
+  @keyframes cielSway {
+    0%, 100% { rotate: -0.45deg; }
+    50% { rotate: 0.45deg; }
+  }
+
+  /* Ambient mood aura */
+  .mood-aura {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: background 0.45s ease;
+  }
+  .mood-aura[data-mood="tsundere"] {
+    background: radial-gradient(circle at 50% 42%, rgba(230, 110, 94, 0.16), transparent 65%);
+  }
+  .mood-aura[data-mood="caring"] {
+    background: radial-gradient(circle at 50% 45%, rgba(243, 220, 134, 0.14), transparent 65%);
+  }
+
+  #particleCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .stage-topbar {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    padding: 7px 10px 7px 14px;
+    border-radius: 999px;
+    background: rgba(20, 18, 25, 0.84);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(246, 239, 224, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 4;
+  }
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--sage);
+    box-shadow: 0 0 10px var(--sage);
+    display: inline-block;
+  }
+  .stage-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #F6EFE0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mood-pills { display: flex; gap: 6px; }
+  .pill-btn {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    background: rgba(255,255,255,0.08);
+    color: #CAC0BA;
+    transition: all 0.2s;
+  }
+  .pill-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .pill-btn.tsun.active {
+    background: var(--coral);
+    color: #19151E;
+  }
+
+  /* Lower Interactive Dock */
+  .stage-dock {
+    position: relative;
+    margin-top: -22px;
+    z-index: 5;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 26px 26px 0 0;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+  }
+  .speech-box {
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 16px;
+  }
+  .speech-text {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    min-height: 44px;
+  }
+  .speech-meta {
+    margin-top: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    display: flex;
+    justify-content: space-between;
+  }
+  .composer {
+    display: flex;
+    gap: 8px;
+    background: var(--inset);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 6px 6px 14px;
+  }
+  .composer input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 12.5px;
+    outline: none;
+  }
+  .composer button {
+    border: none;
+    border-radius: 999px;
+    padding: 8px 16px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Right Interactive Mimikyu Dashboard Panel */
+  .main-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .hdr h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+  .hdr p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .chip-switch {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px;
+    gap: 4px;
+  }
+  .chip-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .chip-btn.active { background: var(--accent); color: var(--accent-ink); }
+  .parallax-toggle {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .parallax-toggle.on {
+    border-color: var(--violet);
+    background: var(--violet-tint);
+    color: var(--violet);
+  }
+
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    flex: 1;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-title { font-size: 15px; font-weight: 700; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .badge .sdot { width: 6px; height: 6px; border-radius: 999px; background: var(--accent); display: inline-block; }
+  .badge.sage .sdot { background: var(--sage); }
+  .badge.amber .sdot { background: var(--accent); }
+  .badge.coral .sdot { background: var(--coral); }
+  .prog-track { width: 100%; height: 7px; border-radius: 999px; background: var(--elevated); overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.3s ease; }
+
+  .big-val {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .row-list { display: flex; flex-direction: column; gap: 10px; }
+  .sub-tile {
+    background: var(--inset);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+  }
+  .action-btn {
+    border: none;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .craving-btn {
+    background: var(--coral-tint);
+    border: 1px solid var(--coral);
+    color: var(--coral);
+  }
+
+  @media (max-width: 1180px) {
+    .app-shell { grid-template-columns: 1fr; }
+    .rail { flex-direction: row; border-radius: 20px; }
+    .rail-icons { flex-direction: row; margin-top: 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Slim Rail -->
+    <aside class="rail">
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div class="rail-mark" title="Ciel Mimikyu OS">C</div>
+        <div class="rail-icons">
+          <button class="rail-btn active" title="Home & Living Ciel">H</button>
+          <button class="rail-btn" title="Hybrid Chat">C</button>
+          <button class="rail-btn" title="Health TKPI">K</button>
+          <button class="rail-btn" title="Kanban Board">B</button>
+          <button class="rail-btn" title="Learn Studio">L</button>
+          <button class="rail-btn" title="Diablo Finance">Rp</button>
+        </div>
+      </div>
+      <img class="rail-avatar" src="assets/ciel-avatar.png" alt="Ciel" />
+    </aside>
+
+    <!-- Living Ciel Motion Stage -->
+    <section id="cielStageCard" class="stage-card">
+      <div id="stageViewport" class="stage-viewport">
+        <!-- Standard full-scene mode with gentle breathing + Ken Burns sway -->
+        <img id="stageFullImg" class="stage-full" src="assets/ciel-stage-twilight.png" alt="Ciel Study Room" />
+
+        <!-- 2.5D Cutout Parallax Layers -->
+        <div class="stage-parallax-wrap">
+          <div id="bgParallaxLayer" class="stage-bg-layer"></div>
+          <div id="cutoutParallaxWrap" class="stage-cutout">
+            <div class="cutout-motion">
+              <img src="assets/ciel-cutout.png" alt="Ciel Cutout" style="width:100%;display:block;" />
+            </div>
+          </div>
+        </div>
+
+        <div id="moodAura" class="mood-aura" data-mood="caring"></div>
+        <canvas id="particleCanvas"></canvas>
+
+        <div class="stage-topbar">
+          <div class="stage-title">
+            <span class="status-dot"></span>
+            <span id="stageStatusLabel">Ciel · Living Mode</span>
+          </div>
+          <div class="mood-pills">
+            <button class="pill-btn active" data-mood="caring" onclick="setMood('caring', this)">Caring</button>
+            <button class="pill-btn tsun" data-mood="tsundere" onclick="setMood('tsundere', this)">Tsundere</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-dock">
+        <div class="speech-box">
+          <div id="speechText" class="speech-text">
+            "Protein baru 108g nih. Gerakin kursor ke layar biar lihat animasi napas &amp; paralaks 2.5D-ku, lalu beresin tugas Kanban dulu!"
+          </div>
+          <div class="speech-meta">
+            <span id="speechMeta">Mimikyu Night · Breathing + Parallax · Text-First</span>
+            <span style="color:var(--muted);">Gemini Free · Mirror TG</span>
+          </div>
+        </div>
+
+        <form class="composer" onsubmit="handleChatSubmit(event)">
+          <input id="chatInput" placeholder="Coba ketik: makan, rokok, bioskop, gaji, bab..." />
+          <button type="submit">Kirim</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Right Mimikyu Preview Workspace -->
+    <main class="main-pane">
+      <header class="hdr">
+        <div>
+          <h1 id="greetingTitle">Selamat Malam, Alfin</h1>
+          <p id="subTitle">Pokemon Mimikyu 4-Time Theme · Live Demo Companion + Diablo Finance</p>
+        </div>
+        <div class="controls-bar">
+          <div class="chip-switch">
+            <button class="chip-btn" data-theme-btn="morning" onclick="setTheme('morning')">Pagi</button>
+            <button class="chip-btn" data-theme-btn="daylight" onclick="setTheme('daylight')">Siang</button>
+            <button class="chip-btn" data-theme-btn="sunset" onclick="setTheme('sunset')">Sore</button>
+            <button class="chip-btn active" data-theme-btn="night" onclick="setTheme('night')">Malam</button>
+          </div>
+          <button id="parallaxBtn" class="parallax-toggle" onclick="toggleParallax()">2.5D Cutout: OFF</button>
+        </div>
+      </header>
+
+      <div class="bento-grid">
+        <!-- Card 1: Finance Diablo Live Parity (Keluar vs Jatah + Utang/Piutang) -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Boleh Dipakai Hari Ini</span>
+            <span class="badge sage"><span class="sdot"></span>Aman · Diablo Sync</span>
+          </div>
+          <div>
+            <div class="big-val" style="color:var(--text);">Rp 68.500</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Keluar Rp 33.500 / Jatah Rp 102.000/hari (33%) · Tgl 25</div>
+          </div>
+          <div class="row-list">
+            <div class="sub-tile"><span>+ Piutang Budi (Talangan Makan)</span><strong style="font-family:monospace;color:var(--sage);">+Rp 450rb</strong></div>
+            <div class="sub-tile"><span>- Utang Raka (Patungan Kos)</span><strong style="font-family:monospace;color:var(--coral);">-Rp 600rb</strong></div>
+          </div>
+        </div>
+
+        <!-- Card 2: Ciel Learn (Urut Due Date + Built-in Saku Catatan .md) -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Ciel Learn · Active Study</span>
+            <span class="badge amber"><span class="sdot"></span><span id="learnBadge">Due: Besok · 68%</span></span>
+          </div>
+          <div>
+            <div class="big-val" style="font-size:22px;" id="learnTitle">React 2.4 Ecosystem</div>
+            <div style="font-size:12px;color:var(--muted);margin:4px 0 10px;">38 / 56 materi · Saku Catatan .md (Split Kanan / Bawah)</div>
+            <div class="prog-track"><div class="prog-fill" id="learnFill" style="width:68%;"></div></div>
+          </div>
+          <button class="action-btn" onclick="simLearnStep()">+ Tandai Kuis 2.6 Selesai (+1 Materi)</button>
+        </div>
+
+        <!-- Card 3: Habit Reset & Sholat (1-Tap Check-in + /craving) -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Habit Reset &amp; Sholat</span>
+            <span class="badge coral" id="smokeBadge"><span class="sdot"></span>Mgr 17:58 · Rokok 1/4</span>
+          </div>
+          <div class="row-list">
+            <div class="sub-tile">
+              <span>BAB Tanpa HP (<strong id="babCount">5/7</strong>)</span>
+              <button class="chip-btn active" style="padding:4px 10px;" onclick="toggleBab(this)">v Bersih</button>
+            </div>
+            <div class="sub-tile">
+              <span>Tidur Tepat (&lt; 22:30 · 6j 45m)</span>
+              <button class="chip-btn" style="padding:4px 10px;border:1px solid var(--border);color:var(--text);" onclick="toggleSleepDone(this)">Check-in</button>
+            </div>
+          </div>
+          <button id="cravingBtn" class="action-btn craving-btn" onclick="startCraving()">/craving · Mulai Timer Tahan 3 Menit</button>
+        </div>
+
+        <!-- Card 4: Calories (TDEE + Strava) & Agenda Tag Bebas -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Calories &amp; Agenda</span>
+            <span class="badge sage"><span class="sdot"></span><span id="calBadge">1.485 / 2.050 · Defisit</span></span>
+          </div>
+          <div class="row-list">
+            <div class="sub-tile"><span>Baseline 2.050 · Strava -320</span><strong id="calRemain" style="color:var(--sage);font-size:11.5px;">Net -885 kcal</strong></div>
+            <div class="sub-tile" style="border-color:var(--accent);"><span>Fisch [Game] · Nonton Bioskop [Bioskop]</span><strong style="color:var(--accent);font-size:11px;">14j · 2h</strong></div>
+          </div>
+          <button class="action-btn" onclick="simLogMeal()">+ Simulasi Log Tahu Kukus (+180 kcal)</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+<script>
+  const THEME_SCENES = {
+    morning: { img: "assets/ciel-stage-morning.png", greeting: "Selamat Pagi, Alfin", label: "Mimikyu Morning Rag-Cloth", pBg: "assets/bg-daylight-room.png" },
+    daylight: { img: "assets/ciel-stage-daylight.png", greeting: "Selamat Siang, Alfin", label: "Mimikyu Midday Sunlit", pBg: "assets/bg-daylight-room.png" },
+    sunset: { img: "assets/ciel-stage-sunset.png", greeting: "Selamat Sore, Alfin", label: "Mimikyu Dusk Plum", pBg: "assets/ciel-stage-sunset.png" },
+    night: { img: "assets/ciel-stage-twilight.png", greeting: "Selamat Malam, Alfin", label: "Mimikyu Shadow Cloth", pBg: "assets/ciel-stage-twilight.png" },
+  };
+
+  const MOOD_QUOTES = {
+    caring: "Protein baru 108g nih. Gerakin kursor ke layar buat lihat 2.5D paralaks, lalu lanjut React 2.4 sebelum due besok!",
+    tsundere: "Bukan karena aku khawatir ya... tapi kuota rokokmu tinggal 3 batang dan tugas Kantor di Kanban belum dicentang!",
+  };
+
+  let currentTheme = "night";
+  let currentMood = "caring";
+  let parallaxOn = false;
+  let kcal = 1485;
+
+  function setTheme(theme) {
+    currentTheme = theme;
+    document.documentElement.setAttribute("data-theme", theme);
+    document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.themeBtn === theme);
+    });
+    const cfg = THEME_SCENES[theme];
+    document.getElementById("stageFullImg").src = cfg.img;
+    document.getElementById("greetingTitle").textContent = cfg.greeting;
+    document.getElementById("speechMeta").textContent = `${cfg.label} · Breathing + Motion · Text-First`;
+    document.getElementById("bgParallaxLayer").style.backgroundImage = `url('${cfg.pBg}')`;
+    document.getElementById("bgParallaxLayer").style.filter = theme === "sunset" || theme === "night" ? "blur(4px) brightness(0.72)" : "none";
+  }
+
+  function toggleParallax(forceState) {
+    parallaxOn = typeof forceState === "boolean" ? forceState : !parallaxOn;
+    document.getElementById("cielStageCard").classList.toggle("is-parallax", parallaxOn);
+    const btn = document.getElementById("parallaxBtn");
+    btn.classList.toggle("on", parallaxOn);
+    btn.textContent = parallaxOn ? "2.5D Cutout: ON" : "2.5D Cutout: OFF";
+  }
+
+  function setMood(mood, el) {
+    currentMood = mood;
+    document.querySelectorAll(".pill-btn").forEach(p => p.classList.remove("active"));
+    if (el) el.classList.add("active");
+    document.getElementById("moodAura").setAttribute("data-mood", mood);
+    document.getElementById("speechText").textContent = `"${MOOD_QUOTES[mood]}"`;
+  }
+
+  function handleChatSubmit(e) {
+    e.preventDefault();
+    const inp = document.getElementById("chatInput");
+    const msg = inp.value.trim().toLowerCase();
+    if (!msg) return;
+    inp.value = "";
+    let reply = "Sip, udah aku catat ya. Tetap fokus ke 2 task Kantor & Project malam ini.";
+    if (msg.includes("makan") || msg.includes("ayam") || msg.includes("kalori")) {
+      reply = "Ayam bakar dada + kangkung sekitar 565 kcal (42g protein). Rekap defisit akhir hari bakal kukirim ke #briefing.";
+    } else if (msg.includes("rokok") || msg.includes("craving")) {
+      reply = "Jangan dulu! Tarik napas 4 detik, tahan 4 detik. Sayang Rp 185rb tabungan rokokmu minggu ini.";
+    } else if (msg.includes("bioskop") || msg.includes("fisch") || msg.includes("marathon") || msg.includes("quest")) {
+      reply = "Udah masuk Agenda & Deadline! Beresin React 2.4 dulu sebelum due besok biar santai nonton.";
+    } else if (msg.includes("gaji") || msg.includes("uang") || msg.includes("duit") || msg.includes("utang")) {
+      reply = "Keluar hari ini Rp 33.500 dari jatah Rp 102rb. Jangan lupa tagih piutang Budi +Rp 450rb ya.";
+    } else if (msg.includes("bab") || msg.includes("tidur")) {
+      reply = "Mantap! Tinggal klik 1-tap Bersih / Tidur di kartu Habit Reset atau via inline button Telegram.";
+    }
+    document.getElementById("speechText").textContent = `"${reply}"`;
+  }
+
+  let learnDone = 38;
+  function simLearnStep() {
+    learnDone = Math.min(56, learnDone + 1);
+    const pct = Math.round((learnDone / 56) * 100);
+    document.getElementById("learnBadge").textContent = `Due: Besok · ${pct}%`;
+    document.getElementById("learnFill").style.width = `${pct}%`;
+    const r = `Mantap! Kuis 2.6 tercatat (${learnDone}/56). Catatan siap disimpan atau export ke .md.`;
+    document.getElementById("speechText").textContent = `"${r}"`;
+  }
+
+  function simLogMeal() {
+    kcal += 180;
+    const net = kcal - 2050 - 320;
+    const label = net <= 0 ? `Net ${net} kcal` : `Surplus +${net}`;
+    document.getElementById("calBadge").textContent = `${kcal.toLocaleString("id-ID")} / 2.050 · ${net <= 0 ? "Defisit" : "Surplus"}`;
+    document.getElementById("calRemain").textContent = label;
+    const r = "Tahu kukus dicatat (+180 kcal, 16g protein). Rekap harian ke #briefing ikut diperbarui.";
+    document.getElementById("speechText").textContent = `"${r}"`;
+  }
+
+  function toggleBab(btn) {
+    const done = btn.classList.toggle("active");
+    document.getElementById("babCount").textContent = done ? "6/7" : "5/7";
+    btn.textContent = done ? "v Bersih" : "Check-in";
+    document.getElementById("speechText").textContent = done
+      ? "\"Bagus! BAB tanpa bawa HP hari ini tercatat bersih (6/7).\""
+      : "\"Check-in BAB tanpa HP dibatalkan.\"";
+  }
+
+  function toggleSleepDone(btn) {
+    const done = btn.classList.toggle("active");
+    btn.style.background = done ? "var(--accent)" : "transparent";
+    btn.style.color = done ? "var(--accent-ink)" : "var(--text)";
+    btn.textContent = done ? "v Tepat Waktu" : "Check-in";
+    document.getElementById("speechText").textContent = done
+      ? "\"Tidur tepat waktu tercatat! Istirahat cukup bantu kendalikan craving besok.\""
+      : "\"Check-in tidur tepat waktu dibatalkan.\"";
+  }
+
+  function startCraving() {
+    let sec = 180;
+    const btn = document.getElementById("cravingBtn");
+    const r = "Timer darurat 3 menit nyala! Minum air dingin dulu, jangan sentuh korek.";
+    document.getElementById("speechText").textContent = `"${r}"`;
+    const iv = setInterval(() => {
+      sec--;
+      const m = Math.floor(sec / 60);
+      const s = String(sec % 60).padStart(2, "0");
+      btn.textContent = `Tahan Craving · ${m}:${s} lagi`;
+      if (sec <= 0) {
+        clearInterval(iv);
+        btn.textContent = "Menang! +1 Streak Tahan Rokok";
+      }
+    }, 1000);
+  }
+
+  // Smooth 2.5D Mouse Tracking Parallax
+  window.addEventListener("mousemove", (e) => {
+    const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+    const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+    const bg = document.getElementById("bgParallaxLayer");
+    const fg = document.getElementById("cutoutParallaxWrap");
+    if (parallaxOn) {
+      bg.style.transform = `translate3d(${(-nx * 10).toFixed(1)}px, ${(-ny * 8).toFixed(1)}px, 0) scale(1.06)`;
+      fg.style.transform = `translateX(calc(-50% + ${(nx * 12).toFixed(1)}px)) translateY(${(ny * 8).toFixed(1)}px)`;
+    } else {
+      document.getElementById("stageFullImg").style.transform = `translate3d(${(nx * 5).toFixed(1)}px, ${(ny * 4).toFixed(1)}px, 0)`;
+    }
+  });
+
+  // Ambient Canvas 2D Sunlight / Dusk / Firefly Particles
+  const canvas = document.getElementById("particleCanvas");
+  const ctx = canvas.getContext("2d");
+  const pts = Array.from({ length: 28 }, (_, i) => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 1.4 + Math.random() * 2.4,
+    vx: (Math.random() - 0.5) * 0.00035,
+    vy: -0.00025 - Math.random() * 0.00045,
+    phase: i * 0.7,
+  }));
+
+  function renderParticles() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (canvas.width !== Math.round(rect.width) || canvas.height !== Math.round(rect.height)) {
+      canvas.width = Math.round(rect.width);
+      canvas.height = Math.round(rect.height);
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const col = currentTheme === "daylight" ? "255, 255, 255" : currentTheme === "sunset" ? "242, 193, 90" : "243, 220, 134";
+    const t = Date.now() * 0.002;
+    for (const p of pts) {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }
+      if (p.x < 0 || p.x > 1) p.vx *= -1;
+      const alpha = 0.25 + 0.45 * (Math.sin(t + p.phase) * 0.5 + 0.5);
+      ctx.beginPath();
+      ctx.arc(p.x * canvas.width, p.y * canvas.height, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${col}, ${alpha.toFixed(2)})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(renderParticles);
+  }
+  renderParticles();
+
+  // Support URL query params (?theme=daylight&parallax=1)
+  const qs = new URLSearchParams(window.location.search);
+  const qt = qs.get("theme");
+  if (qt && THEME_SCENES[qt]) setTheme(qt);
+  else setTheme("night");
+  if (qs.get("parallax") === "1") toggleParallax(true);
+  setTimeout(() => document.documentElement.classList.remove("no-trans"), 80);
+</script>
+</body>
+</html>

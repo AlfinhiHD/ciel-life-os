@@ -1,0 +1,2 @@
+@echo off
+start "" "C:\Users\user\tools\figcraft\figcraft.exe" --control 47800 --automation-read-root "D:\PERSONAL PROJECT" --automation-read-root "C:\Users\user\.gemini\antigravity\brain" --automation-read-root "C:\Users\user\.gemini\antigravity\scratch" --automation-write-root "D:\PERSONAL PROJECT" --automation-write-root "C:\Users\user\.gemini\antigravity\scratch" "D:\PERSONAL PROJECT\ciel\design\ciel-ui.figcraft"

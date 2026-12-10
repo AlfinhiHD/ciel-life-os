@@ -1,0 +1,74 @@
+{
+  "slug": "react-web-apps",
+  "title": "Belajar Membuat Aplikasi Web dengan React",
+  "dueDate": "2026-12-11",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-1",
+      "title": "Persiapan Belajar",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "Pengenalan React",
+          "type": "article",
+          "durationMin": 8,
+          "dueDate": "2026-12-11",
+          "file": "modules/2.1-pengenalan-react.md"
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "Pengenalan React",
+      "items": [
+        {
+          "id": "2.4",
+          "title": "React Element & Ecosystem",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-11",
+          "file": "modules/2.4-react-ecosystem.md",
+          "timestamps": [
+            {
+              "time": "01:40",
+              "label": "React Element sebagai plain JS object"
+            },
+            {
+              "time": "05:15",
+              "label": "Virtual DOM -> Web DOM & Next.js RSC"
+            }
+          ],
+          "diagram": {
+            "title": "The React Ecosystem",
+            "nodes": [
+              { "id": "components", "label": "Components", "tone": "info" },
+              { "id": "core", "label": "React Core", "tone": "primary" },
+              { "id": "rsc", "label": "Next.js RSC", "tone": "sage" }
+            ],
+            "edges": [
+              ["components", "core"],
+              ["core", "rsc"]
+            ]
+          }
+        },
+        {
+          "id": "2.5",
+          "title": "Rangkuman Pengenalan",
+          "type": "article",
+          "durationMin": 6,
+          "dueDate": "2026-12-11",
+          "file": "modules/2.5-rangkuman-pengenalan.md"
+        },
+        {
+          "id": "2.6",
+          "title": "Kuis Pengenalan React",
+          "type": "quiz",
+          "durationMin": 5,
+          "dueDate": "2026-12-12",
+          "file": "quizzes/2.6-pengenalan-react.json"
+        }
+      ]
+    }
+  ]
+}

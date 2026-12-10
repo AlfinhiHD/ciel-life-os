@@ -1,0 +1,160 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { CielShell } from "@/components/CielShell";
+import type { ChatMessageRecord, ChatTopic } from "@/lib/types";
+
+const TOPICS: Array<{ id: ChatTopic | "all"; label: string }> = [
+  { id: "all", label: "Semua" },
+  { id: "briefing", label: "#briefing" },
+  { id: "health", label: "#health" },
+  { id: "finance", label: "#finance" },
+  { id: "learn", label: "#learn" },
+  { id: "general", label: "#general" },
+];
+
+export default function ChatPage() {
+  const [topic, setTopic] = useState<ChatTopic | "all">("all");
+  const [messages, setMessages] = useState<ChatMessageRecord[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [warning, setWarning] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/chat?topic=${topic}`)
+      .then((r) => r.json())
+      .then((json: { messages?: ChatMessageRecord[] }) => {
+        if (active && json.messages) setMessages(json.messages);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [topic]);
+
+  async function handleSend(e: React.FormEvent) {
+    e.preventDefault();
+    if (!input.trim()) return;
+    setSending(true);
+    setWarning("");
+    try {
+      const targetTopic: ChatTopic = topic === "all" ? "general" : topic;
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: targetTopic,
+          text: input.trim(),
+          byokGeminiKey: window.localStorage.getItem("ciel_byok_gemini") || undefined,
+        }),
+      });
+      const json = (await res.json()) as {
+        userMessage?: ChatMessageRecord;
+        cielMessage?: ChatMessageRecord;
+        softQuotaWarning?: string;
+      };
+      setMessages((prev) => [
+        ...prev,
+        ...(json.userMessage ? [json.userMessage] : []),
+        ...(json.cielMessage ? [json.cielMessage] : []),
+      ]);
+      if (json.softQuotaWarning) setWarning(json.softQuotaWarning);
+      setInput("");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <CielShell>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h1 className="text-2xl font-bold">Hybrid Mirror Chat · Ciel HQ</h1>
+          <p className="text-xs text-[var(--text-muted)]">
+            Sinkron 2 arah ke life.chat_messages &amp; Telegram Ciel HQ (teks-first hemat token, media via telegram_file_id proxy 0 MB DB).
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {TOPICS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTopic(t.id)}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+                topic === t.id
+                  ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                  : "bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {warning ? (
+        <div className="mb-3 px-4 py-2 rounded-2xl bg-[var(--amber-tint)] border border-[var(--amber-border)] text-xs text-[var(--amber)]">
+          {warning}
+        </div>
+      ) : null}
+
+      <div className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6 flex flex-col min-h-[64vh]">
+        <div className="flex-1 space-y-3 overflow-y-auto pr-1">
+          {messages.length === 0 ? (
+            <div className="text-center py-12 text-sm text-[var(--text-muted)]">
+              Belum ada pesan di topic ini. Mulai ketik makanan, task, atau transaksi.
+            </div>
+          ) : (
+            messages.map((m) => (
+              <div
+                key={m.id}
+                className={`flex ${
+                  m.sender === "user" ? "justify-end" : "justify-start"
+                }`}
+              >
+                <div
+                  className={`max-w-xl rounded-2xl px-4 py-3 text-sm space-y-2 border ${
+                    m.sender === "user"
+                      ? "bg-[var(--elevated)] border-[var(--border-default)]"
+                      : "bg-[var(--inset)] border-[var(--border-subtle)]"
+                  }`}
+                >
+                  {m.telegramFileId ? (
+                    <img
+                      src={`/api/media/${encodeURIComponent(m.telegramFileId)}`}
+                      alt="Media chat Telegram"
+                      className="rounded-xl max-h-48 object-cover"
+                    />
+                  ) : null}
+                  <p className="whitespace-pre-wrap leading-relaxed">{m.body}</p>
+                  <div className="text-[10px] font-mono text-[var(--text-muted)] flex gap-2">
+                    <span>#{m.topic}</span>
+                    <span>· Mirror {m.source === "telegram" ? "TG" : "Web"}</span>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <form onSubmit={handleSend} className="mt-4 pt-4 border-t border-[var(--border-subtle)] flex gap-2">
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ketik pesan, 'makan siang ayam bakar 25k', atau '/craving'..."
+            className="flex-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--amber)]"
+          />
+          <button
+            type="submit"
+            disabled={sending}
+            className="px-5 py-2.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-sm font-bold cursor-pointer disabled:opacity-50"
+          >
+            {sending ? "Kirim..." : "Kirim"}
+          </button>
+        </form>
+      </div>
+    </CielShell>
+  );
+}

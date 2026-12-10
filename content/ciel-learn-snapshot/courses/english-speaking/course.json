@@ -1,0 +1,22 @@
+{
+  "slug": "english-speaking",
+  "title": "English Speaking · Tech Interview Drill",
+  "dueDate": "2026-12-16",
+  "voiceDrillNextPhase": true,
+  "tracks": [
+    {
+      "id": "track-1",
+      "title": "Daily Standup & System Walkthrough",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "Structured Standup & Architecture Framing",
+          "type": "article",
+          "durationMin": 8,
+          "dueDate": "2026-12-16",
+          "file": "modules/1.1-daily-standup-phrases.md"
+        }
+      ]
+    }
+  ]
+}

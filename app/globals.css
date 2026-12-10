@@ -1,0 +1,49 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-inset: var(--inset);
+  --color-rail: var(--rail-bg);
+  --color-amber: var(--amber);
+  --color-amber-ink: var(--amber-ink);
+  --color-sage: var(--sage);
+  --color-coral: var(--coral);
+  --color-ink: var(--text-primary);
+  --color-ink-sub: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+}
+
+html,
+body {
+  background-color: var(--canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+@keyframes ciel-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.012);
+  }
+}
+
+.ciel-stage-breathe {
+  animation: ciel-breathe 4.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ciel-stage-breathe {
+    animation: none;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

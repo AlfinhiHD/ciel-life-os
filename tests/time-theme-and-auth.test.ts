@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { resolveTimeTheme } from "../lib/time-theme.ts";
+import { signSession, verifySessionCookieValue } from "../lib/auth.ts";
+import { sortCoursesByDueDate } from "../lib/learn.ts";
+
+test("resolveTimeTheme maps all 4 WIB day phases accurately", () => {
+  assert.equal(
+    resolveTimeTheme("auto", new Date("2026-12-10T07:30:00+07:00")).key,
+    "morning"
+  );
+  assert.equal(
+    resolveTimeTheme("auto", new Date("2026-12-10T13:10:00+07:00")).key,
+    "daylight"
+  );
+  assert.equal(
+    resolveTimeTheme("auto", new Date("2026-12-10T17:15:00+07:00")).key,
+    "sunset"
+  );
+  assert.equal(
+    resolveTimeTheme("auto", new Date("2026-12-10T19:20:00+07:00")).key,
+    "night"
+  );
+  assert.equal(resolveTimeTheme("morning").key, "morning");
+});
+
+test("signSession and verifySessionCookieValue reject tampered values", () => {
+  const signed = signSession("1128526190");
+  assert.equal(verifySessionCookieValue(signed), "1128526190");
+  assert.equal(verifySessionCookieValue(`${signed}tamper`), null);
+  assert.equal(verifySessionCookieValue("invalid"), null);
+});
+
+test("sortCoursesByDueDate sorts ascending by nearest dueDate", () => {
+  const sorted = sortCoursesByDueDate([
+    { slug: "english-speaking", dueDate: "2026-12-16" },
+    { slug: "react-web-apps", dueDate: "2026-12-11" },
+    { slug: "postgres-neon-sql", dueDate: "2026-12-14" },
+  ]);
+  assert.deepEqual(
+    sorted.map((s) => s.slug),
+    ["react-web-apps", "postgres-neon-sql", "english-speaking"]
+  );
+});

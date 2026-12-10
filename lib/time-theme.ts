@@ -1,0 +1,91 @@
+export type TimeThemeKey = "morning" | "daylight" | "sunset" | "night";
+
+export interface TimePhaseMeta {
+  key: TimeThemeKey;
+  label: string;
+  greeting: string;
+  backdropSrc: string;
+  mode: "light" | "dark";
+}
+
+const PHASE_META: Record<TimeThemeKey, TimePhaseMeta> = {
+  morning: {
+    key: "morning",
+    label: "Mimikyu · Pagi",
+    greeting: "Selamat Pagi",
+    backdropSrc: "/assets/ciel-stage-morning.png",
+    mode: "light",
+  },
+  daylight: {
+    key: "daylight",
+    label: "Mimikyu · Siang",
+    greeting: "Selamat Siang",
+    backdropSrc: "/assets/ciel-stage-daylight.png",
+    mode: "light",
+  },
+  sunset: {
+    key: "sunset",
+    label: "Mimikyu · Sore",
+    greeting: "Selamat Sore",
+    backdropSrc: "/assets/ciel-stage-sunset.png",
+    mode: "dark",
+  },
+  night: {
+    key: "night",
+    label: "Mimikyu · Malam",
+    greeting: "Selamat Malam",
+    backdropSrc: "/assets/ciel-stage-twilight.png",
+    mode: "dark",
+  },
+};
+
+/** Extract Jakarta (WIB, UTC+7) hour and minute from an instant. */
+export function getWibParts(date: Date = new Date()): {
+  hour: number;
+  minute: number;
+  isoDate: string;
+  hhmm: string;
+} {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  const parts = Object.fromEntries(
+    formatter.formatToParts(date).map((p) => [p.type, p.value])
+  );
+  const hour = Number(parts.hour === "24" ? 0 : parts.hour);
+  const minute = Number(parts.minute);
+  return {
+    hour,
+    minute,
+    isoDate: `${parts.year}-${parts.month}-${parts.day}`,
+    hhmm: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+  };
+}
+
+/** Resolve V7 4-Time Mimikyu phase from WIB hour/minute or explicit override. */
+export function resolveTimeTheme(
+  override?: string | null,
+  date: Date = new Date()
+): TimePhaseMeta {
+  if (override && override !== "auto" && override in PHASE_META) {
+    return PHASE_META[override as TimeThemeKey];
+  }
+  const { hour, minute } = getWibParts(date);
+  const totalMinutes = hour * 60 + minute;
+  if (totalMinutes >= 5 * 60 && totalMinutes < 11 * 60) {
+    return PHASE_META.morning;
+  }
+  if (totalMinutes >= 11 * 60 && totalMinutes < 15 * 60 + 30) {
+    return PHASE_META.daylight;
+  }
+  if (totalMinutes >= 15 * 60 + 30 && totalMinutes < 18 * 60 + 30) {
+    return PHASE_META.sunset;
+  }
+  return PHASE_META.night;
+}

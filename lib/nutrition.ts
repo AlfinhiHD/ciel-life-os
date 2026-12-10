@@ -1,0 +1,213 @@
+import type { HealthProfileInput, HealthTargets } from "./types";
+
+const ACTIVITY_FACTORS: Record<HealthProfileInput["activityLevel"], number> = {
+  sedentary: 1.2,
+  light: 1.375,
+  moderate: 1.55,
+  active: 1.725,
+};
+
+const GOAL_DELTAS: Record<HealthProfileInput["goalMode"], number> = {
+  cut: -400,
+  recomp: -200,
+  bulk: 250,
+};
+
+/** Calculate Mifflin-St Jeor BMR (kcal/day) without any AI token usage. */
+export function calculateMifflinBmr(
+  input: Pick<HealthProfileInput, "age" | "sex" | "heightCm" | "weightKg">
+): number {
+  const sexOffset = input.sex === "female" ? -161 : 5;
+  const raw =
+    10 * input.weightKg + 6.25 * input.heightCm - 5 * input.age + sexOffset;
+  return Math.max(1000, Math.round(raw));
+}
+
+/** Estimate body fat % via US Navy method when neck + waist are provided. */
+export function estimateUsNavyBodyFatPct(
+  input: Pick<HealthProfileInput, "sex" | "heightCm" | "waistCm" | "neckCm">
+): number | null {
+  if (!input.neckCm || input.waistCm <= input.neckCm || input.heightCm <= 0) {
+    return null;
+  }
+  const log10 = Math.log10;
+  if (input.sex === "male") {
+    const val =
+      86.01 * log10(input.waistCm - input.neckCm) -
+      70.041 * log10(input.heightCm) +
+      36.76;
+    return Number(Math.max(4, Math.min(55, val)).toFixed(1));
+  }
+  return null;
+}
+
+/** Check WHO Asia-Pacific visceral adiposity cutoff (<90 cm male, <80 cm female). */
+export function hasVisceralWaistRisk(
+  sex: "male" | "female",
+  waistCm: number
+): boolean {
+  return sex === "female" ? waistCm >= 80 : waistCm >= 90;
+}
+
+/** Calculate deterministic daily clinical calorie & macro targets (0 AI token). */
+export function calculateHealthTargets(
+  input: HealthProfileInput
+): HealthTargets {
+  const bmrKcal = calculateMifflinBmr(input);
+  const factor = ACTIVITY_FACTORS[input.activityLevel] ?? 1.375;
+  const tdeeBaseKcal = Math.round(bmrKcal * factor);
+  const goalDeltaKcal = GOAL_DELTAS[input.goalMode] ?? -400;
+  const minFloor = input.sex === "female" ? 1200 : 1500;
+  const targetKcal = Math.max(minFloor, tdeeBaseKcal + goalDeltaKcal);
+
+  // ISSN protein guideline (1.6 - 2.2 g/kg BW for fat loss & lean mass retention)
+  const proteinMultiplier =
+    input.goalMode === "cut" ? 1.9 : input.goalMode === "recomp" ? 1.85 : 1.7;
+  const proteinTargetG = Math.round(input.weightKg * proteinMultiplier);
+  const fatTargetG = Math.round(input.weightKg * 0.75);
+  const remainingKcal = Math.max(
+    200,
+    targetKcal - proteinTargetG * 4 - fatTargetG * 9
+  );
+  const carbsTargetG = Math.round(remainingKcal / 4);
+  const fiberTargetG = Math.max(25, Math.min(35, Math.round(targetKcal / 70)));
+  const waterTargetMl = Math.round(input.weightKg * 35);
+
+  return {
+    bmrKcal,
+    tdeeBaseKcal,
+    goalDeltaKcal,
+    targetKcal,
+    proteinTargetG,
+    fatTargetG,
+    carbsTargetG,
+    fiberTargetG,
+    waterTargetMl,
+    waistRiskFlag: hasVisceralWaistRisk(input.sex, input.waistCm),
+    estimatedBodyFatPct: estimateUsNavyBodyFatPct(input),
+  };
+}
+
+/**
+ * Compute daily net energy delta separating baseline TDEE (non-sport)
+ * and Strava workout burn so eating limit is not over-inflated by watch kcal.
+ */
+export function computeCalorieBalanceSummary(params: {
+  caloriesIn: number;
+  baselineTdee: number;
+  stravaBurn: number;
+}) {
+  const totalOut = params.baselineTdee + Math.max(0, params.stravaBurn);
+  const netDelta = params.caloriesIn - totalOut;
+  return {
+    caloriesIn: params.caloriesIn,
+    baselineTdee: params.baselineTdee,
+    stravaBurn: Math.max(0, params.stravaBurn),
+    netDelta,
+    isDeficit: netDelta <= 0,
+  };
+}
+
+export interface TkpiPreset {
+  keywords: string[];
+  title: string;
+  grams: number;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
+  hiddenCalorieQuestion?: string;
+}
+
+const TKPI_PRESETS: TkpiPreset[] = [
+  {
+    keywords: ["ayam bakar", "kangkung"],
+    title: "Nasi 150g + Ayam Bakar Dada + Tumis Kangkung",
+    grams: 380,
+    calories: 565,
+    proteinG: 42,
+    carbsG: 64,
+    fatG: 14,
+    fiberG: 6,
+    hiddenCalorieQuestion:
+      "Es tehnya tawar atau pakai gula (tambah ~60 kcal)?",
+  },
+  {
+    keywords: ["ayam goreng"],
+    title: "Nasi Putih + Ayam Goreng Bagian Dada + Lalapan",
+    grams: 340,
+    calories: 640,
+    proteinG: 36,
+    carbsG: 60,
+    fatG: 26,
+    fiberG: 3,
+    hiddenCalorieQuestion: "Kulit ayamnya ikut dimakan atau dilepas?",
+  },
+  {
+    keywords: ["telur rebus"],
+    title: "Telur Ayam Rebus (2 butir)",
+    grams: 110,
+    calories: 155,
+    proteinG: 13,
+    carbsG: 1.1,
+    fatG: 10.6,
+    fiberG: 0,
+  },
+  {
+    keywords: ["telur dadar"],
+    title: "Telur Dadar Minyak Sedang",
+    grams: 75,
+    calories: 185,
+    proteinG: 9.5,
+    carbsG: 1.5,
+    fatG: 15.5,
+    fiberG: 0,
+    hiddenCalorieQuestion: "Masaknya pakai minyak banyak atau 1 sdt?",
+  },
+  {
+    keywords: ["kopi susu", "oat"],
+    title: "Kopi Susu Oat Less Sugar",
+    grams: 250,
+    calories: 135,
+    proteinG: 3,
+    carbsG: 18,
+    fatG: 5,
+    fiberG: 1.5,
+  },
+  {
+    keywords: ["warteg"],
+    title: "Porsi Warteg (Nasi 180g + Ayam/Telur + Sayur)",
+    grams: 360,
+    calories: 590,
+    proteinG: 28,
+    carbsG: 72,
+    fatG: 19,
+    fiberG: 5,
+    hiddenCalorieQuestion: "Ada kuah santan atau sambal goreng berminyak?",
+  },
+];
+
+/** Fast deterministic TKPI lookup to save AI tokens on staple Indonesian meals. */
+export function matchTkpiPreset(text: string): TkpiPreset | null {
+  const lower = text.toLowerCase();
+  for (const preset of TKPI_PRESETS) {
+    if (preset.keywords.every((k) => lower.includes(k))) {
+      return preset;
+    }
+  }
+  if (lower.includes("ayam bakar")) return TKPI_PRESETS[0];
+  if (lower.includes("kopi")) return TKPI_PRESETS[4];
+  return null;
+}
+
+/** Calculate rupiah saved from staying under smoking daily quota. */
+export function computeSmokingSavings(params: {
+  cleanDaysDeltaSticks: number;
+  pricePerPack?: number;
+  sticksPerPack?: number;
+}): number {
+  const price = params.pricePerPack ?? 34000;
+  const sticks = params.sticksPerPack ?? 16;
+  return Math.max(0, Math.round((params.cleanDaysDeltaSticks / sticks) * price));
+}

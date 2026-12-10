@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "courses": [
+    {
+      "slug": "react-web-apps",
+      "title": "Belajar Membuat Aplikasi Web dengan React",
+      "subtitle": "Komponen deklaratif, React Element, JSX, state, dan integrasi App Router modern.",
+      "category": "Frontend",
+      "level": "Menengah",
+      "dueDate": "2026-12-11",
+      "estimatedHours": 14,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 5,
+      "modulesCount": 4,
+      "reportedTotalModules": 56
+    },
+    {
+      "slug": "postgres-neon-sql",
+      "title": "PostgreSQL & Raw SQL Modular Pattern",
+      "subtitle": "Multi-schema isolation, indexing query cepat, CTE analitik, dan koneksi serverless Neon.",
+      "category": "Database",
+      "level": "Menengah",
+      "dueDate": "2026-12-14",
+      "estimatedHours": 8,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 1,
+      "modulesCount": 2,
+      "reportedTotalModules": 18
+    },
+    {
+      "slug": "english-speaking",
+      "title": "English Speaking · Tech Interview Drill",
+      "subtitle": "Daily standup framing, architecture walkthrough, dan latihan shadowing (Voice di Fase Next).",
+      "category": "Language",
+      "level": "Menengah",
+      "dueDate": "2026-12-16",
+      "estimatedHours": 6,
+      "voiceDrillNextPhase": true,
+      "tracksCount": 1,
+      "modulesCount": 1,
+      "reportedTotalModules": 24
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+export type ChatTopic = "briefing" | "health" | "finance" | "learn" | "general";
+
+export type TaskCategory = "Kantor" | "Project" | "Learn" | "Personal" | "Deadline";
+export type TaskStatus = "backlog" | "focus" | "review" | "done";
+
+export interface TaskChecklistItem {
+  id: string;
+  label: string;
+  done: boolean;
+}
+
+export interface TaskRecord {
+  id: string;
+  userId: string;
+  title: string;
+  description: string;
+  category: TaskCategory;
+  status: TaskStatus;
+  dueDate: string | null;
+  tags: string[];
+  checklist: TaskChecklistItem[];
+  linkedCourseSlug: string;
+  linkedModuleId: string;
+}
+
+export interface AgendaEventRecord {
+  id: string;
+  title: string;
+  tag: string;
+  dueAt: string | null;
+  note: string;
+  completed: boolean;
+}
+
+export interface ChatMessageRecord {
+  id: string;
+  topic: ChatTopic;
+  sender: "user" | "ciel" | "system";
+  source: "web" | "telegram";
+  body: string;
+  telegramFileId?: string;
+  metadata?: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface HealthProfileInput {
+  age: number;
+  sex: "male" | "female";
+  heightCm: number;
+  weightKg: number;
+  waistCm: number;
+  neckCm?: number | null;
+  activityLevel: "sedentary" | "light" | "moderate" | "active";
+  goalMode: "cut" | "recomp" | "bulk";
+  sholatCity: string;
+}
+
+export interface HealthTargets {
+  bmrKcal: number;
+  tdeeBaseKcal: number;
+  goalDeltaKcal: number;
+  targetKcal: number;
+  proteinTargetG: number;
+  fatTargetG: number;
+  carbsTargetG: number;
+  fiberTargetG: number;
+  waterTargetMl: number;
+  waistRiskFlag: boolean;
+  estimatedBodyFatPct: number | null;
+}
+
+export interface FoodLogRecord {
+  id: string;
+  mealSlot: "breakfast" | "lunch" | "dinner" | "snack";
+  title: string;
+  grams: number;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
+  tkpiVerified: boolean;
+  telegramFileId?: string;
+  source: string;
+  notes?: string;
+  loggedAt: string;
+}
+
+export interface SavedMealRecord {
+  id: string;
+  title: string;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
+  useCount: number;
+}
+
+export interface PrayerStatusItem {
+  name: "subuh" | "dzuhur" | "ashar" | "maghrib" | "isya";
+  shortLabel: string;
+  hhmm: string;
+  checkedIn: boolean;
+}
+
+export interface DashboardSnapshot {
+  isDemo: boolean;
+  user: {
+    userId: string;
+    displayName: string;
+    username: string;
+    timeTheme: string;
+    stageMood: "caring" | "tsundere";
+  };
+  calories: {
+    caloriesIn: number;
+    baselineTdee: number;
+    stravaBurn: number;
+    netDelta: number;
+    proteinG: number;
+    proteinTargetG: number;
+    carbsG: number;
+    fatG: number;
+    fiberG: number;
+    waterMl: number;
+    waterTargetMl: number;
+    weightKg: number;
+    waistCm: number;
+  };
+  habits: {
+    smokingToday: number;
+    smokingQuota: number;
+    smokingSavedRp: number;
+    babCleanDays: number;
+    scrollCleanDays: number;
+    sleepMinutes: number;
+    prayers: PrayerStatusItem[];
+  };
+  finance: {
+    safeToSpendDaily: number;
+    spentToday: number;
+    dailyQuota: number;
+    usedPct: number;
+    remainingCycle: number;
+    debtsSummary: Array<{ label: string; amount: number }>;
+    paydayLabel: string;
+  };
+  learnSummary: Array<{
+    slug: string;
+    title: string;
+    dueDate: string;
+    completedCount: number;
+    totalCount: number;
+    nextModuleId: string;
+    voiceDrillNextPhase: boolean;
+  }>;
+  tasks: TaskRecord[];
+  agendas: AgendaEventRecord[];
+  mealsToday: FoodLogRecord[];
+  savedMeals: SavedMealRecord[];
+  dailyScore: number;
+  stageQuote: string;
+}

@@ -1,0 +1,35 @@
+{
+  "name": "ciel-life-os",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "db:migrate": "node --env-file=.env.local scripts/db-migrate.mjs",
+    "bot": "node --env-file=.env.local scripts/telegram-poll.mjs",
+    "learn:validate": "node ../ciel-learn/scripts/validate-learn.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@vercel/functions": "^3.12.1",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.3",
+    "pg": "^8.16.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^22.15.0",
+    "@types/pg": "^8.11.14",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "postcss": "^8.5.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.3"
+  }
+}

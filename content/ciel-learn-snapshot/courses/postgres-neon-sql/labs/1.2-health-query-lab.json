@@ -1,0 +1,10 @@
+{
+  "id": "1.2",
+  "title": "SQL Lab: Defisit Harian & Filter user_id",
+  "prompt": "Tulis query SELECT untuk menghitung total kalori masuk dan protein hari ini (WIB) untuk seorang user_id dari health.food_logs tanpa menyentuh tabel public.*",
+  "starterSql": "SELECT COALESCE(SUM(calories), 0)::int AS calories_in\nFROM health.food_logs\nWHERE user_id = $1;",
+  "expectedHints": [
+    "Gunakan parameterized $1 untuk user_id",
+    "Filter hari WIB dengan AT TIME ZONE 'Asia/Jakarta'"
+  ]
+}

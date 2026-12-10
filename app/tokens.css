@@ -1,0 +1,154 @@
+/* Pokemon Mimikyu 4-Time Smooth Minimalist Tokens (Morning / Daylight / Sunset / Night) */
+
+:root,
+[data-time-theme="night"] {
+  color-scheme: dark;
+  --page-bg: #0d0c10;
+  --canvas: #111015;
+  --surface: #19171e;
+  --elevated: #221f2a;
+  --inset: #15131a;
+  --active: #2b2735;
+  --rail-bg: #0d0c10;
+  --dock-bg: #19171e;
+  --code-bg: #131118;
+  --border-subtle: #25222e;
+  --border-default: #332e3f;
+  --track-bg: #272330;
+
+  --amber: #ebd282;
+  --amber-ink: #17141c;
+  --amber-tint: #272219;
+  --amber-border: #443a26;
+
+  --tone-1: #ebd282;
+  --tone-2: #b8a46f;
+  --tone-3: #6e656e;
+  --tone-4: #3b3645;
+
+  --coral: #d4756a;
+  --coral-tint: #271b1d;
+  --coral-border: #3d292c;
+  --sage: #84ba96;
+  --sage-tint: #1b241f;
+  --sage-border: #2a3830;
+
+  --text-primary: #f5f1e8;
+  --text-secondary: #c5beb8;
+  --text-muted: #878191;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+[data-time-theme="morning"] {
+  color-scheme: light;
+  --page-bg: #eae4d7;
+  --canvas: #f6f3ec;
+  --surface: #ffffff;
+  --elevated: #efeae0;
+  --inset: #f8f6f1;
+  --active: #e8e1d3;
+  --rail-bg: #19171f;
+  --dock-bg: #ffffff;
+  --code-bg: #17151e;
+  --border-subtle: #eae5da;
+  --border-default: #dbd4c6;
+  --track-bg: #eae4d8;
+
+  --amber: #b88424;
+  --amber-ink: #ffffff;
+  --amber-tint: #fbf4e4;
+  --amber-border: #e6d2a6;
+
+  --tone-1: #c48e28;
+  --tone-2: #d9b878;
+  --tone-3: #c7bfb2;
+  --tone-4: #e5dfd3;
+
+  --coral: #c2594e;
+  --coral-tint: #f9eeec;
+  --coral-border: #eccfc9;
+  --sage: #3a7d56;
+  --sage-tint: #eef5f0;
+  --sage-border: #d4e6d9;
+
+  --text-primary: #19171c;
+  --text-secondary: #524c46;
+  --text-muted: #857d74;
+  --shadow-card: 0 6px 20px rgba(25, 23, 28, 0.05);
+}
+
+[data-time-theme="daylight"] {
+  color-scheme: light;
+  --page-bg: #e3e5ec;
+  --canvas: #f3f4f6;
+  --surface: #ffffff;
+  --elevated: #ecedf1;
+  --inset: #f7f8fa;
+  --active: #e4e6ed;
+  --rail-bg: #191a22;
+  --dock-bg: #ffffff;
+  --code-bg: #171822;
+  --border-subtle: #e7e9ef;
+  --border-default: #d6d9e2;
+  --track-bg: #e5e7ee;
+
+  --amber: #b38222;
+  --amber-ink: #ffffff;
+  --amber-tint: #faf3e2;
+  --amber-border: #e5d0a1;
+
+  --tone-1: #b88624;
+  --tone-2: #d4b475;
+  --tone-3: #b8bcc8;
+  --tone-4: #dfe2ea;
+
+  --coral: #bf554b;
+  --coral-tint: #faeeed;
+  --coral-border: #edcecb;
+  --sage: #2f7a52;
+  --sage-tint: #edf6f1;
+  --sage-border: #d1e8dc;
+
+  --text-primary: #17181e;
+  --text-secondary: #4e5262;
+  --text-muted: #7d8294;
+  --shadow-card: 0 6px 20px rgba(23, 24, 30, 0.05);
+}
+
+[data-time-theme="sunset"] {
+  color-scheme: dark;
+  --page-bg: #120f16;
+  --canvas: #17141b;
+  --surface: #201b26;
+  --elevated: #2a2332;
+  --inset: #1b1720;
+  --active: #352c3f;
+  --rail-bg: #120f16;
+  --dock-bg: #201b26;
+  --code-bg: #15121b;
+  --border-subtle: #2d2636;
+  --border-default: #3c3348;
+  --track-bg: #30283a;
+
+  --amber: #e8ba5d;
+  --amber-ink: #1a140b;
+  --amber-tint: #2d2519;
+  --amber-border: #4f3f25;
+
+  --tone-1: #e8ba5d;
+  --tone-2: #b9955a;
+  --tone-3: #74687d;
+  --tone-4: #3d3447;
+
+  --coral: #d97568;
+  --coral-tint: #2d1e20;
+  --coral-border: #4a2e31;
+  --sage: #84ba96;
+  --sage-tint: #1d2621;
+  --sage-border: #2e3d34;
+
+  --text-primary: #f6f0e4;
+  --text-secondary: #c8bfb8;
+  --text-muted: #908696;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.25);
+}

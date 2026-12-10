@@ -1,0 +1,42 @@
+{
+  "slug": "postgres-neon-sql",
+  "title": "PostgreSQL & Raw SQL Modular Pattern",
+  "dueDate": "2026-12-14",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-1",
+      "title": "Schema Isolation & Pooled Queries",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "Multi-Schema Isolation (public, health, life)",
+          "type": "article",
+          "durationMin": 10,
+          "dueDate": "2026-12-14",
+          "file": "modules/1.1-multi-schema-isolation.md",
+          "diagram": {
+            "title": "Single Neon DB · Multi-Schema Isolation",
+            "nodes": [
+              { "id": "public", "label": "public.* (Diablo)", "tone": "sage" },
+              { "id": "health", "label": "health.* (TKPI & Habit)", "tone": "primary" },
+              { "id": "life", "label": "life.* (Mirror & Notes)", "tone": "info" }
+            ],
+            "edges": [
+              ["public", "health"],
+              ["health", "life"]
+            ]
+          }
+        },
+        {
+          "id": "1.2",
+          "title": "SQL Lab: Defisit Harian & Filter user_id",
+          "type": "lab",
+          "durationMin": 12,
+          "dueDate": "2026-12-14",
+          "file": "labs/1.2-health-query-lab.json"
+        }
+      ]
+    }
+  ]
+}

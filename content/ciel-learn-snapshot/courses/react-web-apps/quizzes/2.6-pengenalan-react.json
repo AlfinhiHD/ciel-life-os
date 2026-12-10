@@ -1,0 +1,53 @@
+{
+  "id": "2.6",
+  "title": "Kuis Pengenalan React",
+  "passingScore": 75,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Apa karakteristik utama paradigma deklaratif yang dianut React?",
+      "options": [
+        "Developer mendeskripsikan tampilan sesuai state saat ini dan React menyelaraskan DOM",
+        "Developer wajib memanggil document.querySelector untuk tiap update teks",
+        "Semua state aplikasi disimpan langsung di atribut innerHTML"
+      ],
+      "correctIndex": 0,
+      "explanation": "Paradigma deklaratif mendeskripsikan UI akhir berdasarkan state; React menghitung diff DOM-nya."
+    },
+    {
+      "id": "q2",
+      "prompt": "Apa nilai balik dari sebuah React Functional Component sebelum dirender ke DOM?",
+      "options": [
+        "File HTML statis yang dimuat dari server",
+        "React Element (objek JS / JSX) yang mendeskripsikan tampilan UI",
+        "Query SQL langsung ke database browser"
+      ],
+      "correctIndex": 1,
+      "explanation": "Functional Component mengembalikan React Element (plain object dari JSX) yang ringan untuk direkonsiliasi React."
+    },
+    {
+      "id": "q3",
+      "prompt": "Kapan sebaiknya direktif 'use client' ditambahkan di Next.js App Router?",
+      "options": [
+        "Di semua file agar bundle client makin besar",
+        "Hanya pada leaf component yang butuh state, event handler browser, atau hooks",
+        "Hanya pada query Postgres sisi server"
+      ],
+      "correctIndex": 1,
+      "explanation": "Mempertahankan Server Component sebagai default mengurangi ukuran JavaScript di client."
+    },
+    {
+      "id": "q4",
+      "prompt": "Pendekatan mana yang dianjurkan React untuk berbagi pola UI antar komponen?",
+      "options": [
+        "Pewarisan class bertingkat (deep class inheritance)",
+        "Composition via children dan props terstruktur",
+        "Variabel global window untuk tiap tombol"
+      ],
+      "correctIndex": 1,
+      "explanation": "React menganjurkan composition (props + children) agar komponen tetap terisolasi dan mudah dipakai ulang."
+    }
+  ]
+}
