@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readSessionFromRequest } from "@/lib/auth";
 import { isNeonConfigured } from "@/lib/db";
-import { recordHabitCheckin, togglePrayerCheckin } from "@/lib/store";
+import {
+  recordBodyMetric,
+  recordHabitCheckin,
+  togglePrayerCheckin,
+} from "@/lib/store";
 import type { PrayerStatusItem } from "@/lib/types";
 
 export async function POST(req: NextRequest) {
@@ -13,10 +17,15 @@ export async function POST(req: NextRequest) {
       | "scroll_clean"
       | "sleep_clean"
       | "craving"
-      | "prayer";
+      | "prayer"
+      | "water_plus"
+      | "body_metric";
     prayerName?: PrayerStatusItem["name"];
     checkedIn?: boolean;
     triggerTag?: string;
+    waterMl?: number;
+    weightKg?: number;
+    waistCm?: number;
   };
 
   if (!body.kind) {
@@ -27,7 +36,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, isDemo: true, kind: body.kind });
   }
 
-  if (body.kind === "prayer" && body.prayerName) {
+  if (body.kind === "prayer") {
+    if (!body.prayerName) {
+      return NextResponse.json({ error: "prayerName is required" }, { status: 400 });
+    }
     await togglePrayerCheckin({
       userId: session.userId,
       prayerName: body.prayerName,
@@ -36,15 +48,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, isDemo: false });
   }
 
-  if (body.kind !== "prayer") {
-    await recordHabitCheckin({
+  if (body.kind === "water_plus" || body.kind === "body_metric") {
+    await recordBodyMetric({
       userId: session.userId,
-      action: body.kind,
-      triggerTag: body.triggerTag,
-      source: "web",
+      waterMl: body.kind === "water_plus" ? body.waterMl || 250 : body.waterMl,
+      weightKg: body.weightKg,
+      waistCm: body.waistCm,
     });
     return NextResponse.json({ ok: true, isDemo: false });
   }
 
-  return NextResponse.json({ error: "Invalid habit action" }, { status: 400 });
+  await recordHabitCheckin({
+    userId: session.userId,
+    action: body.kind,
+    triggerTag: body.triggerTag,
+    source: "web",
+  });
+  return NextResponse.json({ ok: true, isDemo: false });
 }

@@ -4,10 +4,18 @@ import {
   DEMO_CHAT_MESSAGES,
   DEMO_DASHBOARD_SNAPSHOT,
 } from "./demo-data.ts";
+import {
+  buildFinanceOverview,
+  DEMO_FINANCE_OVERVIEW,
+  toHomeFinanceSlice,
+  type DiabloTransaction,
+  type FinanceOverview,
+} from "./finance.ts";
 import { getLearnCatalog } from "./learn.ts";
 import {
   computeCalorieBalanceSummary,
   computeSmokingSavings,
+  estimateAdaptiveTdee,
 } from "./nutrition.ts";
 import { fetchDailyPrayerSchedule } from "./sholat.ts";
 import { getWibParts } from "./time-theme.ts";
@@ -21,7 +29,8 @@ import type {
   TaskCategory,
   TaskRecord,
   TaskStatus,
-} from "./types";
+  WidgetLayoutItem,
+} from "./types.ts";
 
 function newId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
@@ -67,8 +76,8 @@ export async function getDashboardSnapshot(
     agendaRows,
     learnLogRows,
     savedMealRows,
-    diabloProfileRows,
-    diabloTodayTxRows,
+    widgetRows,
+    financeOv,
     catalog,
   ] = await Promise.all([
     queryRows<{
@@ -223,24 +232,11 @@ export async function getDashboardSnapshot(
        LIMIT 12`,
       [userId]
     ),
-    // Read-only integration with public.* Diablo Finance tables
-    queryRows<{
-      profile: {
-        monthlyIncome?: number;
-        paydayDate?: number;
-        debts?: Array<{ person?: string; amount?: number; direction?: string }>;
-      };
-    }>(`SELECT profile FROM public.user_profiles WHERE user_id = $1`, [userId]).catch(
-      () => null
+    queryRows<{ widgets: WidgetLayoutItem[] }>(
+      `SELECT widgets FROM life.widget_layouts WHERE user_id = $1`,
+      [userId]
     ),
-    queryRows<{ spent_today: string }>(
-      `SELECT COALESCE(SUM(amount), 0)::text AS spent_today
-       FROM public.transactions
-       WHERE user_id = $1
-         AND type = 'expense'
-         AND (created_at AT TIME ZONE 'Asia/Jakarta')::date = $2::date`,
-      [userId, isoDate]
-    ).catch(() => null),
+    getFinanceOverview(userId, false),
     getLearnCatalog().catch(() => []),
   ]);
 
@@ -290,14 +286,6 @@ export async function getDashboardSnapshot(
     habitCounts.set(row.habit_slug, Number(row.cnt));
   }
 
-  const diabloProf = diabloProfileRows?.[0]?.profile;
-  const spentToday = Number(diabloTodayTxRows?.[0]?.spent_today || 0);
-  const dailyQuota = diabloProf?.monthlyIncome
-    ? Math.max(50000, Math.round(diabloProf.monthlyIncome / 30))
-    : 102000;
-  const safeToSpendDaily = Math.max(0, dailyQuota - spentToday);
-  const usedPct = Math.min(100, Math.round((spentToday / dailyQuota) * 100));
-
   const learnCounts = new Map<string, number>();
   for (const row of learnLogRows || []) {
     learnCounts.set(row.course_slug, Number(row.done_cnt));
@@ -305,6 +293,12 @@ export async function getDashboardSnapshot(
 
   const smokingToday = Number(smokingRows?.[0]?.sticks || 0);
   const smokingQuota = smokingRows?.[0]?.quota ?? 4;
+  const financeSlice = toHomeFinanceSlice(financeOv);
+  const adaptiveTdeeKcal = estimateAdaptiveTdee({
+    avgDailyIntakeKcal: caloriesIn || baselineTdee,
+    weightDeltaKg: -0.4,
+    daysObserved: 7,
+  });
 
   return {
     isDemo: false,
@@ -320,6 +314,7 @@ export async function getDashboardSnapshot(
       baselineTdee: balance.baselineTdee,
       stravaBurn: balance.stravaBurn,
       netDelta: balance.netDelta,
+      adaptiveTdeeKcal,
       proteinG,
       proteinTargetG: p?.protein_target_g ?? 135,
       carbsG,
@@ -341,18 +336,11 @@ export async function getDashboardSnapshot(
       sleepMinutes: sleepRows?.[0]?.duration_min ?? 0,
       prayers,
     },
-    finance: {
-      safeToSpendDaily,
-      spentToday,
-      dailyQuota,
-      usedPct,
-      remainingCycle: Math.max(0, (diabloProf?.monthlyIncome || 3060000) - spentToday),
-      paydayLabel: `Siklus tgl ${diabloProf?.paydayDate || 25}`,
-      debtsSummary: (diabloProf?.debts || []).slice(0, 3).map((d) => ({
-        label: d.person || "Teman",
-        amount: d.amount || 0,
-      })),
-    },
+    finance: financeSlice,
+    widgetLayout:
+      Array.isArray(widgetRows?.[0]?.widgets) && widgetRows[0].widgets.length > 0
+        ? widgetRows[0].widgets
+        : DEMO_DASHBOARD_SNAPSHOT.widgetLayout,
     learnSummary: catalog.map((c) => ({
       slug: c.slug,
       title: c.title,
@@ -640,11 +628,14 @@ export async function upsertTask(params: {
   status: TaskStatus;
   dueDate?: string | null;
   tags?: string[];
+  checklist?: TaskRecord["checklist"];
+  linkedCourseSlug?: string;
+  linkedModuleId?: string;
 }): Promise<TaskRecord> {
   const id = params.id || newId("task");
   await queryRows(
-    `INSERT INTO life.tasks (id, user_id, title, description, category, status, due_date, tags)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::date, $8::jsonb)
+    `INSERT INTO life.tasks (id, user_id, title, description, category, status, due_date, tags, checklist, linked_course_slug, linked_module_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::date, $8::jsonb, $9::jsonb, $10, $11)
      ON CONFLICT (user_id, id) DO UPDATE
      SET title = EXCLUDED.title,
          description = EXCLUDED.description,
@@ -652,6 +643,9 @@ export async function upsertTask(params: {
          status = EXCLUDED.status,
          due_date = EXCLUDED.due_date,
          tags = EXCLUDED.tags,
+         checklist = EXCLUDED.checklist,
+         linked_course_slug = EXCLUDED.linked_course_slug,
+         linked_module_id = EXCLUDED.linked_module_id,
          updated_at = NOW()`,
     [
       id,
@@ -662,6 +656,9 @@ export async function upsertTask(params: {
       params.status,
       params.dueDate || null,
       JSON.stringify(params.tags || []),
+      JSON.stringify(params.checklist || []),
+      params.linkedCourseSlug || "",
+      params.linkedModuleId || "",
     ]
   );
   return {
@@ -673,9 +670,9 @@ export async function upsertTask(params: {
     status: params.status,
     dueDate: params.dueDate || null,
     tags: params.tags || [],
-    checklist: [],
-    linkedCourseSlug: "",
-    linkedModuleId: "",
+    checklist: params.checklist || [],
+    linkedCourseSlug: params.linkedCourseSlug || "",
+    linkedModuleId: params.linkedModuleId || "",
   };
 }
 
@@ -746,5 +743,159 @@ export async function saveLearningNote(params: {
       params.contentMd,
       params.panelMode,
     ]
+  );
+}
+
+/** Read live Diablo Finance overview from Neon public.* without altering Diablo schema. */
+export async function getFinanceOverview(
+  userId: string,
+  isDemo: boolean
+): Promise<FinanceOverview> {
+  if (isDemo || !isNeonConfigured()) {
+    return DEMO_FINANCE_OVERVIEW;
+  }
+
+  const [profRows, txRows] = await Promise.all([
+    queryRows<{ profile: Record<string, unknown> }>(
+      `SELECT profile FROM public.user_profiles WHERE user_id = $1`,
+      [userId]
+    ).catch(() => null),
+    queryRows<{
+      id: string;
+      type: "expense" | "income";
+      amount: string;
+      item: string;
+      category: string;
+      intent: DiabloTransaction["intent"];
+      wallet_id: string;
+      wallet_name: string;
+      payment_method: string;
+      notes: string;
+      source: string;
+      time_known: boolean;
+      created_at: Date;
+    }>(
+      `SELECT id, type, amount::text, item, category, intent, wallet_id, wallet_name,
+              payment_method, notes, source, time_known, created_at
+       FROM public.transactions
+       WHERE user_id = $1
+       ORDER BY created_at DESC
+       LIMIT 200`,
+      [userId]
+    ).catch(() => null),
+  ]);
+
+  const mappedTx: DiabloTransaction[] = (txRows || []).map((r) => ({
+    id: r.id,
+    type: r.type === "income" ? "income" : "expense",
+    amount: Number(r.amount) || 0,
+    item: r.item || "",
+    category: r.category || "Lainnya",
+    intent: r.intent || (r.type === "income" ? "INCOME" : "WANT"),
+    walletId: r.wallet_id || "",
+    walletName: r.wallet_name || "BNI",
+    paymentMethod: r.payment_method || "QRIS",
+    notes: r.notes || "",
+    source: r.source || "telegram",
+    timeKnown: r.time_known !== false,
+    createdAt: new Date(r.created_at).toISOString(),
+  }));
+
+  return buildFinanceOverview({
+    isDemo: false,
+    profile: profRows?.[0]?.profile || null,
+    transactions: mappedTx,
+  });
+}
+
+export async function saveWidgetLayout(
+  userId: string,
+  widgets: WidgetLayoutItem[]
+): Promise<void> {
+  await queryRows(
+    `INSERT INTO life.widget_layouts (user_id, widgets, updated_at)
+     VALUES ($1, $2::jsonb, NOW())
+     ON CONFLICT (user_id) DO UPDATE
+     SET widgets = EXCLUDED.widgets, updated_at = NOW()`,
+    [userId, JSON.stringify(widgets)]
+  );
+}
+
+export async function listQuizAttempts(
+  userId: string,
+  courseSlug: string,
+  isDemo: boolean
+): Promise<Array<{ id: string; quizId: string; scorePct: number; passed: boolean; createdAt: string }>> {
+  if (isDemo || !isNeonConfigured()) {
+    return [
+      { id: "demo_q1", quizId: "2.6", scorePct: 100, passed: true, createdAt: "2026-12-09T19:14:22+07:00" },
+      { id: "demo_q2", quizId: "2.6", scorePct: 75, passed: true, createdAt: "2026-12-08T21:05:10+07:00" },
+    ];
+  }
+  const rows = await queryRows<{
+    id: string;
+    quiz_id: string;
+    score_pct: number;
+    passed: boolean;
+    created_at: Date;
+  }>(
+    `SELECT id, quiz_id, score_pct, passed, created_at
+     FROM life.quiz_attempts
+     WHERE user_id = $1 AND course_slug = $2
+     ORDER BY created_at DESC LIMIT 10`,
+    [userId, courseSlug]
+  );
+  return (rows || []).map((r) => ({
+    id: r.id,
+    quizId: r.quiz_id,
+    scorePct: r.score_pct,
+    passed: r.passed,
+    createdAt: new Date(r.created_at).toISOString(),
+  }));
+}
+
+export async function recordBodyMetric(params: {
+  userId: string;
+  waterMl?: number;
+  weightKg?: number;
+  waistCm?: number;
+}): Promise<void> {
+  const { isoDate } = getWibParts();
+  await queryRows(
+    `INSERT INTO health.body_metrics (id, user_id, weight_kg, waist_cm, water_ml, recorded_date)
+     VALUES ($1, $2, $3, $4, $5, $6::date)`,
+    [
+      newId("bm"),
+      params.userId,
+      params.weightKg ?? null,
+      params.waistCm ?? null,
+      params.waterMl ?? 0,
+      isoDate,
+    ]
+  );
+}
+
+export async function halveFoodLog(userId: string, foodId: string): Promise<void> {
+  await queryRows(
+    `UPDATE health.food_logs
+     SET grams = ROUND(grams / 2.0, 1),
+         calories = GREATEST(1, ROUND(calories / 2.0)::int),
+         protein_g = ROUND(protein_g / 2.0, 1),
+         carbs_g = ROUND(carbs_g / 2.0, 1),
+         fat_g = ROUND(fat_g / 2.0, 1),
+         fiber_g = ROUND(fiber_g / 2.0, 1),
+         title = CASE WHEN title LIKE '%(1/2 porsi)%' THEN title ELSE title || ' (1/2 porsi)' END
+     WHERE user_id = $1 AND id = $2`,
+    [userId, foodId]
+  );
+}
+
+export async function addSavedMealFromFood(userId: string, foodId: string): Promise<void> {
+  await queryRows(
+    `INSERT INTO health.saved_meals (id, user_id, title, calories, protein_g, carbs_g, fat_g, fiber_g, use_count)
+     SELECT $3, user_id, title, calories, protein_g, carbs_g, fat_g, fiber_g, 1
+     FROM health.food_logs
+     WHERE user_id = $1 AND id = $2`,
+    [userId, foodId, newId("sm")]
   );
 }

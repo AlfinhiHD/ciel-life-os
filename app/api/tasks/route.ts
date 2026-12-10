@@ -3,7 +3,11 @@ import { DEMO_USER_ID, readSessionFromRequest } from "@/lib/auth";
 import { isNeonConfigured, queryRows } from "@/lib/db";
 import { DEMO_DASHBOARD_SNAPSHOT } from "@/lib/demo-data";
 import { upsertTask } from "@/lib/store";
-import type { TaskCategory, TaskStatus } from "@/lib/types";
+import type {
+  TaskCategory,
+  TaskChecklistItem,
+  TaskStatus,
+} from "@/lib/types";
 
 export async function GET(req: NextRequest) {
   const session = readSessionFromRequest(req);
@@ -32,6 +36,9 @@ export async function POST(req: NextRequest) {
     status?: TaskStatus;
     dueDate?: string | null;
     tags?: string[];
+    checklist?: TaskChecklistItem[];
+    linkedCourseSlug?: string;
+    linkedModuleId?: string;
   };
 
   if (!body.title?.trim()) {
@@ -51,9 +58,9 @@ export async function POST(req: NextRequest) {
         status: body.status || "backlog",
         dueDate: body.dueDate || null,
         tags: body.tags || [],
-        checklist: [],
-        linkedCourseSlug: "",
-        linkedModuleId: "",
+        checklist: body.checklist || [],
+        linkedCourseSlug: body.linkedCourseSlug || "",
+        linkedModuleId: body.linkedModuleId || "",
       },
     });
   }
@@ -67,6 +74,9 @@ export async function POST(req: NextRequest) {
     status: body.status || "backlog",
     dueDate: body.dueDate,
     tags: body.tags,
+    checklist: body.checklist,
+    linkedCourseSlug: body.linkedCourseSlug,
+    linkedModuleId: body.linkedModuleId,
   });
   return NextResponse.json({ isDemo: false, task });
 }

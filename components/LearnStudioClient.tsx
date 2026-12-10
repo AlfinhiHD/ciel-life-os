@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { CielShell } from "./CielShell";
+import { MarkdownLesson } from "./MarkdownLesson";
 import type {
   LearnCatalogEntry,
   LearnCourseDetail,
@@ -29,8 +30,12 @@ export function LearnStudioClient({
   const [noteText, setNoteText] = useState("");
   const [savingNote, setSavingNote] = useState(false);
 
-  // Quiz state
+  // Quiz & Lab state
   const [answers, setAnswers] = useState<number[]>([]);
+  const [attempts, setAttempts] = useState<
+    Array<{ id: string; quizId: string; scorePct: number; passed: boolean; createdAt: string }>
+  >([]);
+  const [labCode, setLabCode] = useState("");
   const [quizResult, setQuizResult] = useState<{
     scorePct: number;
     passed: boolean;
@@ -55,6 +60,13 @@ export function LearnStudioClient({
       itemFile: string;
       content: string;
       note: { contentMd: string; panelMode: "right" | "bottom" };
+      attempts?: Array<{
+        id: string;
+        quizId: string;
+        scorePct: number;
+        passed: boolean;
+        createdAt: string;
+      }>;
     };
     setCourse(json.course);
     const flatItems = json.course.tracks.flatMap((t) => t.items);
@@ -64,8 +76,17 @@ export function LearnStudioClient({
     setRawContent(json.content);
     setNoteText(json.note.contentMd);
     setNotesMode(json.note.panelMode);
+    setAttempts(json.attempts || []);
     setQuizResult(null);
     setAnswers([]);
+    if (found?.type === "lab") {
+      try {
+        const parsed = JSON.parse(json.content) as { starterSql?: string };
+        setLabCode(parsed.starterSql || "");
+      } catch {
+        setLabCode("");
+      }
+    }
   }
 
   useEffect(() => {
@@ -123,11 +144,24 @@ export function LearnStudioClient({
   }
 
   let parsedQuiz: LearnQuizData | null = null;
+  let parsedLab: {
+    id: string;
+    title: string;
+    prompt: string;
+    starterSql: string;
+    expectedHints?: string[];
+  } | null = null;
   if (activeItem?.type === "quiz" && rawContent.trim().startsWith("{")) {
     try {
       parsedQuiz = JSON.parse(rawContent) as LearnQuizData;
     } catch {
       parsedQuiz = null;
+    }
+  } else if (activeItem?.type === "lab" && rawContent.trim().startsWith("{")) {
+    try {
+      parsedLab = JSON.parse(rawContent);
+    } catch {
+      parsedLab = null;
     }
   }
 
@@ -150,6 +184,16 @@ export function LearnStudioClient({
       passingScore: number;
     };
     setQuizResult(json);
+    setAttempts((prev) => [
+      {
+        id: `qa_${Date.now()}`,
+        quizId: parsedQuiz!.id,
+        scorePct: json.scorePct,
+        passed: json.passed,
+        createdAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
   }
 
   // LEVEL 1: CATALOG (Sorted by nearest Due Date)
@@ -417,11 +461,54 @@ export function LearnStudioClient({
                     </span>
                   ) : null}
                 </div>
+
+                {/* Quiz Riwayat */}
+                {attempts.length > 0 ? (
+                  <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
+                    <div className="text-xs font-bold">Riwayat Percobaan</div>
+                    <div className="space-y-1.5 text-xs font-mono">
+                      {attempts.slice(0, 4).map((at) => (
+                        <div
+                          key={at.id}
+                          className="flex items-center justify-between rounded-xl bg-[var(--inset)] px-3 py-2 border border-[var(--border-subtle)]"
+                        >
+                          <span className="text-[var(--text-muted)]">
+                            {at.createdAt.slice(0, 16).replace("T", " ")}
+                          </span>
+                          <span>{at.scorePct}%</span>
+                          <span
+                            className={
+                              at.passed ? "text-[var(--sage)] font-bold" : "text-[var(--coral)]"
+                            }
+                          >
+                            {at.passed ? "Lulus" : "Ulang"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : parsedLab ? (
+              <div className="space-y-4">
+                <h2 className="text-xl font-bold">{parsedLab.title}</h2>
+                <p className="text-sm text-[var(--text-secondary)]">{parsedLab.prompt}</p>
+                <textarea
+                  rows={6}
+                  value={labCode}
+                  onChange={(e) => setLabCode(e.target.value)}
+                  className="w-full rounded-2xl bg-[var(--code-bg)] text-[#EBD282] border border-[var(--border-default)] p-4 font-mono text-xs"
+                />
+                {parsedLab.expectedHints?.length ? (
+                  <ul className="space-y-1 text-xs text-[var(--text-muted)] list-disc pl-4">
+                    {parsedLab.expectedHints.map((h) => (
+                      <li key={h}>{h}</li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
             ) : (
-              <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[var(--text-primary)]">
-                {rawContent.replace(/^---[\s\S]*?---\s*/, "")}
-              </pre>
+              <MarkdownLesson markdown={rawContent} />
             )}
           </article>
 

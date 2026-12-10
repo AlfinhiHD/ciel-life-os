@@ -211,3 +211,55 @@ export function computeSmokingSavings(params: {
   const sticks = params.sticksPerPack ?? 16;
   return Math.max(0, Math.round((params.cleanDaysDeltaSticks / sticks) * price));
 }
+
+export interface ParsedFoodEstimate {
+  title: string;
+  grams: number;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
+  hiddenCalorieQuestion?: string;
+}
+
+/** Parse structured JSON returned by Gemini Vision/Text food scanner safely. */
+export function parseAiFoodScanJson(rawText: string): ParsedFoodEstimate | null {
+  const cleaned = rawText
+    .replace(/```json/gi, "")
+    .replace(/```/g, "")
+    .trim();
+  const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) return null;
+  try {
+    const obj = JSON.parse(jsonMatch[0]) as Record<string, unknown>;
+    const title = String(obj.title || obj.food || "").trim();
+    const calories = Math.round(Number(obj.calories || obj.kcal || 0));
+    if (!title || calories <= 0) return null;
+    return {
+      title,
+      grams: Math.max(10, Math.round(Number(obj.grams || 250))),
+      calories,
+      proteinG: Math.max(0, Number(Number(obj.proteinG ?? obj.protein ?? 0).toFixed(1))),
+      carbsG: Math.max(0, Number(Number(obj.carbsG ?? obj.carbs ?? 0).toFixed(1))),
+      fatG: Math.max(0, Number(Number(obj.fatG ?? obj.fat ?? 0).toFixed(1))),
+      fiberG: Math.max(0, Number(Number(obj.fiberG ?? obj.fiber ?? 0).toFixed(1))),
+      hiddenCalorieQuestion: obj.hiddenCalorieQuestion
+        ? String(obj.hiddenCalorieQuestion).trim()
+        : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Adaptive TDEE calibration comparing 7d intake mean vs weight trend (BLUEPRINT Section 3A.4). */
+export function estimateAdaptiveTdee(params: {
+  avgDailyIntakeKcal: number;
+  weightDeltaKg: number;
+  daysObserved: number;
+}): number | null {
+  if (params.daysObserved < 7 || params.avgDailyIntakeKcal <= 0) return null;
+  const adjustment = Math.round((params.weightDeltaKg * 7700) / params.daysObserved);
+  return Math.max(1200, Math.min(4500, Math.round(params.avgDailyIntakeKcal - adjustment)));
+}

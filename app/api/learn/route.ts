@@ -7,7 +7,11 @@ import {
   getLearnCatalog,
   type LearnQuizData,
 } from "@/lib/learn";
-import { getLearningNote, saveLearningNote } from "@/lib/store";
+import {
+  getLearningNote,
+  listQuizAttempts,
+  saveLearningNote,
+} from "@/lib/store";
 
 export async function GET(req: NextRequest) {
   const session = readSessionFromRequest(req);
@@ -28,12 +32,15 @@ export async function GET(req: NextRequest) {
     itemFile || course.tracks[0]?.items[0]?.file || "modules/2.4-react-ecosystem.md";
   const content = await getCourseItemContent(slug, resolvedFile);
 
-  const note = isDemo
-    ? {
-        contentMd: `# Catatan ${slug} (${moduleId})\n\n- Ringkas inti materi di sini.\n- Export ke .md kapan saja tanpa Notion.`,
-        panelMode: "right" as const,
-      }
-    : await getLearningNote({ userId, courseSlug: slug, moduleId });
+  const [note, attempts] = await Promise.all([
+    isDemo
+      ? Promise.resolve({
+          contentMd: `# Catatan ${slug} (${moduleId})\n\n- Ringkas inti materi di sini.\n- Export ke .md kapan saja tanpa Notion.`,
+          panelMode: "right" as const,
+        })
+      : getLearningNote({ userId, courseSlug: slug, moduleId }),
+    listQuizAttempts(userId, slug, isDemo),
+  ]);
 
   return NextResponse.json({
     catalog,
@@ -41,6 +48,7 @@ export async function GET(req: NextRequest) {
     itemFile: resolvedFile,
     content,
     note,
+    attempts,
   });
 }
 

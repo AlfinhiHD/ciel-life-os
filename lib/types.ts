@@ -104,6 +104,19 @@ export interface PrayerStatusItem {
   checkedIn: boolean;
 }
 
+export type WidgetId =
+  | "calories"
+  | "learn"
+  | "finance"
+  | "kanban"
+  | "habits"
+  | "agenda";
+
+export interface WidgetLayoutItem {
+  id: WidgetId;
+  visible: boolean;
+}
+
 export interface DashboardSnapshot {
   isDemo: boolean;
   user: {
@@ -118,6 +131,7 @@ export interface DashboardSnapshot {
     baselineTdee: number;
     stravaBurn: number;
     netDelta: number;
+    adaptiveTdeeKcal?: number | null;
     proteinG: number;
     proteinTargetG: number;
     carbsG: number;
@@ -135,8 +149,11 @@ export interface DashboardSnapshot {
     babCleanDays: number;
     scrollCleanDays: number;
     sleepMinutes: number;
+    bab14d?: boolean[];
+    scroll14d?: boolean[];
     prayers: PrayerStatusItem[];
   };
+  widgetLayout?: WidgetLayoutItem[];
   finance: {
     safeToSpendDaily: number;
     spentToday: number;

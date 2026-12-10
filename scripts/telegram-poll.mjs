@@ -18,6 +18,20 @@ async function initBot() {
       await fetch(`${API_BASE}/deleteWebhook`, {
         signal: AbortSignal.timeout(8000),
       });
+      await fetch(`${API_BASE}/setMyCommands`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          commands: [
+            { command: "rekap", description: "Rekap kalori, rokok, & jatah kas (0 Token)" },
+            { command: "jadwal", description: "Jadwal Sholat, due belajar, & agenda (0 Token)" },
+            { command: "craving", description: "Timer distraksi darurat 3 menit anti-kambuh" },
+            { command: "login", description: "Magic Link & kode 6 digit masuk Ciel Web" },
+            { command: "id", description: "Cek User ID, Chat ID, & Thread ID" },
+          ],
+        }),
+        signal: AbortSignal.timeout(8000),
+      }).catch(() => {});
       const meRes = await fetch(`${API_BASE}/getMe`, {
         signal: AbortSignal.timeout(8000),
       });

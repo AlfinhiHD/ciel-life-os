@@ -23,6 +23,7 @@ export const DEMO_DASHBOARD_SNAPSHOT: DashboardSnapshot = {
     waterTargetMl: 2500,
     weightKg: 71.4,
     waistCm: 86,
+    adaptiveTdeeKcal: 2140,
   },
   habits: {
     smokingToday: 1,
@@ -31,6 +32,8 @@ export const DEMO_DASHBOARD_SNAPSHOT: DashboardSnapshot = {
     babCleanDays: 5,
     scrollCleanDays: 4,
     sleepMinutes: 405,
+    bab14d: [true, true, false, true, true, true, true, false, true, true, true, true, false, true],
+    scroll14d: [true, false, true, true, false, true, true, true, false, true, false, true, true, true],
     prayers: [
       { name: "subuh", shortLabel: "Sbh", hhmm: "04:15", checkedIn: true },
       { name: "dzuhur", shortLabel: "Dzh", hhmm: "11:48", checkedIn: true },
@@ -230,6 +233,14 @@ export const DEMO_DASHBOARD_SNAPSHOT: DashboardSnapshot = {
     },
   ],
   dailyScore: 82,
+  widgetLayout: [
+    { id: "calories", visible: true },
+    { id: "learn", visible: true },
+    { id: "finance", visible: true },
+    { id: "kanban", visible: true },
+    { id: "habits", visible: true },
+    { id: "agenda", visible: true },
+  ],
   stageQuote:
     '"Protein baru 108g nih. Beresin tugas kantor di Kanban dulu, lalu lanjut React 2.4 sebelum due besok!"',
 };

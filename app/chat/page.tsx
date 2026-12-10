@@ -17,6 +17,8 @@ export default function ChatPage() {
   const [topic, setTopic] = useState<ChatTopic | "all">("all");
   const [messages, setMessages] = useState<ChatMessageRecord[]>([]);
   const [input, setInput] = useState("");
+  const [imageB64, setImageB64] = useState("");
+  const [imageMime, setImageMime] = useState("image/jpeg");
   const [sending, setSending] = useState(false);
   const [warning, setWarning] = useState("");
 
@@ -35,32 +37,84 @@ export default function ChatPage() {
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
-    if (!input.trim()) return;
+    if (!input.trim() && !imageB64) return;
     setSending(true);
     setWarning("");
+    const targetTopic: ChatTopic = topic === "all" ? "general" : topic;
+    const byok = window.localStorage.getItem("ciel_byok_gemini") || undefined;
+
     try {
-      const targetTopic: ChatTopic = topic === "all" ? "general" : topic;
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      if (imageB64) {
+        const scanRes = await fetch("/api/scan-meal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: input.trim(),
+            imageBase64: imageB64,
+            imageMimeType: imageMime,
+            saveToLog: true,
+            byokGeminiKey: byok,
+          }),
+        });
+        const scanJson = (await scanRes.json()) as {
+          telegramFileId?: string;
+          softQuotaWarning?: string;
+          estimate?: {
+            title: string;
+            calories: number;
+            proteinG: number;
+            hiddenCalorieQuestion?: string;
+          };
+        };
+        const userMsg: ChatMessageRecord = {
+          id: `u_${Date.now()}`,
           topic: targetTopic,
-          text: input.trim(),
-          byokGeminiKey: window.localStorage.getItem("ciel_byok_gemini") || undefined,
-        }),
-      });
-      const json = (await res.json()) as {
-        userMessage?: ChatMessageRecord;
-        cielMessage?: ChatMessageRecord;
-        softQuotaWarning?: string;
-      };
-      setMessages((prev) => [
-        ...prev,
-        ...(json.userMessage ? [json.userMessage] : []),
-        ...(json.cielMessage ? [json.cielMessage] : []),
-      ]);
-      if (json.softQuotaWarning) setWarning(json.softQuotaWarning);
+          sender: "user",
+          source: "web",
+          body: input.trim() || "[Foto makanan / struk]",
+          telegramFileId: scanJson.telegramFileId,
+          createdAt: new Date().toISOString(),
+        };
+        const cielMsg: ChatMessageRecord = {
+          id: `c_${Date.now() + 1}`,
+          topic: targetTopic,
+          sender: "ciel",
+          source: "web",
+          body: scanJson.estimate
+            ? `${scanJson.estimate.title}: ${scanJson.estimate.calories} kcal (Protein ${scanJson.estimate.proteinG}g · TKPI).${
+                scanJson.estimate.hiddenCalorieQuestion
+                  ? ` ${scanJson.estimate.hiddenCalorieQuestion}`
+                  : ""
+              }`
+            : "Foto dianalisis!",
+          createdAt: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, userMsg, cielMsg]);
+        if (scanJson.softQuotaWarning) setWarning(scanJson.softQuotaWarning);
+      } else {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            topic: targetTopic,
+            text: input.trim(),
+            byokGeminiKey: byok,
+          }),
+        });
+        const json = (await res.json()) as {
+          userMessage?: ChatMessageRecord;
+          cielMessage?: ChatMessageRecord;
+          softQuotaWarning?: string;
+        };
+        setMessages((prev) => [
+          ...prev,
+          ...(json.userMessage ? [json.userMessage] : []),
+          ...(json.cielMessage ? [json.cielMessage] : []),
+        ]);
+        if (json.softQuotaWarning) setWarning(json.softQuotaWarning);
+      }
       setInput("");
+      setImageB64("");
     } finally {
       setSending(false);
     }
@@ -103,15 +157,13 @@ export default function ChatPage() {
         <div className="flex-1 space-y-3 overflow-y-auto pr-1">
           {messages.length === 0 ? (
             <div className="text-center py-12 text-sm text-[var(--text-muted)]">
-              Belum ada pesan di topic ini. Mulai ketik makanan, task, atau transaksi.
+              Belum ada pesan di topic ini. Mulai ketik makanan, upload foto, atau ketik `/craving`.
             </div>
           ) : (
             messages.map((m) => (
               <div
                 key={m.id}
-                className={`flex ${
-                  m.sender === "user" ? "justify-end" : "justify-start"
-                }`}
+                className={`flex ${m.sender === "user" ? "justify-end" : "justify-start"}`}
               >
                 <div
                   className={`max-w-xl rounded-2xl px-4 py-3 text-sm space-y-2 border ${
@@ -138,12 +190,41 @@ export default function ChatPage() {
           )}
         </div>
 
-        <form onSubmit={handleSend} className="mt-4 pt-4 border-t border-[var(--border-subtle)] flex gap-2">
+        {imageB64 ? (
+          <div className="mt-3 flex items-center justify-between rounded-xl bg-[var(--inset)] border border-[var(--amber-border)] px-3 py-2 text-xs">
+            <span>Foto siap dikirim ke Gemini Vision + Telegram Ciel HQ (`telegram_file_id`)</span>
+            <button
+              type="button"
+              onClick={() => setImageB64("")}
+              className="text-[var(--coral)] font-semibold cursor-pointer"
+            >
+              Hapus Foto
+            </button>
+          </div>
+        ) : null}
+
+        <form onSubmit={handleSend} className="mt-4 pt-4 border-t border-[var(--border-subtle)] flex gap-2 items-center">
+          <label className="px-3.5 py-2.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold cursor-pointer shrink-0">
+            Foto
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                setImageMime(f.type || "image/jpeg");
+                const reader = new FileReader();
+                reader.onload = () => setImageB64(String(reader.result || ""));
+                reader.readAsDataURL(f);
+              }}
+            />
+          </label>
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ketik pesan, 'makan siang ayam bakar 25k', atau '/craving'..."
+            placeholder="Ketik pesan, 'makan siang ayam bakar 25k', atau upload foto..."
             className="flex-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--amber)]"
           />
           <button
