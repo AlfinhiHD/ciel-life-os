@@ -27,6 +27,7 @@ import {
   isFinanceCallbackData,
   isFinanceSlashCommand,
 } from "../lib/finance-bot.ts";
+import { normalizeImageMimeType } from "../lib/ai/provider.ts";
 import { buildMidMonthAuditPdf } from "../lib/pdf-report.ts";
 import {
   estimateAdaptiveTdee,
@@ -459,4 +460,8 @@ test("fallbackAnalyzeMessage, pending replies, and finance-bot routing helpers w
   assert.equal(isFinanceSlashCommand("/saldo"), true);
   assert.equal(isFinanceSlashCommand("/dashboard@ciel_de_velours_bot"), true);
   assert.equal(isFinanceSlashCommand("/help"), false);
+
+  assert.equal(normalizeImageMimeType("application/octet-stream", "photos/file_12.jpg"), "image/jpeg");
+  assert.equal(normalizeImageMimeType("application/octet-stream", "docs/struk.png"), "image/png");
+  assert.equal(normalizeImageMimeType("image/webp; charset=binary"), "image/webp");
 });

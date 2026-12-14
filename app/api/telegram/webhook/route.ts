@@ -4,7 +4,7 @@ import {
   isAllowedTelegramUser,
   resolveAppUrl,
 } from "@/lib/auth";
-import { generateCielText } from "@/lib/ai/provider";
+import { generateCielText, normalizeImageMimeType } from "@/lib/ai/provider";
 import { isNeonConfigured } from "@/lib/db";
 import {
   handleFinanceTelegramCallback,
@@ -106,7 +106,7 @@ async function downloadTelegramPhotoBase64(
     const arrBuf = await fileRes.arrayBuffer();
     return {
       base64: Buffer.from(arrBuf).toString("base64"),
-      mimeType: fileRes.headers.get("content-type") || "image/jpeg",
+      mimeType: normalizeImageMimeType(fileRes.headers.get("content-type"), filePath),
     };
   } catch {
     return null;

@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { normalizeImageMimeType } from "./ai/provider.ts";
 import {
   buildAdvisorPersonaInstruction,
   fromWib,
@@ -2707,6 +2708,7 @@ export async function parseReceiptImage(
   }
 
   const cleanBase64 = base64Data.replace(/^data:image\/\w+;base64,/, "");
+  const safeMimeType = normalizeImageMimeType(mimeType);
   for (const model of getSmartModels()) {
     if (isModelCoolingDown(model)) continue;
     try {
@@ -2714,7 +2716,7 @@ export async function parseReceiptImage(
         ai.models.generateContent({
           model,
           contents: [
-            { inlineData: { data: cleanBase64, mimeType } },
+            { inlineData: { data: cleanBase64, mimeType: safeMimeType } },
             {
               text:
                 `${buildSkillsPrompt(caption || "")}\nBaca gambar struk/bukti QRIS/mutasi bank ini. ${caption ? `Catatan user: "${caption}".` : ""} ` +

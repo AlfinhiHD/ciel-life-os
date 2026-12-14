@@ -25,6 +25,21 @@ const GEMINI_FALLBACK_MODELS = [
   "gemini-3.8-flash",
 ];
 
+export function normalizeImageMimeType(
+  mimeType?: string | null,
+  fileHint = ""
+): string {
+  const clean = String(mimeType || "").split(";")[0].trim().toLowerCase();
+  if (/^image\/(jpeg|jpg|png|webp|gif|heic|heif)$/i.test(clean)) {
+    return clean === "image/jpg" ? "image/jpeg" : clean;
+  }
+  const hint = String(fileHint || "").toLowerCase();
+  if (hint.endsWith(".png")) return "image/png";
+  if (hint.endsWith(".webp")) return "image/webp";
+  if (hint.endsWith(".gif")) return "image/gif";
+  return "image/jpeg";
+}
+
 function getGeminiCandidateModels(): string[] {
   const configured = (process.env.GEMINI_MODEL || "").trim();
   const list: string[] = [];
@@ -70,7 +85,7 @@ export async function generateCielText(
                     {
                       inlineData: {
                         data: opts.imageBase64,
-                        mimeType: opts.imageMimeType,
+                        mimeType: normalizeImageMimeType(opts.imageMimeType),
                       },
                     },
                   ],
