@@ -141,14 +141,32 @@ export interface DashboardSnapshot {
     waterTargetMl: number;
     weightKg: number;
     waistCm: number;
+    sholatCity?: string;
   };
+  latestWorkout?: {
+    id: string;
+    sportType: string;
+    title: string;
+    durationSec: number;
+    distanceKm: number;
+    avgHr: number | null;
+    caloriesBurned: number;
+    startedAt: string;
+    source: string;
+  } | null;
   habits: {
     smokingToday: number;
     smokingQuota: number;
     smokingSavedRp: number;
+    smokingStreakDays?: number;
     babCleanDays: number;
     scrollCleanDays: number;
     sleepMinutes: number;
+    bedtimeHhmm?: string;
+    nightFaceWash?: boolean;
+    nightBrushTeeth?: boolean;
+    sleepNoHp?: boolean;
+    morningWorkoutDone?: boolean;
     bab14d?: boolean[];
     scroll14d?: boolean[];
     prayers: PrayerStatusItem[];

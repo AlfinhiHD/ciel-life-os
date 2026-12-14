@@ -4,8 +4,13 @@ import {
   isAllowedTelegramUser,
   resolveAppUrl,
 } from "@/lib/auth";
-import { isNeonConfigured } from "@/lib/db";
 import { generateCielText } from "@/lib/ai/provider";
+import { isNeonConfigured } from "@/lib/db";
+import {
+  handleFinanceTelegramCallback,
+  handleFinanceTelegramMessage,
+  isFinanceSlashCommand,
+} from "@/lib/finance-bot";
 import { matchTkpiPreset, parseAiFoodScanJson } from "@/lib/nutrition";
 import {
   addSavedMealFromFood,
@@ -14,22 +19,25 @@ import {
   halveFoodLog,
   insertChatMessage,
   insertFoodLog,
+  recordFinanceTransaction,
   recordHabitCheckin,
 } from "@/lib/store";
 import {
   answerCallbackQuery,
-  forwardFinanceToDiablo,
   getTelegramBotToken,
   resolveTopicFromThreadId,
   sendTelegramMessage,
 } from "@/lib/telegram";
 
+export const maxDuration = 30;
+
 interface TelegramUpdate {
   message?: {
     message_id: number;
     message_thread_id?: number;
+    date?: number;
     chat: { id: number; type: string };
-    from?: { id: number; username?: string; first_name?: string };
+    from?: { id: number; username?: string; first_name?: string; last_name?: string };
     text?: string;
     caption?: string;
     photo?: Array<{ file_id: string }>;
@@ -37,9 +45,41 @@ interface TelegramUpdate {
   callback_query?: {
     id: string;
     from: { id: number; username?: string };
-    message?: { chat: { id: number }; message_thread_id?: number };
+    message?: { message_id?: number; chat: { id: number }; message_thread_id?: number };
     data?: string;
   };
+}
+
+let commandsSynced = false;
+async function ensureBotCommands() {
+  if (commandsSynced) return;
+  const token = getTelegramBotToken();
+  if (!token) return;
+  commandsSynced = true;
+  await fetch(`https://api.telegram.org/bot${token}/setMyCommands`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      commands: [
+        { command: "rekap", description: "Rekap kalori, rokok, & status kas" },
+        { command: "saldo", description: "Cek saldo semua dompet & surplus" },
+        { command: "utang", description: "Cek & kelola utang/piutang" },
+        { command: "reminder", description: "Tagihan jatuh tempo & utang macet" },
+        { command: "laporan", description: "Laporan cashflow siklus bulanan" },
+        { command: "midaudit", description: "Audit Tgl 14, rokok, hemat WANT & PDF" },
+        { command: "analisis", description: "Analisis kategori boros & rutin" },
+        { command: "gajian", description: "Checklist bagi gaji bulanan" },
+        { command: "wishlist", description: "Daftar & beli wishlist" },
+        { command: "nabung", description: "Setor tabungan: /nabung <pos> <nominal>" },
+        { command: "undo", description: "Batalkan transaksi finance terakhir" },
+        { command: "jadwal", description: "Jadwal sholat, due belajar, & agenda" },
+        { command: "craving", description: "Timer distraksi darurat 3 menit" },
+        { command: "login", description: "Magic Link masuk Ciel Web" },
+        { command: "id", description: "Cek User ID, Chat ID, & Thread ID" },
+      ],
+    }),
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => {});
 }
 
 async function downloadTelegramPhotoBase64(
@@ -82,9 +122,10 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  ensureBotCommands().catch(() => {});
   const update = (await req.json().catch(() => ({}))) as TelegramUpdate;
 
-  // Handle inline check-in & food callbacks (#briefing / #health 1-tap sync)
+  // Handle inline button callbacks (Health/Habit + Finance)
   if (update.callback_query) {
     const cq = update.callback_query;
     const uid = String(cq.from.id);
@@ -93,9 +134,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    const parts = (cq.data || "").split(":");
-    if (parts[0] === "habit" && isNeonConfigured()) {
+    const cbData = cq.data || "";
+    if (isNeonConfigured() && cq.message?.chat?.id) {
       await ensureUserExists({ userId: uid, username: cq.from.username });
+      const handledFinance = await handleFinanceTelegramCallback({
+        callbackId: cq.id,
+        data: cbData,
+        chatId: cq.message.chat.id,
+        messageId: cq.message.message_id,
+        threadId: cq.message.message_thread_id,
+        userId: uid,
+      });
+      if (handledFinance) {
+        return NextResponse.json({ ok: true });
+      }
+    }
+
+    const parts = cbData.split(":");
+    if (parts[0] === "habit" && isNeonConfigured()) {
       const actionMap: Record<
         string,
         Parameters<typeof recordHabitCheckin>[0]["action"]
@@ -166,7 +222,7 @@ export async function POST(req: NextRequest) {
   }
 
   // /login magic link command
-  if (text.startsWith("/login")) {
+  if (text.startsWith("/login") || text.startsWith("/app") || text.startsWith("/link")) {
     if (!isNeonConfigured()) {
       await sendTelegramMessage({
         chatId: msg.chat.id,
@@ -176,7 +232,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
     const { token, code6 } = await createMagicLoginToken(userId, 10);
-    const loginUrl = `${resolveAppUrl()}/login?token=${encodeURIComponent(token)}`;
+    const nextQuery = topic === "finance" ? "&next=%2Ffinance" : "";
+    const loginUrl = `${resolveAppUrl()}/login?token=${encodeURIComponent(token)}${nextQuery}`;
     await sendTelegramMessage({
       chatId: msg.chat.id,
       messageThreadId: msg.message_thread_id,
@@ -185,7 +242,51 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  // /rekap (0 token AI summary)
+  // /start & /help unified overview
+  if (text.startsWith("/start") || text.startsWith("/help")) {
+    const appBase = resolveAppUrl();
+    let loginBtnUrl = `${appBase}/login`;
+    if (isNeonConfigured()) {
+      const { token } = await createMagicLoginToken(userId, 10);
+      loginBtnUrl = `${appBase}/login?token=${encodeURIComponent(token)}${topic === "finance" ? "&next=%2Ffinance" : ""}`;
+    }
+    await sendTelegramMessage({
+      chatId: msg.chat.id,
+      messageThreadId: msg.message_thread_id,
+      parseMode: "Markdown",
+      text:
+        `*Ciel Life OS + Finance Aktif!*\n\n` +
+        `• *#health:* kirim foto makanan atau ketik menu untuk scanner TKPI, \`/craving\`, quick reply \`sudah\` / \`+1\` / \`tidur\`.\n` +
+        `• *#finance:* catat keluar/masuk (\`kopi 22k bni\`), transfer, utang/piutang, foto struk, \`/saldo\`, \`/utang\`, \`/midaudit\`, \`/laporan\`, \`/gajian\`, \`/wishlist\`, \`/undo\`.\n` +
+        `• *#briefing / #general:* \`/rekap\`, \`/jadwal\`, \`/login\`, & cross-log (\`ayam bakar 25k\`).`,
+      replyMarkup: {
+        inline_keyboard: [[{ text: "🔑 Buka Ciel Web", url: loginBtnUrl }]],
+      },
+    });
+    return NextResponse.json({ ok: true });
+  }
+
+  // Route ALL #finance messages & finance slash commands to the full Ciel Finance engine
+  if (isNeonConfigured() && (topic === "finance" || isFinanceSlashCommand(text))) {
+    const imgData = largestPhoto ? await downloadTelegramPhotoBase64(largestPhoto) : null;
+    await handleFinanceTelegramMessage({
+      userId,
+      chatId: msg.chat.id,
+      messageId: msg.message_id,
+      threadId: msg.message_thread_id,
+      text,
+      firstName: msg.from.first_name,
+      lastName: msg.from.last_name,
+      username: msg.from.username,
+      photoBase64: imgData?.base64 || null,
+      photoMimeType: imgData?.mimeType || "image/jpeg",
+      photoFileId: largestPhoto,
+      messageTime: msg.date ? new Date(msg.date * 1000) : new Date(),
+    });
+    return NextResponse.json({ ok: true });
+  }
+
+  // /rekap (0 token AI summary outside #finance)
   if (text.startsWith("/rekap")) {
     const snap = await getDashboardSnapshot(userId, !isNeonConfigured());
     const netText =
@@ -195,7 +296,7 @@ export async function POST(req: NextRequest) {
     await sendTelegramMessage({
       chatId: msg.chat.id,
       messageThreadId: msg.message_thread_id,
-      text: `Rekap Hari Ini (0 Token):\n• Kalori Masuk: ${snap.calories.caloriesIn} / Base ${snap.calories.baselineTdee} kcal (${netText})\n• Protein: ${snap.calories.proteinG}/${snap.calories.proteinTargetG}g\n• Rokok: ${snap.habits.smokingToday}/${snap.habits.smokingQuota} btg\n• Jatah Kas Diablo: Rp ${snap.finance.safeToSpendDaily.toLocaleString("id-ID")}`,
+      text: `Rekap Hari Ini (0 Token):\n• Kalori Masuk: ${snap.calories.caloriesIn} / Base ${snap.calories.baselineTdee} kcal (${netText})\n• Protein: ${snap.calories.proteinG}/${snap.calories.proteinTargetG}g\n• Rokok: ${snap.habits.smokingToday}/${snap.habits.smokingQuota} btg\n• Jatah Kas: Rp ${snap.finance.safeToSpendDaily.toLocaleString("id-ID")}`,
     });
     return NextResponse.json({ ok: true });
   }
@@ -229,6 +330,34 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
+  // Huawei Watch Fit 5 0-token wrist quick-replies in #briefing / #health
+  const wristToken = text.toLowerCase();
+  if (
+    (topic === "briefing" || topic === "health") &&
+    ["sudah", "aman", "+1", "bersih", "tidur"].includes(wristToken)
+  ) {
+    const wristAction: Record<
+      string,
+      { act: Parameters<typeof recordHabitCheckin>[0]["action"]; ack: string }
+    > = {
+      sudah: { act: "bab_clean", ack: "Check-in BAB bersih dicatat via Watch/TG!" },
+      bersih: { act: "bab_clean", ack: "Check-in bersih hari ini tersimpan!" },
+      aman: { act: "craving", ack: "Mantap! Craving tertahan — streak tetap aman." },
+      "+1": { act: "smoking_plus", ack: "+1 batang rokok dicatat ke kuota hari ini." },
+      tidur: { act: "sleep_clean", ack: "Check-in tidur tepat dicatat. Selamat istirahat!" },
+    };
+    const picked = wristAction[wristToken];
+    if (picked && isNeonConfigured()) {
+      await recordHabitCheckin({ userId, action: picked.act, source: "watch_tg" });
+    }
+    await sendTelegramMessage({
+      chatId: msg.chat.id,
+      messageThreadId: msg.message_thread_id,
+      text: picked.ack,
+    });
+    return NextResponse.json({ ok: true });
+  }
+
   if (isNeonConfigured()) {
     await insertChatMessage({
       userId,
@@ -244,17 +373,12 @@ export async function POST(req: NextRequest) {
 
   let reply = "";
   let replyMarkup: unknown;
+  const replyMeta: Record<string, unknown> = {};
   const tkpi = !largestPhoto && text ? matchTkpiPreset(text) : null;
+  const hasMoneyToken = /\b\d+(?:[.,]\d+)?\s?(?:k|rb|ribu|jt|juta)\b/i.test(text);
 
   if (topic === "finance") {
-    const bridged = await forwardFinanceToDiablo({
-      userId,
-      text,
-      telegramFileId: largestPhoto,
-    });
-    reply =
-      bridged.reply ||
-      "Transaksi di #finance sudah diteruskan ke antrean Diablo.";
+    reply = "Database Neon belum aktif untuk mencatat transaksi finance.";
   } else if (largestPhoto && (topic === "health" || topic === "general")) {
     const imgData = await downloadTelegramPhotoBase64(largestPhoto);
     const ai = await generateCielText({
@@ -283,6 +407,14 @@ export async function POST(req: NextRequest) {
         });
         foodId = saved.id;
       }
+      Object.assign(replyMeta, {
+        calories: parsed.calories,
+        proteinG: parsed.proteinG,
+        carbsG: parsed.carbsG,
+        fatG: parsed.fatG,
+        fiberG: parsed.fiberG,
+        foodId,
+      });
       reply = `Scan Foto TKPI:\n${parsed.title} (~${parsed.grams}g)\n• ${parsed.calories} kcal · Protein ${parsed.proteinG}g · Karbo ${parsed.carbsG}g · Lemak ${parsed.fatG}g${
         parsed.hiddenCalorieQuestion ? `\n\n${parsed.hiddenCalorieQuestion}` : ""
       }`;
@@ -316,10 +448,30 @@ export async function POST(req: NextRequest) {
         source: "telegram",
       });
       foodId = saved.id;
+      if (hasMoneyToken) {
+        const fin = await recordFinanceTransaction({
+          userId,
+          text,
+          source: "telegram_crosslog",
+        });
+        if (fin.ok && fin.transaction) {
+          replyMeta.financeDelta = -fin.transaction.amount;
+        }
+      }
     }
+    Object.assign(replyMeta, {
+      calories: tkpi.calories,
+      proteinG: tkpi.proteinG,
+      carbsG: tkpi.carbsG,
+      fatG: tkpi.fatG,
+      fiberG: tkpi.fiberG,
+      foodId,
+    });
     reply = `${tkpi.title}: ${tkpi.calories} kcal (Protein ${tkpi.proteinG}g · TKPI). Tersimpan!${
-      tkpi.hiddenCalorieQuestion ? `\n${tkpi.hiddenCalorieQuestion}` : ""
-    }`;
+      replyMeta.financeDelta
+        ? ` Cashflow -Rp ${Math.abs(Number(replyMeta.financeDelta)).toLocaleString("id-ID")} ikut dicatat.`
+        : ""
+    }${tkpi.hiddenCalorieQuestion ? `\n${tkpi.hiddenCalorieQuestion}` : ""}`;
     if (foodId) {
       replyMarkup = {
         inline_keyboard: [
@@ -328,6 +480,19 @@ export async function POST(req: NextRequest) {
       };
     }
   } else {
+    if (isNeonConfigured() && hasMoneyToken && topic === "general") {
+      const fin = await recordFinanceTransaction({
+        userId,
+        text,
+        source: "telegram_crosslog",
+      });
+      if (fin.ok && fin.transaction) {
+        replyMeta.financeDelta =
+          fin.transaction.type === "income"
+            ? fin.transaction.amount
+            : -fin.transaction.amount;
+      }
+    }
     const ai = await generateCielText({
       prompt: `[Telegram #${topic}] ${text || "User mengirim pesan ke Ciel"}`,
     });
@@ -341,6 +506,7 @@ export async function POST(req: NextRequest) {
       sender: "ciel",
       source: "telegram",
       body: reply,
+      metadata: replyMeta,
     });
   }
 

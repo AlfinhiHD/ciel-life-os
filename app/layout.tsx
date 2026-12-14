@@ -30,6 +30,8 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var p=localStorage.getItem('ciel_time_theme');if(!p){var m=document.cookie.match(/(?:^|; )ciel_time_theme=([^;]*)/);if(m)p=decodeURIComponent(m[1]);}var k=(p==='morning'||p==='daylight'||p==='sunset'||p==='night'||p==='lucario'||p==='lucario-light')?p:'';if(!k){var w=new Date(Date.now()+7*3600000).getUTCHours();k=(w>=4&&w<=10)?'morning':(w>=11&&w<=15)?'daylight':(w>=16&&w<=18)?'sunset':'night';}document.documentElement.setAttribute('data-time-theme',k);}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: {
@@ -43,6 +45,9 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );

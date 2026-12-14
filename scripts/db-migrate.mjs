@@ -4,11 +4,18 @@ import pg from "pg";
 
 const { Client } = pg;
 
-const connectionString = (
+const rawConnectionString = (
   process.env.DATABASE_URL_UNPOOLED ||
   process.env.DATABASE_URL ||
   ""
 ).trim();
+
+const connectionString = /uselibpqcompat=true/i.test(rawConnectionString)
+  ? rawConnectionString
+  : rawConnectionString.replace(
+      /([?&]sslmode=)(?:prefer|require|verify-ca)(?=&|$)/i,
+      "$1verify-full"
+    );
 
 if (!connectionString) {
   console.error("[Ciel DB Migrate] DATABASE_URL_UNPOOLED or DATABASE_URL is required.");

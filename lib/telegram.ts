@@ -34,6 +34,7 @@ export async function sendTelegramMessage(params: {
   text: string;
   messageThreadId?: number;
   replyMarkup?: unknown;
+  parseMode?: "Markdown" | "HTML";
 }): Promise<{ ok: boolean; messageId?: number }> {
   const token = getTelegramBotToken();
   if (!token) return { ok: false };
@@ -48,14 +49,42 @@ export async function sendTelegramMessage(params: {
   if (params.replyMarkup) {
     payload.reply_markup = params.replyMarkup;
   }
+  if (params.parseMode) {
+    payload.parse_mode = params.parseMode;
+  }
 
   try {
     const res = await fetch(`${BOT_API_BASE}/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(8000),
     });
+    if (!res.ok && params.parseMode) {
+      // Retry without parse_mode in case user text contains unbalanced Markdown tokens.
+      const fallbackPayload: Record<string, unknown> = {
+        chat_id: params.chatId,
+        text: params.text.replace(/[*_`]/g, ""),
+      };
+      if (params.messageThreadId) {
+        fallbackPayload.message_thread_id = params.messageThreadId;
+      }
+      if (params.replyMarkup) {
+        fallbackPayload.reply_markup = params.replyMarkup;
+      }
+      const retryRes = await fetch(`${BOT_API_BASE}/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(fallbackPayload),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!retryRes.ok) return { ok: false };
+      const retryJson = (await retryRes.json()) as {
+        ok?: boolean;
+        result?: { message_id?: number };
+      };
+      return { ok: Boolean(retryJson.ok), messageId: retryJson.result?.message_id };
+    }
     if (!res.ok) return { ok: false };
     const json = (await res.json()) as {
       ok?: boolean;
@@ -65,6 +94,59 @@ export async function sendTelegramMessage(params: {
   } catch {
     return { ok: false };
   }
+}
+
+export async function sendTelegramDocument(params: {
+  chatId: string | number;
+  buffer: Buffer | Uint8Array;
+  filename: string;
+  caption?: string;
+  messageThreadId?: number;
+}): Promise<boolean> {
+  const token = getTelegramBotToken();
+  if (!token || !params.buffer) return false;
+  try {
+    const form = new FormData();
+    form.append("chat_id", String(params.chatId));
+    if (params.messageThreadId) {
+      form.append("message_thread_id", String(params.messageThreadId));
+    }
+    if (params.caption) {
+      form.append("caption", params.caption);
+    }
+    const bytes = new Uint8Array(params.buffer);
+    form.append(
+      "document",
+      new Blob([bytes], { type: "application/pdf" }),
+      params.filename
+    );
+    const res = await fetch(`${BOT_API_BASE}/bot${token}/sendDocument`, {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(12000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function clearInlineKeyboard(
+  chatId: string | number,
+  messageId?: number
+): Promise<void> {
+  const token = getTelegramBotToken();
+  if (!token || !chatId || !messageId) return;
+  await fetch(`${BOT_API_BASE}/bot${token}/editMessageReplyMarkup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: chatId,
+      message_id: messageId,
+      reply_markup: { inline_keyboard: [] },
+    }),
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => {});
 }
 
 export async function answerCallbackQuery(
@@ -79,47 +161,6 @@ export async function answerCallbackQuery(
     body: JSON.stringify({ callback_query_id: callbackQueryId, text }),
     signal: AbortSignal.timeout(4000),
   }).catch(() => {});
-}
-
-/** Forward #finance payload to running Diablo app endpoint during Fase 1-2. */
-export async function forwardFinanceToDiablo(params: {
-  userId: string;
-  text: string;
-  telegramFileId?: string;
-}): Promise<{ forwarded: boolean; reply?: string }> {
-  const endpoint = (process.env.DIABLO_API_URL || "").trim();
-  if (!endpoint) {
-    return {
-      forwarded: false,
-      reply:
-        "Diablo bridge belum di-set (DIABLO_API_URL kosong). Transaksi dicatat di log mirror #finance.",
-    };
-  }
-  try {
-    const res = await fetch(`${endpoint.replace(/\/$/, "")}/api/diablo`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(process.env.DIABLO_INTERNAL_SECRET
-          ? { "x-ciel-bridge-secret": process.env.DIABLO_INTERNAL_SECRET }
-          : {}),
-      },
-      body: JSON.stringify({
-        userId: params.userId,
-        message: params.text,
-        source: "ciel_bridge",
-        telegramFileId: params.telegramFileId || "",
-      }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) {
-      return { forwarded: false };
-    }
-    const json = (await res.json()) as { reply?: string; message?: string };
-    return { forwarded: true, reply: json.reply || json.message };
-  } catch {
-    return { forwarded: false };
-  }
 }
 
 export function buildBriefingInlineKeyboard() {

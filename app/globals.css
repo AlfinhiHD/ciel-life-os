@@ -16,6 +16,16 @@
   --color-ink-muted: var(--text-muted);
 }
 
+/* Compact density scaling for desktop & mobile */
+html {
+  font-size: 14.5px;
+}
+@media (min-width: 768px) {
+  html {
+    font-size: 13.5px;
+  }
+}
+
 html,
 body {
   background-color: var(--canvas);
@@ -46,4 +56,14 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  .print\:hidden {
+    display: none !important;
+  }
 }

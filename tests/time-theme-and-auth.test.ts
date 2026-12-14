@@ -22,6 +22,15 @@ test("resolveTimeTheme maps all 4 WIB day phases accurately", () => {
     "night"
   );
   assert.equal(resolveTimeTheme("morning").key, "morning");
+  const lucarioMorning = resolveTimeTheme("lucario", new Date("2026-12-10T07:30:00+07:00"));
+  assert.equal(lucarioMorning.key, "lucario");
+  assert.equal(lucarioMorning.mode, "dark");
+  assert.equal(lucarioMorning.greeting, "Selamat Pagi");
+
+  const lucarioLightNight = resolveTimeTheme("lucario-light", new Date("2026-12-10T21:00:00+07:00"));
+  assert.equal(lucarioLightNight.key, "lucario-light");
+  assert.equal(lucarioLightNight.mode, "light");
+  assert.equal(lucarioLightNight.greeting, "Selamat Malam");
 });
 
 test("signSession and verifySessionCookieValue reject tampered values", () => {

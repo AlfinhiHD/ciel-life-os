@@ -1,0 +1,13 @@
+{
+  "id": "3.4",
+  "title": "Lab Praktik: Refactor Prompt 1 Baris Menjadi 5 Bahan",
+  "prompt": "Ubah prompt asal jadi 1 baris di bawah ini menjadi prompt terstruktur menggunakan Rumus 5 Bahan (Peran opsional, Konteks usaha/audiens, Tugas spesifik, Format output & batas kata, serta Contoh gaya + Batasan) untuk studi kasus toko kue rumahan.",
+  "starterSql": "Buatin rencana konten IG 30 hari buat toko kue.",
+  "expectedHints": [
+    "Tetapkan peran opsional yang relevan, misalnya Social Media Strategist / Copywriter untuk UMKM kuliner.",
+    "Tambahkan konteks jelas: nama toko (mis. Dapur Manis), jenis produk (bolu pandan, brownies), dan target audiens.",
+    "Nyatakan tugas spesifik: 30 hari kalender konten beserta ide visual Reels/Carousel dan CTA WhatsApp.",
+    "Tentukan format output: tabel dengan kolom Hari, Format, Topik, Caption Singkat, dan CTA (maksimal 80 kata per caption).",
+    "Tambahkan contoh gaya/nama menu yang disukai serta batasan: hindari bahasa kaku, atau minta AI bertanya 3 hal dulu sebelum menyusun."
+  ]
+}

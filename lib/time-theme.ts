@@ -1,4 +1,10 @@
-export type TimeThemeKey = "morning" | "daylight" | "sunset" | "night";
+export type TimeThemeKey =
+  | "morning"
+  | "daylight"
+  | "sunset"
+  | "night"
+  | "lucario"
+  | "lucario-light";
 
 export interface TimePhaseMeta {
   key: TimeThemeKey;
@@ -37,7 +43,23 @@ const PHASE_META: Record<TimeThemeKey, TimePhaseMeta> = {
     backdropSrc: "/assets/ciel-stage-twilight.png",
     mode: "dark",
   },
+  lucario: {
+    key: "lucario",
+    label: "Diablo · Lucario",
+    greeting: "Selamat Malam",
+    backdropSrc: "/assets/ciel-stage-twilight.png",
+    mode: "dark",
+  },
+  "lucario-light": {
+    key: "lucario-light",
+    label: "Diablo · Lucario Light",
+    greeting: "Selamat Siang",
+    backdropSrc: "/assets/ciel-stage-daylight.png",
+    mode: "light",
+  },
 };
+
+const NON_TIME_THEMES = new Set<TimeThemeKey>(["lucario", "lucario-light"]);
 
 /** Extract Jakarta (WIB, UTC+7) hour and minute from an instant. */
 export function getWibParts(date: Date = new Date()): {
@@ -68,14 +90,7 @@ export function getWibParts(date: Date = new Date()): {
   };
 }
 
-/** Resolve V7 4-Time Mimikyu phase from WIB hour/minute or explicit override. */
-export function resolveTimeTheme(
-  override?: string | null,
-  date: Date = new Date()
-): TimePhaseMeta {
-  if (override && override !== "auto" && override in PHASE_META) {
-    return PHASE_META[override as TimeThemeKey];
-  }
+function resolveWibPhase(date: Date = new Date()): TimePhaseMeta {
   const { hour, minute } = getWibParts(date);
   const totalMinutes = hour * 60 + minute;
   if (totalMinutes >= 5 * 60 && totalMinutes < 11 * 60) {
@@ -88,4 +103,20 @@ export function resolveTimeTheme(
     return PHASE_META.sunset;
   }
   return PHASE_META.night;
+}
+
+/** Resolve V7 4-Time Mimikyu phase or static palette theme (e.g. Lucario). */
+export function resolveTimeTheme(
+  override?: string | null,
+  date: Date = new Date()
+): TimePhaseMeta {
+  const wibPhase = resolveWibPhase(date);
+  if (override && override !== "auto" && override in PHASE_META) {
+    const selected = PHASE_META[override as TimeThemeKey];
+    if (NON_TIME_THEMES.has(selected.key)) {
+      return { ...selected, greeting: wibPhase.greeting };
+    }
+    return selected;
+  }
+  return wibPhase;
 }

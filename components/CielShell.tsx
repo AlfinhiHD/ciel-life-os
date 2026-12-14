@@ -9,11 +9,15 @@ import {
   Compass,
   Home,
   Kanban,
+  Loader2,
   MessageSquare,
-  Settings,
+  PanelLeftClose,
+  PanelLeftOpen,
   Wallet,
 } from "lucide-react";
 import { resolveTimeTheme, type TimeThemeKey } from "@/lib/time-theme";
+import { applyAndPersistTheme, readStoredThemePref } from "@/lib/theme-client";
+import { CielToastHost } from "@/components/CielToast";
 
 interface CielShellProps {
   children: React.ReactNode;
@@ -28,8 +32,13 @@ const NAV_ITEMS = [
   { href: "/board", label: "Board", icon: Kanban },
   { href: "/learn", label: "Learn", icon: BookOpen },
   { href: "/finance", label: "Finance", icon: Wallet },
-  { href: "/settings", label: "Settings", icon: Settings },
 ];
+
+const DOCK_ITEMS = NAV_ITEMS.filter((n) => n.href !== "/board");
+
+function isActive(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
 
 const THEME_CYCLE: Array<"auto" | TimeThemeKey> = [
   "auto",
@@ -37,7 +46,11 @@ const THEME_CYCLE: Array<"auto" | TimeThemeKey> = [
   "daylight",
   "sunset",
   "night",
+  "lucario",
+  "lucario-light",
 ];
+
+const SIDEBAR_STORAGE_KEY = "ciel_sidebar_collapsed";
 
 export function CielShell({
   children,
@@ -46,81 +59,176 @@ export function CielShell({
 }: CielShellProps) {
   const pathname = usePathname();
   const [themePref, setThemePref] = useState<string>(initialTheme);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
 
   const activeMeta = resolveTimeTheme(themePref);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("ciel_time_theme");
-    if (saved) setThemePref(saved);
-  }, []);
+    setPendingHref(null);
+  }, [pathname]);
 
   useEffect(() => {
-    const resolved = resolveTimeTheme(themePref);
-    document.documentElement.setAttribute("data-time-theme", resolved.key);
-    window.localStorage.setItem("ciel_time_theme", themePref);
-  }, [themePref]);
+    const resolvedPref = readStoredThemePref(initialTheme);
+    setThemePref(resolvedPref);
+    document.documentElement.setAttribute(
+      "data-time-theme",
+      resolveTimeTheme(resolvedPref).key
+    );
+
+    try {
+      setSidebarCollapsed(window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1");
+    } catch {
+      // Ignore storage error
+    }
+
+    function onThemeChange(e: Event) {
+      const next = (e as CustomEvent<string>).detail;
+      if (next) {
+        setThemePref((cur) => (next !== cur ? next : cur));
+      }
+    }
+
+    function onShortcut(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
+        e.preventDefault();
+        setSidebarCollapsed((prev) => {
+          const next = !prev;
+          try {
+            window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+          } catch {
+            // ignore
+          }
+          return next;
+        });
+      }
+    }
+
+    window.addEventListener("ciel-theme-change", onThemeChange);
+    window.addEventListener("keydown", onShortcut);
+    return () => {
+      window.removeEventListener("ciel-theme-change", onThemeChange);
+      window.removeEventListener("keydown", onShortcut);
+    };
+  }, [initialTheme]);
+
+  function toggleSidebar() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      window.dispatchEvent(new CustomEvent("ciel-sidebar-change", { detail: next }));
+      return next;
+    });
+  }
 
   function handleCycleTheme() {
     const idx = THEME_CYCLE.indexOf(themePref as "auto" | TimeThemeKey);
     const next = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
     setThemePref(next);
+    void applyAndPersistTheme(next, { syncServer: true, notifyToast: true });
   }
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] pb-24 md:pb-6 md:pl-22">
-      {/* Desktop Floating Rail (V7 FigCraft Parity) */}
+    <div
+      className={`min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] pb-20 md:pb-4 transition-[padding] duration-200 motion-reduce:transition-none ${
+        sidebarCollapsed ? "md:pl-1.5" : "md:pl-[4.15rem]"
+      }`}
+    >
+      {pendingHref ? (
+        <div
+          aria-hidden="true"
+          className="fixed top-0 left-0 right-0 h-0.5 z-[95] bg-[var(--amber-tint)] overflow-hidden pointer-events-none"
+        >
+          <div className="h-full w-2/5 bg-[var(--amber)] animate-pulse rounded-r-full" />
+        </div>
+      ) : null}
+
+      <CielToastHost />
+
+      {/* Desktop Collapsible Floating Rail */}
       <aside
         aria-label="Navigasi Utama"
-        className="hidden md:flex fixed left-4 top-4 bottom-4 w-14 flex-col items-center justify-between py-4 rounded-[26px] bg-[var(--rail-bg)] border border-[var(--border-subtle)] z-30"
+        aria-hidden={sidebarCollapsed}
+        className={`hidden md:flex fixed left-2.5 top-2.5 bottom-2.5 w-[3.2rem] flex-col items-center py-3 rounded-[1.5rem] bg-[var(--rail-bg)] border border-white/5 z-30 transition-all duration-200 motion-reduce:transition-none ${
+          sidebarCollapsed
+            ? "-translate-x-20 opacity-0 pointer-events-none"
+            : "translate-x-0 opacity-100"
+        }`}
       >
         <Link
           href="/"
-          className="w-10 h-10 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] font-bold flex items-center justify-center text-base shadow-sm"
+          className="w-8 h-8 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] font-bold flex items-center justify-center text-xs"
           title="Ciel Life OS"
+          aria-label="Ciel Life OS Home"
         >
           C
         </Link>
 
-        <nav className="flex flex-col gap-2">
-          {NAV_ITEMS.slice(0, 6).map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
+        <nav className="mt-5 flex flex-col items-center gap-2">
+          {NAV_ITEMS.map((item) => {
+            const active = isActive(pathname, item.href);
+            const loadingThis = pendingHref === item.href && !active;
             const Icon = item.icon;
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => {
+                  if (!active) setPendingHref(item.href);
+                }}
                 title={item.label}
                 aria-label={item.label}
-                className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
+                aria-current={active ? "page" : undefined}
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
                   active
                     ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                    : loadingThis
+                    ? "bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)]"
                     : "text-[#9A94A6] hover:text-white hover:bg-white/10"
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                {loadingThis ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Icon className="w-4 h-4" strokeWidth={active ? 2.4 : 2} />
+                )}
               </Link>
             );
           })}
         </nav>
 
-        <div className="flex flex-col items-center gap-2.5">
+        <div className="mt-auto flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title="Tutup Sidebar (Ctrl+\)"
+            aria-label="Tutup Sidebar"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[#9A94A6] hover:text-white hover:bg-white/10 cursor-pointer"
+          >
+            <PanelLeftClose className="w-4 h-4" />
+          </button>
           <button
             type="button"
             onClick={handleCycleTheme}
+            suppressHydrationWarning
             title={`Tema: ${activeMeta.label} (${themePref})`}
-            aria-label="Ganti fase waktu Mimikyu"
-            className="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center text-[#C5BEB8] hover:text-white cursor-pointer"
+            aria-label="Ganti tema tampilan"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[#9A94A6] hover:text-white hover:bg-white/10 cursor-pointer"
           >
             <Compass className="w-4 h-4" />
           </button>
           <Link
             href="/settings"
+            onClick={() => {
+              if (!pathname.startsWith("/settings")) setPendingHref("/settings");
+            }}
             title="Settings & Profil Ciel"
             aria-label="Settings & Profil"
-            className={`w-10 h-10 rounded-full overflow-hidden border-2 transition-colors ${
+            className={`w-8 h-8 rounded-full overflow-hidden border-2 transition-colors ${
               pathname.startsWith("/settings")
                 ? "border-[var(--amber)] ring-2 ring-[var(--amber)]/40"
                 : "border-[var(--amber)]/75 hover:border-[var(--amber)]"
@@ -135,10 +243,23 @@ export function CielShell({
         </div>
       </aside>
 
-      {/* Main Content Container */}
-      <div className="max-w-[1360px] mx-auto px-4 md:px-6 pt-4 md:pt-6">
+      {/* Reopen Sidebar Floating Trigger (Desktop Collapsed) */}
+      {sidebarCollapsed ? (
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          title="Buka Sidebar (Ctrl+\)"
+          aria-label="Buka Sidebar"
+          className="hidden md:inline-flex fixed top-1/2 -translate-y-1/2 left-2 z-40 items-center gap-1.5 p-2 rounded-full bg-[var(--rail-bg)] border border-white/15 text-white shadow-xl hover:border-[var(--amber)] cursor-pointer transition-colors"
+        >
+          <PanelLeftOpen className="w-4 h-4 text-[var(--amber)]" />
+        </button>
+      ) : null}
+
+      {/* Full-Width Viewport Container */}
+      <div className="w-full px-3 md:px-5 pt-2.5 md:pt-3">
         {isDemo ? (
-          <div className="mb-4 px-4 py-2 rounded-2xl bg-[var(--amber-tint)] border border-[var(--amber-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="mb-2.5 px-3 py-1.5 rounded-xl bg-[var(--amber-tint)] border border-[var(--amber-border)] flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] font-semibold">
                 PUBLIC DEMO
@@ -147,46 +268,60 @@ export function CielShell({
                 Mode portfolio read-only. Simulasi bisa dicoba langsung tanpa login.
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleCycleTheme}
-                className="px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-primary)] font-medium cursor-pointer"
+                suppressHydrationWarning
+                className="px-2.5 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-primary)] font-medium cursor-pointer"
               >
                 {activeMeta.label} ({themePref})
               </button>
               <Link
                 href="/login"
-                className="px-3 py-1 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] font-semibold"
+                className="px-2.5 py-0.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] font-semibold"
               >
                 Login Telegram
               </Link>
             </div>
           </div>
         ) : null}
-
         {children}
       </div>
 
-      {/* Mobile Floating Dock */}
+      {/* Mobile Bottom Dock (Home, Chat, Health, Learn, Finance) */}
       <nav
         aria-label="Navigasi Mobile"
-        className="md:hidden fixed bottom-3 left-3 right-3 h-15 rounded-full bg-[var(--rail-bg)] border border-[var(--border-default)] px-2 flex items-center justify-around z-40 shadow-lg"
+        className="md:hidden fixed bottom-2.5 left-3 right-3 h-14 px-2 rounded-full bg-[var(--rail-bg)] border border-white/10 shadow-xl flex items-center justify-around z-40"
       >
-        {NAV_ITEMS.slice(0, 5).map((item) => {
-          const active =
-            item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+        {DOCK_ITEMS.map((item) => {
+          const active = isActive(pathname, item.href);
+          const loadingThis = pendingHref === item.href && !active;
+          const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`px-3 py-2 rounded-full text-xs font-semibold transition-colors ${
+              onClick={() => {
+                if (!active) setPendingHref(item.href);
+              }}
+              aria-current={active ? "page" : undefined}
+              className={`px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-medium transition-colors ${
                 active
-                  ? "bg-[var(--amber)] text-[var(--amber-ink)]"
-                  : "text-[#B8B2C4]"
+                  ? "bg-[var(--amber)] text-[var(--amber-ink)] font-semibold"
+                  : loadingThis
+                  ? "bg-[var(--amber-tint)] text-[var(--amber)] font-semibold"
+                  : "text-[#A09AAE]"
               }`}
             >
-              {item.label}
+              {loadingThis ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Icon className="w-4 h-4" />
+              )}
+              <span className={active || loadingThis ? "inline" : "hidden sm:inline"}>
+                {item.label}
+              </span>
             </Link>
           );
         })}

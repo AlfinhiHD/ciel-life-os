@@ -12,6 +12,7 @@ export interface CielPromptOptions {
   byokGeminiKey?: string | null;
   imageBase64?: string | null;
   imageMimeType?: string | null;
+  maxTokens?: number;
 }
 
 const DEFAULT_SYSTEM =
@@ -121,7 +122,7 @@ export async function generateCielText(
             { role: "user", content: opts.prompt },
           ],
           temperature: 0.55,
-          max_tokens: 450,
+          max_tokens: opts.maxTokens ?? 450,
         }),
         signal: AbortSignal.timeout(9000),
       });
@@ -162,7 +163,7 @@ export async function generateCielText(
             { role: "system", content: sys },
             { role: "user", content: opts.prompt },
           ],
-          max_tokens: 450,
+          max_tokens: opts.maxTokens ?? 450,
         }),
         signal: AbortSignal.timeout(9000),
       });

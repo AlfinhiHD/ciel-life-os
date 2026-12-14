@@ -152,3 +152,81 @@
   --text-muted: #908696;
   --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
+
+/* Diablo Finance Lucario Steel-Navy (Dark) */
+[data-time-theme="lucario"] {
+  color-scheme: dark;
+  --page-bg: #0d141c;
+  --canvas: #111922;
+  --surface: #17222e;
+  --elevated: #1e2c3b;
+  --inset: #121b25;
+  --active: #1e2d3f;
+  --rail-bg: #0e1620;
+  --dock-bg: #17222e;
+  --code-bg: #0f1720;
+  --border-subtle: #223142;
+  --border-default: #314459;
+  --track-bg: #1f2e3d;
+
+  --amber: #63a4de;
+  --amber-ink: #0b131c;
+  --amber-tint: #16293d;
+  --amber-border: #2c4f73;
+
+  --tone-1: #66d9ef;
+  --tone-2: #63a4de;
+  --tone-3: #4a82b5;
+  --tone-4: #263647;
+
+  --coral: #f27461;
+  --coral-tint: #2a191c;
+  --coral-border: #4e2a2d;
+  --sage: #6fd078;
+  --sage-tint: #14261c;
+  --sage-border: #254733;
+
+  --text-primary: #f4f6f8;
+  --text-secondary: #cfd9e4;
+  --text-muted: #8b9fb3;
+  --shadow-card: 0 8px 24px rgba(4, 8, 13, 0.45);
+}
+
+/* Diablo Finance Porcelain Steel & Lucario Cobalt (Light) */
+[data-time-theme="lucario-light"] {
+  color-scheme: light;
+  --page-bg: #e6ecf4;
+  --canvas: #f3f6fa;
+  --surface: #ffffff;
+  --elevated: #edf3f9;
+  --inset: #eef3f8;
+  --active: #dfeaf6;
+  --rail-bg: #111922;
+  --dock-bg: #ffffff;
+  --code-bg: #111922;
+  --border-subtle: #dce5f0;
+  --border-default: #c6d3e1;
+  --track-bg: #e2eaf2;
+
+  --amber: #1d64a8;
+  --amber-ink: #ffffff;
+  --amber-tint: #e8f2fc;
+  --amber-border: #b7d4f0;
+
+  --tone-1: #2979c4;
+  --tone-2: #63a4de;
+  --tone-3: #9cc8f3;
+  --tone-4: #dde6f0;
+
+  --coral: #dc2626;
+  --coral-tint: #fef2f2;
+  --coral-border: #fecaca;
+  --sage: #15803d;
+  --sage-tint: #e6f6ec;
+  --sage-border: #bbf0ce;
+
+  --text-primary: #0f1b29;
+  --text-secondary: #33485e;
+  --text-muted: #4f657c;
+  --shadow-card: 0 8px 24px rgba(15, 27, 41, 0.07);
+}

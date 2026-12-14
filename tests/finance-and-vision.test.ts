@@ -3,9 +3,31 @@ import assert from "node:assert/strict";
 import {
   buildFinanceCsv,
   buildFinanceOverview,
+  buildMidMonthTelegramReport,
+  buildPaydayChecklistTelegramMessage,
+  buildPeriodCsv,
+  buildReminderTelegramMessage,
+  computeAuditDiff,
+  computeMidMonthAudit,
+  computePeriodReport,
   computeShoppingSlots,
+  findTransactionAnomaly,
+  isNonDailyQuotaExcluded,
+  parseAmount,
+  simulateWantSavings,
   type DiabloTransaction,
+  type DiabloWallet,
 } from "../lib/finance.ts";
+import {
+  applyTimeReplyToPendingItems,
+  applyWalletReplyToPendingItems,
+  fallbackAnalyzeMessage,
+} from "../lib/finance-ai.ts";
+import {
+  isFinanceCallbackData,
+  isFinanceSlashCommand,
+} from "../lib/finance-bot.ts";
+import { buildMidMonthAuditPdf } from "../lib/pdf-report.ts";
 import {
   estimateAdaptiveTdee,
   parseAiFoodScanJson,
@@ -51,7 +73,7 @@ test("computeShoppingSlots orders spending strictly Dini Hari -> Pagi -> Siang -
   assert.equal(slots[4].percent, 67);
 });
 
-test("buildFinanceOverview calculates quotas, net assets, and CSV output accurately", () => {
+test("buildFinanceOverview matches Diablo formulas for daily quota, liquid vs emergency assets, and BNPL", () => {
   const now = new Date("2026-12-10T12:00:00+07:00");
   const ov = buildFinanceOverview({
     isDemo: true,
@@ -59,7 +81,12 @@ test("buildFinanceOverview calculates quotas, net assets, and CSV output accurat
     profile: {
       paydayDate: 25,
       monthlyIncome: 6000000,
-      wallets: [{ id: "bni", name: "BNI", balance: 2000000, role: "daily" }],
+      wallets: [
+        { id: "bni", name: "BNI", balance: 2000000, role: "daily" },
+        { id: "saqu", name: "Saqu", balance: 1000000, role: "saving" },
+        { id: "gotrade", name: "Gotrade", balance: 5000000, role: "emergency", locked: true },
+        { id: "spaylater", name: "SPayLater", balance: -200000, role: "credit" },
+      ],
       fixedCosts: [{ id: "fc1", name: "Kos", amount: 900000, dueDay: 25, cycleMonths: 1 }],
       debts: [{ id: "d1", type: "piutang", person: "Budi", amount: 300000, note: "", status: "open" }],
       savingsPots: [],
@@ -82,12 +109,20 @@ test("buildFinanceOverview calculates quotas, net assets, and CSV output accurat
     ],
   });
 
-  assert.equal(ov.dailyQuota, 170000);
+  // Remaining cycle = dailyGross (2,000,000) - creditDebt (200,000) = 1,800,000
+  // Days remaining Dec 10..25 = 15 -> dailyQuota = round((1,800,000 + 50,000) / 15) = 123,333
+  assert.equal(ov.remainingCycle, 1800000);
+  assert.equal(ov.dailyQuota, 123333);
   assert.equal(ov.spentToday, 50000);
-  assert.equal(ov.safeToSpendDaily, 120000);
-  assert.equal(ov.netAssets, 2300000);
+  assert.equal(ov.safeToSpendDaily, 73333);
+  // Liquid net = daily (2M) + saving (1M) - credit (200k) = 2.8M; Net assets = 2.8M + emergency (5M) = 7.8M
+  assert.equal(ov.liquidNet, 2800000);
+  assert.equal(ov.netAssets, 7800000);
+  assert.equal(ov.debtsSummary.netDebtPosition, 300000);
   assert.equal(ov.variableRoutines.some((r) => r.key === "listrik" && r.spent === 50000), true);
   assert.match(buildFinanceCsv(ov.transactions), /Token PLN/);
+  const report = computePeriodReport(ov, ov.transactions, ov.cycle.key, now);
+  assert.match(buildPeriodCsv(report), /Token PLN/);
 });
 
 test("parseAiFoodScanJson & estimateAdaptiveTdee handle real inputs cleanly", () => {
@@ -106,4 +141,322 @@ test("parseAiFoodScanJson & estimateAdaptiveTdee handle real inputs cleanly", ()
     estimateAdaptiveTdee({ avgDailyIntakeKcal: 1700, weightDeltaKg: -0.2, daysObserved: 3 }),
     null
   );
+});
+
+test("computeMidMonthAudit, findTransactionAnomaly, and buildMidMonthAuditPdf work cleanly", () => {
+  const now = new Date("2026-12-14T12:00:00+07:00");
+  const baseProfile = {
+    ownerName: "Alfin",
+    paydayDate: 25,
+    monthlyIncome: 6000000,
+    wallets: [
+      { id: "bni", name: "BNI", balance: 1500000, role: "daily" as const },
+      { id: "saqu_utama", name: "Saqu Utama", balance: 3694809, role: "saving" as const },
+      { id: "gotrade", name: "Gotrade", balance: 27800000, role: "emergency" as const, locked: true },
+      { id: "spaylater", name: "SPayLater", balance: 0, role: "credit" as const },
+    ],
+    fixedCosts: [],
+    debts: [{ id: "d_g", type: "piutang" as const, person: "Ganis", amount: 13267, note: "Go", status: "open" as const }],
+    savingsPots: [],
+    lastAuditAt: now.toISOString(),
+  };
+  const txs: DiabloTransaction[] = [
+    {
+      id: "t_k1",
+      type: "expense",
+      amount: 22000,
+      item: "Kopi Kenangan",
+      category: "Jajan & Kopi",
+      intent: "WANT",
+      walletId: "bni",
+      walletName: "BNI",
+      paymentMethod: "QRIS",
+      notes: "",
+      source: "web",
+      createdAt: "2026-12-10T10:15:00+07:00",
+    },
+    {
+      id: "t_k2",
+      type: "expense",
+      amount: 22000,
+      item: "Kopi Kenangan",
+      category: "Jajan & Kopi",
+      intent: "WANT",
+      walletId: "bni",
+      walletName: "BNI",
+      paymentMethod: "QRIS",
+      notes: "",
+      source: "web",
+      createdAt: "2026-12-10T10:45:00+07:00",
+    },
+    {
+      id: "t_m_now",
+      type: "expense",
+      amount: 32000,
+      item: "Makan siang",
+      category: "Makan Pokok",
+      intent: "NEED",
+      walletId: "bni",
+      walletName: "BNI",
+      paymentMethod: "QRIS",
+      notes: "",
+      source: "web",
+      createdAt: "2026-12-12T12:30:00+07:00",
+    },
+    {
+      id: "t_m_prev",
+      type: "expense",
+      amount: 25000,
+      item: "Makan malam",
+      category: "Makan Pokok",
+      intent: "NEED",
+      walletId: "bni",
+      walletName: "BNI",
+      paymentMethod: "QRIS",
+      notes: "",
+      source: "web",
+      createdAt: "2026-11-10T19:00:00+07:00",
+    },
+  ];
+  const ov = buildFinanceOverview({
+    isDemo: true,
+    now,
+    profile: baseProfile,
+    transactions: txs,
+  });
+  const audit = computeMidMonthAudit(ov, ov.transactions, "2026-12", now);
+  assert.equal(audit.kopiAudit.count, 2);
+  assert.equal(audit.kopiAudit.total, 44000);
+  assert.equal(audit.mostRepetitive[0]?.count, 2);
+  assert.equal(audit.prevCycleComparison.hasPrevData, true);
+  assert.equal(audit.prevCycleComparison.makan.prevWindowTotal, 25000);
+  assert.equal(audit.integrity.anomalyDuplicates.length, 1);
+
+  const anom = findTransactionAnomaly(txs, {
+    type: "expense",
+    item: "kopi kenangan",
+    amount: 22000,
+    createdAt: "2026-12-10T10:50:00+07:00",
+  });
+  assert.ok(anom);
+  assert.equal(anom.item, "Kopi Kenangan");
+
+  const sim = simulateWantSavings(audit, { cutPct: 50, rokokCutPct: 50 });
+  assert.equal(sim.savedSoFar, 22000);
+
+  const pdf = buildMidMonthAuditPdf(audit, ov);
+  const pdfText = pdf.toString("latin1");
+  assert.match(pdfText, /^%PDF-1\.4/);
+  assert.match(pdfText, /MID-MONTH FINANCIAL AUDIT/);
+  assert.doesNotMatch(pdfText, /\[UTANG\]/);
+});
+
+test("isNonDailyQuotaExcluded lowers daily quota without distorting todaySpent for expensive/debt items", () => {
+  const now = new Date("2026-12-14T13:50:00+07:00");
+  // remaining daily = 260,596 (already deducted 175,300 debt settle + 27,110 daily), 11 days left
+  const ov = buildFinanceOverview({
+    isDemo: true,
+    now,
+    profile: {
+      paydayDate: 25,
+      monthlyIncome: 6000000,
+      wallets: [
+        { id: "bni", name: "BNI", balance: 212012, role: "daily" },
+        { id: "cash", name: "Cash", balance: 10000, role: "daily" },
+        { id: "shopeepay", name: "ShopeePay", balance: 38584, role: "daily" },
+      ],
+      fixedCosts: [],
+      debts: [],
+      savingsPots: [],
+    },
+    transactions: [
+      {
+        id: "t1",
+        type: "expense",
+        amount: 12260,
+        item: "kopi",
+        category: "Jajan & Kopi",
+        intent: "WANT",
+        walletId: "shopeepay",
+        walletName: "ShopeePay",
+        paymentMethod: "ShopeePay",
+        notes: "",
+        source: "telegram",
+        createdAt: "2026-12-14T08:30:00+07:00",
+      },
+      {
+        id: "t2",
+        type: "expense",
+        amount: 14850,
+        item: "makan siang",
+        category: "Makan Pokok",
+        intent: "NEED",
+        walletId: "shopeepay",
+        walletName: "ShopeePay",
+        paymentMethod: "ShopeePay",
+        notes: "",
+        source: "telegram",
+        createdAt: "2026-12-14T12:36:00+07:00",
+      },
+      {
+        id: "t3",
+        type: "expense",
+        amount: 175300,
+        item: "utang Andani",
+        category: "Tagihan",
+        intent: "NEED",
+        walletId: "bni",
+        walletName: "BNI",
+        paymentMethod: "BNI",
+        notes: "",
+        source: "audit-settle",
+        createdAt: "2026-12-14T11:57:00+07:00",
+      },
+    ],
+  });
+
+  assert.equal(isNonDailyQuotaExcluded({ item: "sepatu", amount: 350000, category: "Belanja & Barang" }), true);
+  assert.equal(isNonDailyQuotaExcluded({ item: "jajan kecil", amount: 15000, category: "Jajan & Kopi" }), false);
+  assert.equal(ov.spentToday, 27110);
+  assert.equal(ov.budget.todayNonDailySpent, 175300);
+  assert.equal(ov.budget.todayAllSpent, 202410);
+  assert.equal(ov.dailyQuota, 26155);
+  assert.equal(ov.safeToSpendDaily, -955);
+});
+
+test("parseAmount, computeAuditDiff, and Telegram message builders work cleanly", () => {
+  assert.equal(parseAmount("15k"), 15000);
+  assert.equal(parseAmount("2,5jt"), 2500000);
+  assert.equal(parseAmount("Rp 36.600"), 36600);
+
+  const wallets: DiabloWallet[] = [
+    { id: "bni", name: "BNI", balance: 250000, role: "daily" },
+    { id: "gopay", name: "GoPay", balance: 100000, role: "daily" },
+    { id: "cash", name: "Cash", balance: 50000, role: "daily" },
+  ];
+  const diff = computeAuditDiff(wallets, [
+    { walletId: "bni", actualBalance: 250000 },
+    { walletId: "gopay", actualBalance: 85000 },
+    { name: "Cash", actualBalance: 60000 },
+  ]);
+  assert.equal(diff.items.length, 3);
+  assert.equal(diff.items[0].status, "KLOP");
+  assert.equal(diff.items[1].status, "MINUS");
+  assert.equal(diff.items[1].diff, -15000);
+  assert.equal(diff.items[2].status, "SURPLUS");
+  assert.equal(diff.totalDiff, -5000);
+
+  const now = new Date("2026-12-25T09:00:00+07:00");
+  const ov = buildFinanceOverview({
+    isDemo: true,
+    now,
+    profile: {
+      paydayDate: 25,
+      monthlyIncome: 6000000,
+      wallets,
+      fixedCosts: [{ id: "fc1", name: "Kos", amount: 1500000, dueDay: 26, paidAmount: 0 }],
+      debts: [{ id: "d1", type: "piutang", person: "Dita", amount: 150000, note: "", status: "open" }],
+      savingsPots: [{ id: "pot1", name: "Dana Darurat", monthly: 500000, saved: 500000, target: 3000000 }],
+      paydayPlan: [
+        { id: "p1", label: "Kos Bulanan", amount: 1500000, type: "bill", fromWalletId: "bni" },
+        { id: "p2", label: "Tabungan Darurat", amount: 1000000, type: "transfer", fromWalletId: "bni", toWalletId: "dana" },
+      ],
+    },
+    transactions: [
+      {
+        id: "t1",
+        type: "expense",
+        amount: 25000,
+        item: "kopi",
+        category: "Jajan & Kopi",
+        intent: "WANT",
+        walletId: "gopay",
+        walletName: "GoPay",
+        paymentMethod: "GoPay",
+        notes: "",
+        source: "telegram",
+        createdAt: "2026-12-14T10:00:00+07:00",
+      },
+    ],
+  });
+
+  const rem = buildReminderTelegramMessage(ov, { onlyUrgent: true });
+  assert.equal(rem.hasContent, true);
+  assert.match(rem.text, /Hari Ini Gajian/);
+  assert.match(rem.text, /Kos/);
+
+  const paydayMsg = buildPaydayChecklistTelegramMessage(ov, "https://ciel.example/finance?tab=tabungan");
+  assert.equal(paydayMsg.hasContent, true);
+  assert.match(paydayMsg.text, /Checklist Bagi Gaji/);
+  assert.ok(paydayMsg.replyMarkup?.inline_keyboard?.some((row) => row.some((btn) => btn.callback_data === "payday_done:p1")));
+
+  const audit = computeMidMonthAudit(ov, [], null, new Date("2026-12-14T10:00:00+07:00"));
+  const midMsg = buildMidMonthTelegramReport(audit);
+  assert.match(midMsg.text, /Mid-Month Audit/);
+});
+
+test("fallbackAnalyzeMessage, pending replies, and finance-bot routing helpers work cleanly", () => {
+  const wallets: DiabloWallet[] = [
+    { id: "bni", name: "BNI", balance: 500000, role: "daily" },
+    { id: "shopeepay", name: "ShopeePay", balance: 150000, role: "daily" },
+    { id: "cash", name: "Cash", balance: 100000, role: "daily" },
+  ];
+  const ref = new Date("2026-12-14T14:00:00+07:00");
+  const profile = {
+    wallets,
+    debts: [{ id: "d1", type: "utang" as const, person: "Raka", amount: 50000, note: "", status: "open" as const }],
+    wishlists: [{ id: "w1", name: "Keyboard Mechanical", price: 450000, saved: 0, priority: "medium", status: "planned" as const }],
+    savingsPots: [],
+    fixedCosts: [],
+  };
+
+  assert.equal(fallbackAnalyzeMessage("undo", profile, [], ref).action, "UNDO");
+
+  const multi = fallbackAnalyzeMessage("topup shopeepay 100k dari bni\nbeli kopi 22k pake shopeepay", profile, [], ref);
+  assert.equal(multi.action, "EXECUTE_OPS");
+  assert.equal(multi.transfers.length, 1);
+  assert.equal(multi.transfers[0].amount, 100000);
+  assert.equal(multi.transactions.length, 1);
+  assert.equal(multi.transactions[0].amount, 22000);
+
+  const debtSettle = fallbackAnalyzeMessage("aku udah bayar utang Raka 50k dari bni", profile, [], ref);
+  assert.equal(debtSettle.action, "EXECUTE_OPS");
+  assert.equal(debtSettle.debtUpdates[0]?.op, "settle");
+  assert.equal(debtSettle.debtUpdates[0]?.walletId, "bni");
+
+  const wishBuy = fallbackAnalyzeMessage("udah beli wishlist Keyboard Mechanical pake bni", profile, [], ref);
+  assert.equal(wishBuy.action, "EXECUTE_OPS");
+  assert.equal(wishBuy.wishlistUpdates[0]?.op, "buy");
+  assert.equal(wishBuy.wishlistUpdates[0]?.walletId, "bni");
+
+  const auditRes = fallbackAnalyzeMessage("audit saldo\nbni 490000\ncash 100000", profile, [], ref);
+  assert.equal(auditRes.action, "AUDIT_BALANCE");
+  assert.equal(auditRes.auditBalances.length, 2);
+
+  const walletApplied = applyWalletReplyToPendingItems(
+    [
+      { item: "Kopi", walletId: "", walletName: "", paymentMethod: "" },
+      { item: "Parkir", walletId: "", walletName: "", paymentMethod: "" },
+    ],
+    "kopi pake shopeepay, sisanya cash",
+    wallets
+  );
+  assert.equal(walletApplied.allResolved, true);
+  assert.equal(walletApplied.items[0].walletId, "shopeepay");
+  assert.equal(walletApplied.items[1].walletId, "cash");
+
+  const timeApplied = applyTimeReplyToPendingItems(
+    [{ item: "Makan siang", createdAt: "2026-12-13T12:00:00+07:00", timeKnown: false }],
+    "jam 13:30"
+  );
+  assert.equal(timeApplied[0].timeKnown, true);
+
+  assert.equal(isFinanceCallbackData("payday_done:p1"), true);
+  assert.equal(isFinanceCallbackData("split_refund:d1"), true);
+  assert.equal(isFinanceCallbackData("past_time:cancel"), true);
+  assert.equal(isFinanceCallbackData("health_checkin:done"), false);
+
+  assert.equal(isFinanceSlashCommand("/saldo"), true);
+  assert.equal(isFinanceSlashCommand("/dashboard@ciel_de_velours_bot"), true);
+  assert.equal(isFinanceSlashCommand("/help"), false);
 });

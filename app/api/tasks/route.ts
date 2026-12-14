@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { DEMO_USER_ID, readSessionFromRequest } from "@/lib/auth";
 import { isNeonConfigured, queryRows } from "@/lib/db";
 import { DEMO_DASHBOARD_SNAPSHOT } from "@/lib/demo-data";
-import { upsertTask } from "@/lib/store";
+import { deleteTask, upsertTask } from "@/lib/store";
 import type {
   TaskCategory,
   TaskChecklistItem,
@@ -79,4 +79,17 @@ export async function POST(req: NextRequest) {
     linkedModuleId: body.linkedModuleId,
   });
   return NextResponse.json({ isDemo: false, task });
+}
+
+export async function DELETE(req: NextRequest) {
+  const session = readSessionFromRequest(req);
+  const id = req.nextUrl.searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ error: "id required" }, { status: 400 });
+  }
+  if (!session || session.isDemo || !isNeonConfigured()) {
+    return NextResponse.json({ ok: true, isDemo: true });
+  }
+  await deleteTask(session.userId, id);
+  return NextResponse.json({ ok: true, isDemo: false });
 }

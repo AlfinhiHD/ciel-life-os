@@ -10,6 +10,28 @@ interface CachedPool {
   pool: pg.Pool;
 }
 
+export function normalizePgConnectionString(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return trimmed;
+  try {
+    const u = new URL(trimmed);
+    const mode = (u.searchParams.get("sslmode") || "").toLowerCase();
+    const compat = (u.searchParams.get("uselibpqcompat") || "").toLowerCase();
+    if (
+      compat !== "true" &&
+      (mode === "require" || mode === "prefer" || mode === "verify-ca")
+    ) {
+      u.searchParams.set("sslmode", "verify-full");
+    }
+    return u.toString();
+  } catch {
+    return trimmed.replace(
+      /([?&]sslmode=)(?:prefer|require|verify-ca)(?=&|$)/i,
+      "$1verify-full"
+    );
+  }
+}
+
 export function isNeonConfigured(): boolean {
   if (process.env.CIEL_USE_LOCAL_DEMO === "1") return false;
   return Boolean((process.env.DATABASE_URL || "").trim());
@@ -22,7 +44,7 @@ export function isNeonConfigured(): boolean {
 export function getPgPool(): pg.Pool | null {
   if (!isNeonConfigured()) return null;
 
-  const url = process.env.DATABASE_URL!.trim();
+  const url = normalizePgConnectionString(process.env.DATABASE_URL!);
   const g = globalThis as unknown as Record<string, CachedPool | undefined>;
   const cached = g[GLOBAL_POOL_KEY];
   if (cached && cached.url === url && cached.pool) {

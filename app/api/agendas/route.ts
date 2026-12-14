@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readSessionFromRequest } from "@/lib/auth";
 import { isNeonConfigured, queryRows } from "@/lib/db";
-import { createAgendaEvent } from "@/lib/store";
+import { createAgendaEvent, deleteAgendaEvent } from "@/lib/store";
 
 export async function POST(req: NextRequest) {
   const session = readSessionFromRequest(req);
@@ -55,5 +55,18 @@ export async function PATCH(req: NextRequest) {
     `UPDATE life.agenda_events SET completed = $3 WHERE user_id = $1 AND id = $2`,
     [session.userId, body.id, Boolean(body.completed)]
   );
+  return NextResponse.json({ ok: true, isDemo: false });
+}
+
+export async function DELETE(req: NextRequest) {
+  const session = readSessionFromRequest(req);
+  const id = req.nextUrl.searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ error: "id required" }, { status: 400 });
+  }
+  if (!session || session.isDemo || !isNeonConfigured()) {
+    return NextResponse.json({ ok: true, isDemo: true });
+  }
+  await deleteAgendaEvent(session.userId, id);
   return NextResponse.json({ ok: true, isDemo: false });
 }

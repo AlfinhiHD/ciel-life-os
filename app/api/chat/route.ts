@@ -7,9 +7,9 @@ import {
   insertChatMessage,
   insertFoodLog,
   listChatMessages,
+  recordFinanceTransaction,
 } from "@/lib/store";
 import {
-  forwardFinanceToDiablo,
   getTopicThreadMap,
   sendTelegramMessage,
 } from "@/lib/telegram";
@@ -48,26 +48,52 @@ export async function POST(req: NextRequest) {
 
   // Deterministic TKPI cross-log detection first (0 AI token)
   const tkpi = matchTkpiPreset(text);
-  const rpMatch = text.match(/\b(\d+)\s?(k|rb)\b/i);
-  const amountRp = rpMatch ? Number(rpMatch[1]) * 1000 : 0;
+  const rpMatch = text.match(/\b(\d+(?:[.,]\d+)?)\s?(k|rb|ribu|jt|juta)\b/i);
+  const amountRp = rpMatch
+    ? Math.round(
+        Number(rpMatch[1].replace(",", ".")) *
+          (/jt|juta/i.test(rpMatch[2]) ? 1_000_000 : 1000)
+      )
+    : 0;
 
   let replyText = "";
   let provider: string = "deterministic";
   let softQuotaWarning: string | undefined;
+  let foodId = "";
+  let financeDelta = 0;
 
   if (tkpi) {
     replyText = `${tkpi.title} terdeteksi (${tkpi.calories} kcal · P ${tkpi.proteinG}g · TKPI).${
       amountRp > 0 ? ` Cashflow -Rp ${amountRp.toLocaleString("id-ID")} ikut dicatat.` : ""
     }${tkpi.hiddenCalorieQuestion ? ` ${tkpi.hiddenCalorieQuestion}` : ""}`;
   } else if (topic === "finance") {
-    const bridged = await forwardFinanceToDiablo({
-      userId,
-      text,
-      telegramFileId: body.telegramFileId,
-    });
-    replyText =
-      bridged.reply ||
-      "Sip, sudah kutandai untuk #finance Diablo! Gunakan Web Diablo/Ciel untuk detail nominal.";
+    if (!isDemo) {
+      const fin = await recordFinanceTransaction({ userId, text, source: "ciel_chat" });
+      if (fin.ok && fin.transaction) {
+        financeDelta =
+          fin.transaction.type === "income"
+            ? fin.transaction.amount
+            : -fin.transaction.amount;
+        replyText = fin.reply;
+      } else {
+        const ai = await generateCielText({
+          prompt: `[Topic: #finance] User berkata: ${text}`,
+          byokGeminiKey: body.byokGeminiKey,
+        });
+        replyText = ai.text;
+        provider = ai.provider;
+        softQuotaWarning = ai.softQuotaWarning;
+      }
+    } else if (isNeonConfigured()) {
+      replyText =
+        amountRp > 0
+          ? `Simulasi #finance (Demo): -Rp ${amountRp.toLocaleString("id-ID")} dicatat ke Diablo.`
+          : "Simulasi #finance (Demo): siap catat transaksi, ketik nominal mis. 'kopi 22k pakai ShopeePay'.";
+      financeDelta = amountRp > 0 ? -amountRp : 0;
+    } else {
+      replyText =
+        "Database Neon belum aktif. Aktifkan DATABASE_URL atau gunakan Try Live Demo untuk simulasi Finance.";
+    }
   } else {
     const ai = await generateCielText({
       prompt: `[Topic: #${topic}] User berkata: ${text}`,
@@ -79,6 +105,22 @@ export async function POST(req: NextRequest) {
   }
 
   if (isDemo) {
+    const demoMeta: Record<string, unknown> = {
+      provider,
+      softQuotaWarning,
+      ...(tkpi
+        ? {
+            calories: tkpi.calories,
+            proteinG: tkpi.proteinG,
+            carbsG: tkpi.carbsG,
+            fatG: tkpi.fatG,
+            fiberG: tkpi.fiberG,
+          }
+        : {}),
+      ...(financeDelta !== 0 || amountRp > 0
+        ? { financeDelta: financeDelta || -amountRp }
+        : {}),
+    };
     return NextResponse.json({
       isDemo: true,
       userMessage: {
@@ -95,7 +137,7 @@ export async function POST(req: NextRequest) {
         sender: "ciel",
         source: "web",
         body: replyText,
-        metadata: { provider, softQuotaWarning },
+        metadata: demoMeta,
         createdAt: new Date().toISOString(),
       },
       softQuotaWarning,
@@ -112,7 +154,7 @@ export async function POST(req: NextRequest) {
   });
 
   if (tkpi && (topic === "health" || topic === "general")) {
-    await insertFoodLog({
+    const savedFood = await insertFoodLog({
       userId,
       mealSlot: "lunch",
       title: tkpi.title,
@@ -125,15 +167,34 @@ export async function POST(req: NextRequest) {
       telegramFileId: body.telegramFileId,
       source: "web_chat",
     });
+    foodId = savedFood.id;
   }
 
-  if (amountRp > 0 && topic === "general") {
-    await forwardFinanceToDiablo({
-      userId,
-      text,
-      telegramFileId: body.telegramFileId,
-    });
+  if (amountRp > 0 && topic !== "finance") {
+    const fin = await recordFinanceTransaction({ userId, text, source: "ciel_crosslog" });
+    if (fin.ok && fin.transaction) {
+      financeDelta =
+        fin.transaction.type === "income"
+          ? fin.transaction.amount
+          : -fin.transaction.amount;
+    }
   }
+
+  const metadata: Record<string, unknown> = {
+    provider,
+    softQuotaWarning,
+    ...(tkpi
+      ? {
+          calories: tkpi.calories,
+          proteinG: tkpi.proteinG,
+          carbsG: tkpi.carbsG,
+          fatG: tkpi.fatG,
+          fiberG: tkpi.fiberG,
+          foodId,
+        }
+      : {}),
+    ...(financeDelta !== 0 ? { financeDelta } : {}),
+  };
 
   const cielMsg = await insertChatMessage({
     userId,
@@ -141,7 +202,7 @@ export async function POST(req: NextRequest) {
     sender: "ciel",
     source: "web",
     body: replyText,
-    metadata: { provider, softQuotaWarning },
+    metadata,
   });
 
   // 2-way mirror out to Telegram Ciel HQ if configured

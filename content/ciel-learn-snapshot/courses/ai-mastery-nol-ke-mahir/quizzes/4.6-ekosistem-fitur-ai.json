@@ -1,0 +1,57 @@
+{
+  "id": "4.6",
+  "title": "Kuis Ekosistem & Fitur Lanjut AI",
+  "passingScore": 75,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Kapan sebaiknya kamu menyalakan mode Deep Research (Pro) dibanding sekadar Web Search biasa?",
+      "options": [
+        "Saat ingin menanyakan arti satu istilah singkat",
+        "Saat butuh riset mendalam multi-sumber (bisa ratusan sumber) yang disintesis menjadi laporan lengkap",
+        "Saat ingin menerjemahkan 2 paragraf teks statis",
+        "Saat sedang mengetes koneksi internet"
+      ],
+      "correctIndex": 1,
+      "explanation": "Deep Research cocok untuk penelusuran berlapis dari puluhan hingga ratusan sumber untuk laporan riset mendalam; pertanyaan ringan cukup memakai chat biasa atau Web Search."
+    },
+    {
+      "id": "q2",
+      "prompt": "Batasan penting apa yang wajib dipahami saat membuat Mini Web App interaktif menggunakan fitur Claude Artifacts?",
+      "options": [
+        "Mini App tidak bisa dibuka di tampilan mobile",
+        "Mini App selalu membutuhkan bahasa pemrograman Rust",
+        "Mini App bersifat halaman web statis sehingga data tersimpan lokal di browser tersebut dan tidak tersinkron ke server/database lintas perangkat",
+        "Mini App tidak boleh memakai tombol maupun grafik"
+      ],
+      "correctIndex": 2,
+      "explanation": "Mini app di Artifacts berjalan di sisi browser tanpa backend database persisten, sehingga data tidak tersinkron otomatis antar browser atau perangkat berbeda."
+    },
+    {
+      "id": "q3",
+      "prompt": "Jika kamu menangani tiga proyek bisnis berbeda sekaligus, mengapa lebih aman menyimpan dokumen dan instruksi di dalam masing-masing Project dibanding mengandalkan Global Memory?",
+      "options": [
+        "Agar konteks antar proyek tetap terisolasi sehingga tidak saling bercampur dan tidak menyebabkan context bloat",
+        "Karena Global Memory tidak dapat menyimpan teks bahasa Indonesia",
+        "Karena file di dalam Project ukurannya tidak terbatas sama sekali",
+        "Karena Projects otomatis mematikan batas kuota mingguan"
+      ],
+      "correctIndex": 0,
+      "explanation": "Projects mengisolasi instruksi dan file konteks untuk satu urusan spesifik sehingga konteks Project A tidak bocor atau membebani percakapan Project B."
+    },
+    {
+      "id": "q4",
+      "prompt": "Mengapa pengguna disarankan melakukan Pause pada Scheduled Task yang sedang tidak dipakai (misalnya saat cuti)?",
+      "options": [
+        "Karena task yang aktif tetap berjalan di latar belakang sesuai jadwal dan mengonsumsi kuota token AI",
+        "Karena aplikasi Claude akan otomatis log out jika ada jadwal aktif",
+        "Karena Pause mempercepat presisi jadwal menjadi tepat per detik",
+        "Karena jadwal hanya bisa dibuat ulang setelah dihapus permanen"
+      ],
+      "correctIndex": 0,
+      "explanation": "Scheduled Task yang aktif tetap mengeksekusi prompt sesuai jadwal secara otomatis dan terus memakan jatah kuota mingguan bila tidak di-pause."
+    }
+  ]
+}

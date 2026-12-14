@@ -14,7 +14,20 @@
           "type": "article",
           "durationMin": 8,
           "dueDate": "2026-12-11",
-          "file": "modules/2.1-pengenalan-react.md"
+          "file": "modules/2.1-pengenalan-react.md",
+          "videoUrl": "https://www.youtube.com/watch?v=Tn6-PIqc4UM",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Kenapa React lahir & paradigma deklaratif",
+              "videoUrl": "https://www.youtube.com/watch?v=Tn6-PIqc4UM&t=0s"
+            },
+            {
+              "time": "00:48",
+              "label": "Component tree, Props & State reaktif",
+              "videoUrl": "https://www.youtube.com/watch?v=Tn6-PIqc4UM&t=48s"
+            }
+          ]
         }
       ]
     },
@@ -29,14 +42,17 @@
           "durationMin": 12,
           "dueDate": "2026-12-11",
           "file": "modules/2.4-react-ecosystem.md",
+          "videoUrl": "https://www.youtube.com/watch?v=Tn6-PIqc4UM",
           "timestamps": [
             {
-              "time": "01:40",
-              "label": "React Element sebagai plain JS object"
+              "time": "00:35",
+              "label": "React Element sebagai plain JS object & JSX",
+              "videoUrl": "https://www.youtube.com/watch?v=Tn6-PIqc4UM&t=35s"
             },
             {
-              "time": "05:15",
-              "label": "Virtual DOM -> Web DOM & Next.js RSC"
+              "time": "01:25",
+              "label": "Virtual DOM -> Web DOM & Next.js RSC",
+              "videoUrl": "https://www.youtube.com/watch?v=Tn6-PIqc4UM&t=85s"
             }
           ],
           "diagram": {
@@ -58,7 +74,15 @@
           "type": "article",
           "durationMin": 6,
           "dueDate": "2026-12-11",
-          "file": "modules/2.5-rangkuman-pengenalan.md"
+          "file": "modules/2.5-rangkuman-pengenalan.md",
+          "videoUrl": "https://www.youtube.com/watch?v=ZVnjOPwW4ZA",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Dari React SPA ke Next.js App Router",
+              "videoUrl": "https://www.youtube.com/watch?v=ZVnjOPwW4ZA&t=0s"
+            }
+          ]
         },
         {
           "id": "2.6",

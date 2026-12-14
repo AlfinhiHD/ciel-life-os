@@ -1,13 +1,26 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Plus,
+  ScanLine,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { CielShell } from "./CielShell";
+import { showCielToast } from "./CielToast";
 import { EmptyState } from "./EmptyState";
 import { MimikyuDatePicker } from "./MimikyuDatePicker";
-import { PaceRing } from "./PaceRing";
-import { resolveTimeTheme } from "@/lib/time-theme";
+import { MiniRing, PaceRing } from "./PaceRing";
+import { getWibParts, resolveTimeTheme } from "@/lib/time-theme";
 import type {
+  AgendaEventRecord,
   DashboardSnapshot,
   TaskCategory,
   WidgetId,
@@ -27,12 +40,12 @@ const CAT_BADGE: Record<TaskCategory, string> = {
 };
 
 const WIDGET_LABELS: Record<WidgetId, string> = {
-  calories: "Calories Taken (Base + Strava + Net)",
+  calories: "Calories Taken (TDEE + Strava)",
   learn: "Ciel Learn (Urut Due Date)",
   finance: "Diablo Finance & Utang",
-  kanban: "Task & Kanban",
-  habits: "Habit Reset & Sholat + /craving",
-  agenda: "Agenda & Deadline",
+  kanban: "Task & Kanban (Kantor/Project)",
+  habits: "Habit Reset, Sholat & /craving",
+  agenda: "Agenda & Deadline (Tag Bebas)",
 };
 
 const DEFAULT_WIDGETS: WidgetLayoutItem[] = [
@@ -44,10 +57,209 @@ const DEFAULT_WIDGETS: WidgetLayoutItem[] = [
   { id: "agenda", visible: true },
 ];
 
+const LAYOUT_PRESETS: Array<{
+  id: string;
+  label: string;
+  items: WidgetLayoutItem[];
+}> = [
+  {
+    id: "cutting",
+    label: "Cutting Cut",
+    items: [
+      { id: "calories", visible: true },
+      { id: "habits", visible: true },
+      { id: "finance", visible: true },
+      { id: "kanban", visible: true },
+      { id: "learn", visible: true },
+      { id: "agenda", visible: true },
+    ],
+  },
+  {
+    id: "learn",
+    label: "Deep Learn",
+    items: [
+      { id: "learn", visible: true },
+      { id: "kanban", visible: true },
+      { id: "agenda", visible: true },
+      { id: "calories", visible: true },
+      { id: "habits", visible: true },
+      { id: "finance", visible: false },
+    ],
+  },
+  {
+    id: "cash",
+    label: "Cash Audit",
+    items: [
+      { id: "finance", visible: true },
+      { id: "kanban", visible: true },
+      { id: "agenda", visible: true },
+      { id: "calories", visible: true },
+      { id: "habits", visible: true },
+      { id: "learn", visible: false },
+    ],
+  },
+];
+
+const WIB_DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+const WIB_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
+
 type QuickTab = "kas" | "makan" | "habit" | "kanban";
+type HabitActionKind = "bab_clean" | "scroll_clean" | "smoking_plus" | "sleep_clean";
+
+function formatWibDateLabel(isoDate: string): string {
+  const [yStr, mStr, dStr] = isoDate.split("-");
+  const y = Number(yStr);
+  const m = Number(mStr);
+  const d = Number(dStr);
+  if (!y || !m || !d) return "";
+  const dayIdx = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return `${WIB_DAYS[dayIdx]}, ${d} ${WIB_MONTHS[m - 1]} ${y}`;
+}
+
+function formatCompactK(amount: number): string {
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? "-" : "";
+  if (abs >= 1000000) {
+    const jt = abs / 1000000;
+    return `${sign}${Number.isInteger(jt) ? jt : jt.toFixed(1)}jt`;
+  }
+  if (abs >= 1000) {
+    const k = abs / 1000;
+    return `${sign}${Number.isInteger(k) ? k : k.toFixed(1)}k`;
+  }
+  return `${sign}${abs}`;
+}
+
+function formatDueShort(dueDate: string, todayIso: string): string {
+  if (!dueDate) return "-";
+  if (!todayIso) return dueDate;
+  const dueMs = Date.parse(`${dueDate}T00:00:00Z`);
+  const todayMs = Date.parse(`${todayIso}T00:00:00Z`);
+  if (Number.isNaN(dueMs) || Number.isNaN(todayMs)) return dueDate;
+  const diffDays = Math.round((dueMs - todayMs) / 86400000);
+  if (diffDays < 0) return `${Math.abs(diffDays)}h lewat`;
+  if (diffDays === 0) return "Hari ini";
+  if (diffDays === 1) return "Besok";
+  if (diffDays <= 14) return `${diffDays} hari`;
+  return dueDate;
+}
+
+function formatAgendaCountdown(
+  ag: AgendaEventRecord,
+  nowMs: number | null
+): { label: string; urgent: boolean } {
+  if (!ag.dueAt || nowMs === null) {
+    return { label: ag.tag, urgent: false };
+  }
+  const dueMs = Date.parse(ag.dueAt);
+  if (Number.isNaN(dueMs)) {
+    return { label: ag.tag, urgent: false };
+  }
+  const diffHours = Math.round((dueMs - nowMs) / 3600000);
+  if (diffHours < 0) {
+    const absH = Math.abs(diffHours);
+    return {
+      label: absH < 24 ? `${absH}j lewat` : `${Math.ceil(absH / 24)}h lewat`,
+      urgent: true,
+    };
+  }
+  if (diffHours < 24) {
+    return { label: `${Math.max(1, diffHours)}j lagi`, urgent: true };
+  }
+  return { label: `${Math.ceil(diffHours / 24)} hari`, urgent: false };
+}
+
+function normalizeWidgets(saved?: WidgetLayoutItem[]): WidgetLayoutItem[] {
+  if (!saved || saved.length === 0) return DEFAULT_WIDGETS;
+  const validIds = new Set(DEFAULT_WIDGETS.map((w) => w.id));
+  const seen = new Set<WidgetId>();
+  const result: WidgetLayoutItem[] = [];
+  for (const item of saved) {
+    if (validIds.has(item.id) && !seen.has(item.id)) {
+      seen.add(item.id);
+      result.push({ id: item.id, visible: Boolean(item.visible) });
+    }
+  }
+  for (const def of DEFAULT_WIDGETS) {
+    if (!seen.has(def.id)) {
+      result.push({ ...def });
+    }
+  }
+  return result;
+}
+
+function buildQuickPreviewHint(
+  tab: QuickTab,
+  input: string,
+  wallet: string,
+  taskCat: TaskCategory,
+  taskDue: string
+): string {
+  const trimmed = input.trim();
+  if (tab === "kanban") {
+    return `Masuk kolom Fokus · Kategori ${taskCat}${taskDue ? ` · Due ${taskDue}` : ""}`;
+  }
+  if (tab === "habit") {
+    return "Check-in habit bersih & sinkron otomatis ke Telegram #briefing";
+  }
+  if (tab === "makan") {
+    if (!trimmed) {
+      return "Siap analisis porsi TKPI + Gemini Vision (TG file_id 0 MB DB)";
+    }
+    return `Deteksi Menu TKPI: "${trimmed.slice(0, 48)}${trimmed.length > 48 ? "..." : ""}"`;
+  }
+  // Kas / Cross-Log
+  if (!trimmed) {
+    return `Ketik nominal (mis. 25k) atau menu makan · Wallet: ${wallet}`;
+  }
+  const rpMatches = [...trimmed.matchAll(/(\d+(?:[.,]\d+)?)\s*(k|rb|ribu)?\b/gi)];
+  let totalRp = 0;
+  for (const m of rpMatches) {
+    const rawNum = Number(m[1].replace(",", "."));
+    const unit = (m[2] || "").toLowerCase();
+    if (!Number.isNaN(rawNum)) {
+      if (unit === "k" || unit === "rb" || unit === "ribu") {
+        totalRp += Math.round(rawNum * 1000);
+      } else if (rawNum >= 1000) {
+        totalRp += Math.round(rawNum);
+      }
+    }
+  }
+  const hasFood = /\b(ayam|nasi|telur|kopi|teh|makan|sarapan|bakso|soto|tempe|tahu|sate|ikan)\b/i.test(
+    trimmed
+  );
+  if (totalRp > 0) {
+    return `Deteksi AI: -Rp ${totalRp.toLocaleString("id-ID")} Cashflow (${wallet})${
+      hasFood ? " + Cross-Log Kalori TKPI" : ""
+    }`;
+  }
+  return hasFood
+    ? `Deteksi AI: Cross-Log Kalori TKPI (${wallet})`
+    : `Siap parse ke Diablo Finance (${wallet})`;
+}
 
 export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
   const [data, setData] = useState<DashboardSnapshot>(initialData);
+  const [themePref, setThemePref] = useState<string>(initialData.user.timeTheme);
+  const [wibDateLabel, setWibDateLabel] = useState("");
+  const [wibClock, setWibClock] = useState("");
+  const [wibTodayIso, setWibTodayIso] = useState("");
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
   const [mood, setMood] = useState<"caring" | "tsundere">(initialData.user.stageMood);
   const [parallaxMode, setParallaxMode] = useState(false);
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
@@ -55,12 +267,11 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
   const [chatReply, setChatReply] = useState(initialData.stageQuote);
   const [sendingChat, setSendingChat] = useState(false);
 
-  const [widgets, setWidgets] = useState<WidgetLayoutItem[]>(
-    initialData.widgetLayout && initialData.widgetLayout.length > 0
-      ? initialData.widgetLayout
-      : DEFAULT_WIDGETS
+  const [widgets, setWidgets] = useState<WidgetLayoutItem[]>(() =>
+    normalizeWidgets(initialData.widgetLayout)
   );
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [activePreset, setActivePreset] = useState<string>("cutting");
 
   const [addingAgenda, setAddingAgenda] = useState(false);
   const [agendaTitle, setAgendaTitle] = useState("");
@@ -73,11 +284,56 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
   const [quickWallet, setQuickWallet] = useState("BNI (Harian)");
   const [quickTaskCat, setQuickTaskCat] = useState<TaskCategory>("Kantor");
   const [quickTaskDue, setQuickTaskDue] = useState("");
+  const [quickHabitKind, setQuickHabitKind] = useState<HabitActionKind>("bab_clean");
   const [quickImageB64, setQuickImageB64] = useState("");
   const [quickImageMime, setQuickImageMime] = useState("image/jpeg");
-  const [statusToast, setStatusToast] = useState("");
+  const [quickImageLabel, setQuickImageLabel] = useState("");
+  const [statusToast, setStatusToast] = useState<{ msg: string; error?: boolean } | null>(
+    null
+  );
 
-  const phase = resolveTimeTheme(data.user.timeTheme);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const plateFileInputRef = useRef<HTMLInputElement | null>(null);
+  const ocrFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const phase = resolveTimeTheme(themePref);
+  const phaseShort = phase.label.split("·")[1]?.trim() || phase.label;
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("ciel_time_theme");
+    if (saved) setThemePref(saved);
+
+    function onThemeChange(e: Event) {
+      const next = (e as CustomEvent<string>).detail;
+      if (next) {
+        setThemePref((cur) => (next !== cur ? next : cur));
+      }
+    }
+    window.addEventListener("ciel-theme-change", onThemeChange);
+
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const onMq = (ev: MediaQueryListEvent) => setReducedMotion(ev.matches);
+    mq.addEventListener("change", onMq);
+
+    function syncWibClock() {
+      const d = new Date();
+      const parts = getWibParts(d);
+      setWibClock(parts.hhmm);
+      setWibTodayIso(parts.isoDate);
+      setWibDateLabel(formatWibDateLabel(parts.isoDate));
+      setNowMs(d.getTime());
+    }
+    syncWibClock();
+    const timer = setInterval(syncWibClock, 30000);
+
+    return () => {
+      window.removeEventListener("ciel-theme-change", onThemeChange);
+      mq.removeEventListener("change", onMq);
+      clearInterval(timer);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -91,18 +347,25 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  function flash(msg: string) {
-    setStatusToast(msg);
-    setTimeout(() => setStatusToast(""), 3200);
+  function flash(msg: string, error = false) {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setStatusToast({ msg, error });
+    showCielToast({ message: msg, tone: error ? "coral" : "sage" });
+    toastTimerRef.current = setTimeout(() => setStatusToast(null), 3200);
   }
 
   async function persistWidgets(next: WidgetLayoutItem[]) {
     setWidgets(next);
-    await fetch("/api/widgets", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ widgets: next }),
-    }).catch(() => {});
+    try {
+      const res = await fetch("/api/widgets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ widgets: next }),
+      });
+      if (!res.ok) throw new Error("Gagal menyimpan layout");
+    } catch {
+      flash("Gagal menyimpan urutan widget.", true);
+    }
   }
 
   function moveWidget(idx: number, dir: -1 | 1) {
@@ -111,16 +374,56 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     const next = [...widgets];
     const [picked] = next.splice(idx, 1);
     next.splice(target, 0, picked);
-    persistWidgets(next);
+    setActivePreset("");
+    setWidgets(next);
+  }
+
+  function toggleWidgetVisible(id: WidgetId) {
+    setActivePreset("");
+    setWidgets((prev) =>
+      prev.map((it) => (it.id === id ? { ...it, visible: !it.visible } : it))
+    );
+  }
+
+  function handleSelectPreset(presetId: string) {
+    const preset = LAYOUT_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setActivePreset(presetId);
+    setWidgets(preset.items.map((it) => ({ ...it })));
+  }
+
+  function handleAttachFile(
+    e: React.ChangeEvent<HTMLInputElement>,
+    kind: "plate" | "ocr"
+  ) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setQuickImageMime(f.type || "image/jpeg");
+    setQuickImageLabel(`${kind === "ocr" ? "OCR Label" : "Foto Piring"}: ${f.name}`);
+    const reader = new FileReader();
+    reader.onload = () => setQuickImageB64(String(reader.result || ""));
+    reader.readAsDataURL(f);
+    e.target.value = "";
   }
 
   async function handleQuickChat(e: React.FormEvent, textOverride?: string) {
     e.preventDefault();
     const text = (textOverride ?? chatInput).trim();
-    if (!text && !quickImageB64) return;
+    if (quickModalOpen && quickTab === "kanban" && !text) {
+      flash("Isi judul task terlebih dahulu.", true);
+      return;
+    }
+    if (!text && !quickImageB64 && !(quickModalOpen && quickTab === "habit")) {
+      if (quickModalOpen) {
+        flash("Isi catatan atau lampirkan foto terlebih dahulu.", true);
+      }
+      return;
+    }
     setSendingChat(true);
     try {
-      if (quickModalOpen && quickTab === "makan") {
+      const byokGeminiKey =
+        window.localStorage.getItem("ciel_byok_gemini")?.trim() || undefined;
+      if (quickModalOpen && (quickTab === "makan" || (quickTab === "kas" && quickImageB64))) {
         const res = await fetch("/api/scan-meal", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -129,10 +432,13 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
             imageBase64: quickImageB64 || undefined,
             imageMimeType: quickImageMime,
             saveToLog: true,
+            byokGeminiKey,
           }),
         });
+        if (!res.ok) throw new Error("Scan meal gagal");
         const json = (await res.json()) as {
           estimate?: { title: string; calories: number; proteinG: number };
+          telegramFileId?: string;
         };
         if (json.estimate) {
           setData((prev) => ({
@@ -149,6 +455,19 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           );
           flash(`Makan dicatat: +${json.estimate.calories} kcal`);
         }
+        if (quickTab === "kas" && text) {
+          await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              topic: "finance",
+              text:
+                quickWallet === "Auto / Default" ? text : `${text} (${quickWallet})`,
+              telegramFileId: json.telegramFileId || undefined,
+              byokGeminiKey,
+            }),
+          }).catch(() => {});
+        }
       } else if (quickModalOpen && quickTab === "kanban") {
         const res = await fetch("/api/tasks", {
           method: "POST",
@@ -160,22 +479,29 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
             dueDate: quickTaskDue || null,
           }),
         });
+        if (!res.ok) throw new Error("Tambah task gagal");
         const json = (await res.json()) as { task?: DashboardSnapshot["tasks"][number] };
         if (json.task) {
           setData((prev) => ({ ...prev, tasks: [json.task!, ...prev.tasks] }));
           flash(`Task [${quickTaskCat}] ditambahkan ke Fokus.`);
         }
       } else if (quickModalOpen && quickTab === "habit") {
-        await handleHabitTap("bab_clean");
+        await handleHabitTap(quickHabitKind);
       } else {
+        const payloadText =
+          quickModalOpen && quickTab === "kas" && quickWallet !== "Auto / Default"
+            ? `${text} (${quickWallet})`
+            : text;
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             topic: quickModalOpen && quickTab === "kas" ? "finance" : "general",
-            text: quickModalOpen && quickTab === "kas" ? `${text} (${quickWallet})` : text,
+            text: payloadText,
+            byokGeminiKey,
           }),
         });
+        if (!res.ok) throw new Error("Chat gagal");
         const json = (await res.json()) as {
           cielMessage?: { body?: string };
           softQuotaWarning?: string;
@@ -187,15 +513,16 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
       setQuickInput("");
       setQuickTaskDue("");
       setQuickImageB64("");
+      setQuickImageLabel("");
       setQuickModalOpen(false);
+    } catch {
+      flash("Gagal memproses catatan. Coba lagi.", true);
     } finally {
       setSendingChat(false);
     }
   }
 
-  async function handleHabitTap(
-    kind: "smoking_plus" | "bab_clean" | "scroll_clean" | "sleep_clean"
-  ) {
+  async function handleHabitTap(kind: HabitActionKind) {
     setData((prev) => {
       if (kind === "smoking_plus") {
         return {
@@ -212,23 +539,34 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           },
         };
       }
-      if (kind === "sleep_clean") {
+      if (kind === "scroll_clean") {
         return {
           ...prev,
           habits: {
             ...prev.habits,
-            sleepMinutes: Math.max(420, prev.habits.sleepMinutes),
+            scrollCleanDays: Math.min(7, prev.habits.scrollCleanDays + 1),
           },
         };
       }
-      return prev;
+      return {
+        ...prev,
+        habits: {
+          ...prev.habits,
+          sleepMinutes: Math.max(420, prev.habits.sleepMinutes),
+        },
+      };
     });
-    await fetch("/api/habits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind }),
-    });
-    flash("Check-in tersimpan & sinkron ke #briefing.");
+    try {
+      const res = await fetch("/api/habits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind }),
+      });
+      if (!res.ok) throw new Error("Habit request failed");
+      flash("Check-in tersimpan & sinkron ke #briefing.");
+    } catch {
+      flash("Gagal menyimpan check-in habit.", true);
+    }
   }
 
   async function handleTogglePrayer(
@@ -246,34 +584,132 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         }),
       },
     }));
-    await fetch("/api/habits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "prayer", prayerName: name, checkedIn: nextVal }),
-    });
+    try {
+      await fetch("/api/habits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "prayer", prayerName: name, checkedIn: nextVal }),
+      });
+    } catch {
+      flash("Gagal sinkron status sholat.", true);
+    }
   }
 
   async function handleAddAgenda(e: React.FormEvent) {
     e.preventDefault();
     if (!agendaTitle.trim()) return;
-    const res = await fetch("/api/agendas", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: agendaTitle.trim(), tag: agendaTag }),
-    });
-    const json = (await res.json()) as {
-      agenda?: DashboardSnapshot["agendas"][number];
-    };
-    if (json.agenda) {
-      setData((prev) => ({ ...prev, agendas: [json.agenda!, ...prev.agendas] }));
+    try {
+      const res = await fetch("/api/agendas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: agendaTitle.trim(), tag: agendaTag }),
+      });
+      if (!res.ok) throw new Error("Gagal menambah agenda");
+      const json = (await res.json()) as {
+        agenda?: DashboardSnapshot["agendas"][number];
+      };
+      if (json.agenda) {
+        setData((prev) => ({ ...prev, agendas: [json.agenda!, ...prev.agendas] }));
+      }
+      setAgendaTitle("");
+      setAddingAgenda(false);
+      flash("Agenda deadline ditambahkan.");
+    } catch {
+      flash("Gagal menambahkan agenda.", true);
     }
-    setAgendaTitle("");
-    setAddingAgenda(false);
-    flash("Agenda deadline ditambahkan.");
+  }
+
+  async function handleToggleAgenda(ag: AgendaEventRecord) {
+    const nextCompleted = !ag.completed;
+    setData((prev) => ({
+      ...prev,
+      agendas: prev.agendas.map((item) =>
+        item.id === ag.id ? { ...item, completed: nextCompleted } : item
+      ),
+    }));
+    try {
+      const res = await fetch("/api/agendas", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: ag.id, completed: nextCompleted }),
+      });
+      if (!res.ok) throw new Error("Gagal mengubah status agenda");
+      flash(nextCompleted ? "Agenda ditandai selesai." : "Agenda dibuka kembali.");
+    } catch {
+      setData((prev) => ({
+        ...prev,
+        agendas: prev.agendas.map((item) =>
+          item.id === ag.id ? { ...item, completed: ag.completed } : item
+        ),
+      }));
+      flash("Gagal memperbarui status agenda.", true);
+    }
+  }
+
+  async function handleDeleteAgenda(ag: AgendaEventRecord) {
+    const idx = data.agendas.findIndex((item) => item.id === ag.id);
+    setData((prev) => ({
+      ...prev,
+      agendas: prev.agendas.filter((item) => item.id !== ag.id),
+    }));
+    try {
+      const res = await fetch(`/api/agendas?id=${encodeURIComponent(ag.id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Gagal menghapus agenda");
+      flash("Agenda dihapus.");
+    } catch {
+      setData((prev) => {
+        if (prev.agendas.some((item) => item.id === ag.id)) return prev;
+        const next = [...prev.agendas];
+        next.splice(idx >= 0 ? idx : 0, 0, ag);
+        return { ...prev, agendas: next };
+      });
+      flash("Gagal menghapus agenda.", true);
+    }
   }
 
   const sleepHours = Math.floor(data.habits.sleepMinutes / 60);
   const sleepMins = data.habits.sleepMinutes % 60;
+  const baseDelta = data.calories.caloriesIn - data.calories.baselineTdee;
+  const netDebt = data.finance.debtsSummary.reduce((acc, d) => acc + d.amount, 0);
+  const shortPayday = data.finance.paydayLabel
+    .replace(/^Siklus\s+/i, "")
+    .replace(/^tgl\s+/i, "Tgl ");
+  const activeTasks = data.tasks.filter((t) => t.status !== "done");
+  const visibleTasks = (activeTasks.length > 0 ? activeTasks : data.tasks).slice(0, 3);
+  const macroItems: Array<{
+    label: string;
+    pct: number;
+    tone: "tone-1" | "tone-2" | "tone-3";
+  }> = [
+    {
+      label: "Carbs",
+      pct: Math.round((data.calories.carbsG / 200) * 100),
+      tone: "tone-2",
+    },
+    {
+      label: "Protein",
+      pct: Math.round(
+        (data.calories.proteinG / Math.max(1, data.calories.proteinTargetG)) * 100
+      ),
+      tone: "tone-1",
+    },
+    {
+      label: "Fat",
+      pct: Math.round((data.calories.fatG / 65) * 100),
+      tone: "tone-3",
+    },
+    {
+      label: "Fiber",
+      pct: Math.round((data.calories.fiberG / 30) * 100),
+      tone: "tone-2",
+    },
+  ];
+
+  const firstUncheckedPrayer =
+    data.habits.prayers.find((p) => !p.checkedIn)?.name ||
+    data.habits.prayers[data.habits.prayers.length - 1]?.name;
 
   function renderWidget(id: WidgetId) {
     if (id === "calories") {
@@ -281,67 +717,124 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         <Link
           key={id}
           href="/health"
-          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] hover:border-[var(--border-default)] transition-colors flex flex-col justify-between"
+          className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-card)] hover:border-[var(--border-default)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-bold">Calories Taken</h2>
-            <span className="px-2.5 py-1 rounded-full bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)] text-[11px] font-mono">
-              {data.calories.netDelta <= 0
-                ? `Defisit ${data.calories.netDelta}`
-                : `Surplus +${data.calories.netDelta}`}
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              Calories Taken
+            </h2>
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-mono ${
+                baseDelta <= 0
+                  ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                  : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  baseDelta <= 0 ? "bg-[var(--sage)]" : "bg-[var(--coral)]"
+                }`}
+              />
+              {baseDelta <= 0 ? `Defisit ${baseDelta}` : `Surplus +${baseDelta}`}
             </span>
           </div>
-          <div className="flex items-center gap-4">
+
+          <div className="flex items-center gap-3.5">
             <PaceRing
               variant="segmented"
-              size={120}
+              size={108}
               ratio={
                 data.calories.caloriesIn / Math.max(1, data.calories.baselineTdee)
               }
               valueLabel={data.calories.caloriesIn.toLocaleString("id-ID")}
               subLabel="kcal masuk"
             />
-            <div className="flex-1 space-y-2 text-xs">
-              <div className="flex justify-between font-mono">
-                <span className="text-[var(--text-muted)]">Baseline (Non-Sport)</span>
-                <span className="font-semibold tabular-nums">
+            <div className="flex-1 min-w-0 space-y-1.5 text-[11px]">
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-2.5 py-1.5">
+                <span className="text-[var(--text-muted)] truncate">
+                  Baseline (Non-Sport)
+                </span>
+                <span className="font-mono font-semibold tabular-nums shrink-0">
                   {data.calories.baselineTdee.toLocaleString("id-ID")} kcal
                 </span>
               </div>
-              <div className="flex justify-between font-mono">
-                <span className="text-[var(--text-muted)]">Strava Sport Burn</span>
-                <span className="text-[var(--sage)] font-semibold tabular-nums">
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-2.5 py-1.5">
+                <span className="text-[var(--text-muted)] truncate">
+                  Burn Strava / Sport
+                </span>
+                <span className="font-mono font-semibold text-[var(--amber)] tabular-nums shrink-0">
                   -{data.calories.stravaBurn} kcal
                 </span>
               </div>
-              <div className="flex justify-between font-mono">
-                <span className="text-[var(--text-muted)]">Est. Net Defisit</span>
-                <span className="font-bold text-[var(--amber)] tabular-nums">
-                  {data.calories.netDelta} kcal
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-2.5 py-1.5">
+                <span className="text-[var(--text-muted)] truncate">
+                  Est. Net Harian
+                </span>
+                <span
+                  className={`font-mono font-semibold tabular-nums shrink-0 ${
+                    data.calories.netDelta <= 0
+                      ? "text-[var(--sage)]"
+                      : "text-[var(--coral)]"
+                  }`}
+                >
+                  {data.calories.netDelta > 0
+                    ? `+${data.calories.netDelta}`
+                    : data.calories.netDelta}{" "}
+                  kcal
                 </span>
               </div>
-              <p className="text-[11px] text-[var(--text-muted)] pt-1">
-                Laporan EOD otomatis dikirim ke Telegram #briefing.
-              </p>
             </div>
           </div>
+
+          <div className="grid grid-cols-4 gap-2 pt-2.5">
+            {macroItems.map((m) => (
+              <div key={m.label} className="flex flex-col items-center text-center">
+                <MiniRing ratio={m.pct / 100} size={34} tone={m.tone} />
+                <span className="mt-1 text-[11px] font-medium text-[var(--text-primary)] leading-tight">
+                  {m.label}
+                </span>
+                <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+                  {m.pct}%
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <p className="text-[10px] text-[var(--text-muted)] pt-2">
+            Rekap defisit/surplus akhir hari dikirim ke #briefing
+          </p>
         </Link>
       );
     }
 
     if (id === "learn") {
+      const first = data.learnSummary[0];
+      const rest = data.learnSummary.slice(1, 3);
       return (
         <section
           key={id}
-          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between"
+          className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-card)] flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-bold">Ciel Learn</h2>
-            <span className="px-2.5 py-1 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[11px] font-mono">
-              Urut Due Date
-            </span>
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              Ciel Learn
+            </h2>
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-secondary)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
+                Urut Due Date
+              </span>
+              <Link
+                href="/learn"
+                aria-label="Buka Ciel Learn Studio"
+                className="w-7 h-7 rounded-full bg-[var(--inset)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] hover:text-[var(--amber)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors"
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
-          {data.learnSummary.length === 0 ? (
+
+          {!first ? (
             <EmptyState
               compact
               title="Belum ada kursus aktif"
@@ -350,8 +843,54 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
               actionHref="/learn"
             />
           ) : (
-            <div className="space-y-2.5">
-              {data.learnSummary.map((c) => {
+            <div className="space-y-2 flex-1 flex flex-col justify-between">
+              {(() => {
+                const pct = Math.min(
+                  100,
+                  Math.round(
+                    (first.completedCount / Math.max(1, first.totalCount)) * 100
+                  )
+                );
+                return (
+                  <Link
+                    href={`/learn?slug=${encodeURIComponent(first.slug)}`}
+                    className="block rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 hover:border-[var(--amber-border)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13px] font-bold truncate text-[var(--text-primary)]">
+                        {first.title}
+                      </span>
+                      <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-mono text-[var(--amber)]">
+                        Due: {formatDueShort(first.dueDate, wibTodayIso)}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      Dicoding Studio · Saku Catatan .md
+                    </div>
+                    <div className="mt-2 flex items-center gap-2.5">
+                      <div className="flex-1 h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[var(--amber)]"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="text-[11px] font-mono font-semibold tabular-nums text-[var(--text-secondary)]">
+                        {pct}%
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between text-[11px] font-mono">
+                      <span className="text-[var(--text-muted)] tabular-nums">
+                        {first.completedCount} / {first.totalCount} materi selesai
+                      </span>
+                      <span className="font-sans font-semibold text-[var(--amber)] inline-flex items-center gap-1">
+                        Lanjut Baca <ArrowRight className="w-3 h-3" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })()}
+
+              {rest.map((c) => {
                 const pct = Math.min(
                   100,
                   Math.round((c.completedCount / Math.max(1, c.totalCount)) * 100)
@@ -360,30 +899,21 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                   <Link
                     key={c.slug}
                     href={`/learn?slug=${encodeURIComponent(c.slug)}`}
-                    className="block rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 hover:border-[var(--border-default)] transition-colors"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 hover:border-[var(--border-default)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors"
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                      <span className="truncate">{c.title}</span>
-                      <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--amber)]">
-                        Due: {c.dueDate}
-                      </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold truncate text-[var(--text-primary)]">
+                        {c.title}
+                      </div>
+                      <div className="text-[10px] text-[var(--text-muted)] truncate">
+                        {c.voiceDrillNextPhase
+                          ? `Voice drill (Next Phase) · ${c.completedCount}/${c.totalCount}`
+                          : `${c.completedCount}/${c.totalCount} materi · ${pct}% selesai`}
+                      </div>
                     </div>
-                    <div className="mt-2 h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[var(--amber)]"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono">
-                      <span>
-                        {c.completedCount}/{c.totalCount} materi · {pct}%
-                      </span>
-                      {c.voiceDrillNextPhase ? (
-                        <span className="text-[var(--amber)]">Voice: Next Phase</span>
-                      ) : (
-                        <span className="text-[var(--amber)]">Lanjut Baca -&gt;</span>
-                      )}
-                    </div>
+                    <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--text-secondary)]">
+                      Due: {formatDueShort(c.dueDate, wibTodayIso)}
+                    </span>
                   </Link>
                 );
               })}
@@ -394,65 +924,106 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     }
 
     if (id === "finance") {
+      const safeFinance = data.finance.usedPct < 90;
       return (
         <Link
           key={id}
           href="/finance"
-          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] hover:border-[var(--border-default)] transition-colors flex flex-col justify-between"
+          className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-card)] hover:border-[var(--border-default)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-base font-bold">Diablo Finance</h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--sage)]">
-                {data.finance.paydayLabel} · Aman
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-[var(--text-primary)]">
+                Boleh Dipakai Hari Ini
+              </h2>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-mono ${
+                  safeFinance
+                    ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                    : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    safeFinance ? "bg-[var(--sage)]" : "bg-[var(--coral)]"
+                  }`}
+                />
+                {safeFinance ? "Aman" : "Ketat"}
               </span>
             </div>
-            <div className="text-xs text-[var(--text-muted)]">Boleh Dipakai Hari Ini</div>
-            <div className="text-2xl font-bold tabular-nums mt-0.5">
-              Rp {data.finance.safeToSpendDaily.toLocaleString("id-ID")}
+
+            <div className="mt-1 flex items-baseline justify-between gap-2">
+              <div className="text-2xl font-bold font-mono tabular-nums tracking-tight text-[var(--text-primary)]">
+                Rp {data.finance.safeToSpendDaily.toLocaleString("id-ID")}
+              </div>
+              <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                Diablo · {shortPayday}
+              </span>
             </div>
 
-            <div className="mt-3">
-              <div className="flex justify-between text-xs font-mono mb-1">
-                <span>Keluar Rp {data.finance.spentToday.toLocaleString("id-ID")}</span>
+            <div className="mt-2.5">
+              <div className="flex items-center justify-between text-[11px] font-mono mb-1">
+                <span className="text-[var(--text-secondary)]">
+                  Keluar Rp {data.finance.spentToday.toLocaleString("id-ID")}
+                </span>
                 <span className="text-[var(--text-muted)]">
-                  Jatah Rp {data.finance.dailyQuota.toLocaleString("id-ID")} ({data.finance.usedPct}%)
+                  Jatah Rp {data.finance.dailyQuota.toLocaleString("id-ID")}/hr (
+                  {data.finance.usedPct}%)
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-[var(--track-bg)] overflow-hidden">
+              <div className="h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
                 <div
                   className="h-full rounded-full bg-[var(--amber)]"
-                  style={{ width: `${data.finance.usedPct}%` }}
+                  style={{ width: `${Math.min(100, data.finance.usedPct)}%` }}
                 />
               </div>
             </div>
           </div>
 
-          <div className="mt-3 pt-3 border-t border-[var(--border-subtle)]">
-            <div className="text-[11px] text-[var(--text-muted)] mb-1.5">
-              Pengingat Utang &amp; Piutang
+          <div className="mt-3 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5 space-y-1">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-[var(--text-primary)]">
+                Pengingat Utang &amp; Piutang
+              </span>
+              <span
+                className={`font-mono font-semibold tabular-nums ${
+                  netDebt >= 0 ? "text-[var(--sage)]" : "text-[var(--coral)]"
+                }`}
+              >
+                Net {netDebt >= 0 ? "+" : "-"}Rp{" "}
+                {Math.abs(Math.round(netDebt / 1000))}rb
+              </span>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {data.finance.debtsSummary.length === 0 ? (
-                <span className="text-[11px] font-mono text-[var(--sage)]">
-                  Bersih — tidak ada utang/piutang terbuka.
-                </span>
-              ) : (
-                data.finance.debtsSummary.map((d) => (
-                  <span
+            {data.finance.debtsSummary.length === 0 ? (
+              <p className="text-[11px] font-mono text-[var(--sage)]">
+                Bersih — tidak ada utang/piutang terbuka.
+              </p>
+            ) : (
+              data.finance.debtsSummary.slice(0, 3).map((d) => {
+                const cleanName = d.label.replace(/^[+-]\s*/, "");
+                const prefix = d.amount >= 0 ? "+ Piutang" : "- Utang";
+                return (
+                  <div
                     key={d.label}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-mono border ${
-                      d.amount >= 0
-                        ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
-                        : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
-                    }`}
+                    className="flex items-center justify-between gap-2 text-[11px]"
                   >
-                    {d.label} {d.amount >= 0 ? "+" : "-"}Rp{" "}
-                    {Math.abs(Math.round(d.amount / 1000))}rb
-                  </span>
-                ))
-              )}
-            </div>
+                    <span className="text-[var(--text-secondary)] truncate">
+                      {cleanName.toLowerCase().includes("utang")
+                        ? d.label
+                        : `${prefix} ${cleanName}`}
+                    </span>
+                    <span
+                      className={`font-mono font-semibold tabular-nums shrink-0 ${
+                        d.amount >= 0 ? "text-[var(--sage)]" : "text-[var(--coral)]"
+                      }`}
+                    >
+                      {d.amount >= 0 ? "+" : "-"}Rp{" "}
+                      {Math.abs(Math.round(d.amount / 1000))}rb
+                    </span>
+                  </div>
+                );
+              })
+            )}
           </div>
         </Link>
       );
@@ -462,18 +1033,20 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
       return (
         <section
           key={id}
-          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between"
+          className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-card)] flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-bold">Task &amp; Kanban</h2>
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              Task &amp; Kanban
+            </h2>
             <Link
               href="/board"
-              className="text-xs font-semibold text-[var(--amber)] hover:underline"
+              className="px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)] hover:border-[var(--amber)] hover:text-[var(--amber)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors"
             >
-              Buka Board -&gt;
+              {activeTasks.length} Aktif
             </Link>
           </div>
-          {data.tasks.length === 0 ? (
+          {visibleTasks.length === 0 ? (
             <EmptyState
               compact
               title="Belum ada task aktif"
@@ -486,14 +1059,26 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
             />
           ) : (
             <div className="space-y-2">
-              {data.tasks.slice(0, 4).map((t) => (
+              {visibleTasks.map((t) => (
                 <Link
                   key={t.id}
                   href="/board"
-                  className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 text-xs hover:border-[var(--border-default)]"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 text-xs hover:border-[var(--border-default)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors"
                 >
-                  <span className="truncate font-medium">{t.title}</span>
-                  <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--amber)]">
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className={`w-3.5 h-3.5 rounded-full shrink-0 ${
+                        t.status === "focus"
+                          ? "border-2 border-[var(--amber)] bg-[var(--amber-tint)]"
+                          : "border border-[var(--border-default)]"
+                      }`}
+                    />
+                    <span className="truncate font-medium text-[var(--text-primary)]">
+                      {t.title}
+                    </span>
+                  </span>
+                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-secondary)]">
                     {CAT_BADGE[t.category] || t.category}
                   </span>
                 </Link>
@@ -508,72 +1093,96 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
       return (
         <section
           key={id}
-          className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] space-y-3"
+          className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-card)] space-y-2.5 flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold">Habit Reset &amp; Sholat</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              Habit Reset &amp; Sholat
+            </h2>
             <Link
               href="/health#craving"
-              className="px-2.5 py-1 rounded-full bg-[var(--coral-tint)] border border-[var(--coral-border)] text-[var(--coral)] text-[11px] font-mono font-semibold"
+              className="px-2.5 py-0.5 rounded-full bg-[var(--coral-tint)] border border-[var(--coral-border)] text-[var(--coral)] text-[11px] font-mono font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--coral)]"
             >
-              /craving 3m
+              /craving
             </Link>
           </div>
 
           <div className="grid grid-cols-5 gap-1.5">
-            {data.habits.prayers.map((p) => (
-              <button
-                key={p.name}
-                type="button"
-                onClick={() => handleTogglePrayer(p.name)}
-                className={`rounded-xl py-1.5 px-1 text-center text-[11px] border cursor-pointer transition-colors ${
-                  p.checkedIn
-                    ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-bold"
-                    : "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-muted)]"
-                }`}
-              >
-                <div>{p.shortLabel}</div>
-                <div className="font-mono text-[10px]">{p.hhmm}</div>
-              </button>
-            ))}
+            {data.habits.prayers.map((p) => {
+              const isNext = !p.checkedIn && p.name === firstUncheckedPrayer;
+              return (
+                <button
+                  key={p.name}
+                  type="button"
+                  onClick={() => handleTogglePrayer(p.name)}
+                  aria-pressed={p.checkedIn}
+                  className={`rounded-xl py-1.5 px-1 text-center text-[10px] font-mono whitespace-nowrap border cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                    p.checkedIn
+                      ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-bold"
+                      : isNext
+                        ? "bg-[var(--inset)] border-[var(--amber-border)] text-[var(--amber)] font-semibold"
+                        : "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
+                  }`}
+                >
+                  {p.shortLabel} {p.hhmm}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="space-y-2 text-xs">
-            <div className="flex items-center justify-between rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2">
-              <span>
-                Rokok Tapering{" "}
-                <strong className="tabular-nums">
-                  {data.habits.smokingToday}/{data.habits.smokingQuota} btg
-                </strong>
-              </span>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                  Rokok Tapering
+                </div>
+                <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums truncate">
+                  {data.habits.smokingToday} / {data.habits.smokingQuota} btg · Hemat Rp{" "}
+                  {Math.round(data.habits.smokingSavedRp / 1000)}rb
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => handleHabitTap("smoking_plus")}
-                className="px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer"
+                className="shrink-0 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer hover:border-[var(--amber)] focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
               >
                 +1 btg
               </button>
             </div>
-            <div className="flex items-center justify-between rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2">
-              <span>
-                BAB Tanpa HP ({data.habits.babCleanDays}/7) · Scroll ({data.habits.scrollCleanDays}/7)
-              </span>
+
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                  BAB Tanpa HP &amp; Scroll &lt;30m
+                </div>
+                <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums truncate">
+                  {data.habits.babCleanDays}/7 &amp; {data.habits.scrollCleanDays}/7
+                  bersih · Tap / TG
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => handleHabitTap("bab_clean")}
-                className="px-2.5 py-1 rounded-full bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)] text-[11px] font-semibold cursor-pointer"
+                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[11px] font-semibold cursor-pointer hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
               >
-                v Bersih
+                <Check className="w-3 h-3" strokeWidth={2.5} />
+                Bersih
               </button>
             </div>
-            <div className="flex items-center justify-between rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2">
-              <span>
-                Tidur Tepat ({sleepHours}j {sleepMins}m)
-              </span>
+
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                  Tidur Tepat (&lt; 22:30)
+                </div>
+                <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums truncate">
+                  {sleepHours}j {sleepMins}m semalam · Check-in
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => handleHabitTap("sleep_clean")}
-                className="px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer"
+                className="shrink-0 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer hover:border-[var(--amber)] focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
               >
                 Tidur
               </button>
@@ -586,235 +1195,415 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     return (
       <section
         key={id}
-        className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between"
+        className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-card)] flex flex-col justify-between"
       >
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-base font-bold">Agenda &amp; Deadline</h2>
-          <button
-            type="button"
-            onClick={() => setAddingAgenda((v) => !v)}
-            className="px-3 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold cursor-pointer"
-          >
-            + Tambah
-          </button>
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              Agenda &amp; Deadline
+            </h2>
+            <button
+              type="button"
+              onClick={() => setAddingAgenda((v) => !v)}
+              className="px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-semibold text-[var(--amber)] hover:border-[var(--amber)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+            >
+              + Tambah
+            </button>
+          </div>
+
+          {addingAgenda ? (
+            <form onSubmit={handleAddAgenda} className="mb-2.5 flex gap-1.5">
+              <input
+                type="text"
+                value={agendaTitle}
+                onChange={(e) => setAgendaTitle(e.target.value)}
+                placeholder="Nama agenda/event..."
+                className="flex-1 min-w-0 rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[var(--amber)]"
+              />
+              <select
+                value={agendaTag}
+                onChange={(e) => setAgendaTag(e.target.value)}
+                aria-label="Tag agenda"
+                className="rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-2 py-1.5 text-xs focus:outline-none focus:border-[var(--amber)]"
+              >
+                <option value="Game">Game</option>
+                <option value="Bioskop">Bioskop</option>
+                <option value="Marathon">Marathon</option>
+                <option value="Event">Event</option>
+              </select>
+              <button
+                type="submit"
+                className="px-3 py-1.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer shrink-0"
+              >
+                Simpan
+              </button>
+            </form>
+          ) : null}
+
+          {data.agendas.length === 0 ? (
+            <EmptyState
+              compact
+              title="Belum ada agenda mendatang"
+              description="Pasang pengingat event Game, Bioskop, atau Marathon ber-tag agar terpantau di #briefing."
+              actionLabel="+ Tambah Agenda"
+              onAction={() => setAddingAgenda(true)}
+            />
+          ) : (
+            <div className="space-y-1.5">
+              {data.agendas.slice(0, 3).map((ag) => {
+                const cd = formatAgendaCountdown(ag, nowMs);
+                return (
+                  <div
+                    key={ag.id}
+                    className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 text-xs"
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleAgenda(ag)}
+                        aria-pressed={ag.completed}
+                        aria-label={
+                          ag.completed
+                            ? `Tandai ${ag.title} belum selesai`
+                            : `Tandai ${ag.title} selesai`
+                        }
+                        title={ag.completed ? "Tandai belum selesai" : "Tandai selesai"}
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                          ag.completed
+                            ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                            : "bg-[var(--surface)] border-[var(--border-default)] text-[var(--text-muted)] hover:border-[var(--amber)] hover:text-[var(--amber)]"
+                        }`}
+                      >
+                        <Check
+                          className={`w-3 h-3 ${ag.completed ? "opacity-100" : "opacity-45"}`}
+                          strokeWidth={2.5}
+                        />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <div
+                          className={`font-semibold truncate ${
+                            ag.completed
+                              ? "line-through text-[var(--text-muted)]"
+                              : "text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {ag.title}
+                        </div>
+                        <div className="text-[10px] text-[var(--text-muted)] truncate">
+                          Tag: {ag.tag}
+                          {ag.note ? ` · ${ag.note}` : ""}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span
+                        className={`px-2 py-0.5 rounded-full border text-[10px] font-mono ${
+                          ag.completed
+                            ? "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-muted)]"
+                            : cd.urgent
+                              ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                              : "bg-[var(--surface)] border-[var(--border-default)] text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {ag.completed ? "Selesai" : cd.label}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAgenda(ag)}
+                        aria-label={`Hapus agenda ${ag.title}`}
+                        title="Hapus agenda"
+                        className="w-6 h-6 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--coral-tint)] hover:border-[var(--coral-border)] hover:text-[var(--coral)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--coral)]"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {addingAgenda ? (
-          <form onSubmit={handleAddAgenda} className="mb-3 flex gap-2">
-            <input
-              type="text"
-              value={agendaTitle}
-              onChange={(e) => setAgendaTitle(e.target.value)}
-              placeholder="Nama agenda/event..."
-              className="flex-1 rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-3 py-1.5 text-xs"
-            />
-            <select
-              value={agendaTag}
-              onChange={(e) => setAgendaTag(e.target.value)}
-              className="rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-2 py-1.5 text-xs"
-            >
-              <option value="Game">Game</option>
-              <option value="Bioskop">Bioskop</option>
-              <option value="Marathon">Marathon</option>
-              <option value="Event">Event</option>
-            </select>
-            <button
-              type="submit"
-              className="px-3 py-1.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
-            >
-              Simpan
-            </button>
-          </form>
-        ) : null}
-
-        {data.agendas.length === 0 ? (
-          <EmptyState
-            compact
-            title="Belum ada agenda mendatang"
-            description="Pasang pengingat event Game, Bioskop, atau Marathon ber-tag agar terpantau di #briefing."
-            actionLabel="+ Tambah Agenda"
-            onAction={() => setAddingAgenda(true)}
-          />
-        ) : (
-          <div className="space-y-2">
-            {data.agendas.slice(0, 4).map((ag) => (
-              <div
-                key={ag.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="font-semibold truncate">{ag.title}</div>
-                  <div className="text-[11px] text-[var(--text-muted)]">
-                    Tag: {ag.tag} {ag.note ? `· ${ag.note}` : ""}
-                  </div>
-                </div>
-                <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[10px] font-mono">
-                  {ag.tag}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
+        <p className="text-[10px] text-[var(--text-muted)] pt-2">
+          Tag bebas (Game, Bioskop, Marathon) · Reminder via #briefing
+        </p>
       </section>
     );
   }
 
+  const firstCourse = data.learnSummary[0];
+  const secondCourse = data.learnSummary[1];
+  const firstCoursePct = firstCourse
+    ? Math.min(
+        100,
+        Math.round(
+          (firstCourse.completedCount / Math.max(1, firstCourse.totalCount)) * 100
+        )
+      )
+    : 0;
+  const quickPreview = buildQuickPreviewHint(
+    quickTab,
+    quickInput,
+    quickWallet,
+    quickTaskCat,
+    quickTaskDue
+  );
+
   return (
     <CielShell isDemo={data.isDemo} initialTheme={data.user.timeTheme}>
-      {/* Top Header (V7 FigCraft 3-Pill Parity) */}
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      {/* Desktop Header (hidden on <md) */}
+      <header className="hidden md:flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h1
+            suppressHydrationWarning
+            className="text-xl font-bold tracking-tight text-[var(--text-primary)]"
+          >
             {phase.greeting}, {data.user.displayName}
           </h1>
           <p className="text-xs text-[var(--text-muted)]">
-            Daily Score {data.dailyScore}/100 · Mirror 2-arah Telegram Ciel HQ
+            {wibDateLabel ? `${wibDateLabel} · ` : ""}Daily Score {data.dailyScore}/100
           </p>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
           {statusToast ? (
-            <span className="px-3 py-1 rounded-full bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)] text-xs font-medium">
-              {statusToast}
+            <span
+              role="status"
+              className={`px-3 py-1 rounded-full border text-xs font-medium ${
+                statusToast.error
+                  ? "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+                  : "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+              }`}
+            >
+              {statusToast.msg}
             </span>
           ) : null}
           <button
             type="button"
             onClick={() => setCustomizeOpen((v) => !v)}
-            className="px-3.5 py-2 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-xs font-semibold cursor-pointer"
+            className="px-3 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber)] text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors"
           >
             Customize Widget +
           </button>
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-secondary)]">
+          <span
+            suppressHydrationWarning
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-secondary)]"
+          >
             <span className="w-2 h-2 rounded-full bg-[var(--amber)]" />
             {phase.label}
+            {wibClock ? ` ${wibClock}` : ""}
           </span>
           <button
             type="button"
             onClick={() => setQuickModalOpen(true)}
-            className="px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
+            className="px-3.5 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-opacity"
           >
             + Catat
           </button>
         </div>
       </header>
 
-      {/* Customize Widget Drawer */}
-      {customizeOpen ? (
-        <section className="mb-5 rounded-3xl bg-[var(--surface)] border border-[var(--amber-border)] p-5 space-y-3 shadow-lg">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold">Customize Widget Home</h2>
-              <p className="text-[11px] text-[var(--text-muted)]">
-                Tampilkan/sembunyikan atau geser urutan widget sesuai prioritasmu (disimpan ke life.widget_layouts).
-              </p>
+      {/* Mobile Header (<768px, 30_Mobile_Home_Mimikyu.png) */}
+      <header className="flex md:hidden items-center justify-between gap-2 mb-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Link
+            href="/settings"
+            className="w-9 h-9 rounded-full overflow-hidden border border-[var(--amber)]/75 shrink-0"
+            aria-label="Profil Ciel"
+          >
+            <img
+              src="/assets/ciel-avatar.png"
+              alt="Ciel"
+              className="w-full h-full object-cover"
+            />
+          </Link>
+          <div className="min-w-0">
+            <div className="text-sm font-bold leading-tight text-[var(--text-primary)] truncate">
+              Ciel Life OS
             </div>
-            <button
-              type="button"
-              onClick={() => setCustomizeOpen(false)}
-              className="px-3 py-1 rounded-full bg-[var(--inset)] text-xs cursor-pointer"
-            >
-              Tutup
-            </button>
+            <div className="text-[11px] text-[var(--text-muted)] leading-tight truncate">
+              {data.user.displayName} · Ciel HQ
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {widgets.map((w, idx) => (
-              <div
-                key={w.id}
-                className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 text-xs"
-              >
-                <label className="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
-                  <input
-                    type="checkbox"
-                    checked={w.visible}
-                    onChange={() => {
-                      const next = widgets.map((it) =>
-                        it.id === w.id ? { ...it, visible: !it.visible } : it
-                      );
-                      persistWidgets(next);
-                    }}
-                  />
-                  <span className="truncate font-medium">{WIDGET_LABELS[w.id]}</span>
-                </label>
-                <div className="flex gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => moveWidget(idx, -1)}
-                    aria-label="Geser naik"
-                    className="px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--border-default)] cursor-pointer"
-                  >
-                    ^
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveWidget(idx, 1)}
-                    aria-label="Geser turun"
-                    className="px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--border-default)] cursor-pointer"
-                  >
-                    v
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setQuickModalOpen(true)}
+            aria-label="Catat Cepat"
+            className="w-8 h-8 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] flex items-center justify-center cursor-pointer"
+          >
+            <Plus className="w-4 h-4" strokeWidth={2.5} />
+          </button>
+          <span
+            suppressHydrationWarning
+            className="px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--amber-border)] text-xs font-mono font-semibold text-[var(--amber)]"
+          >
+            {phaseShort} · {data.dailyScore}
+          </span>
+        </div>
+      </header>
+
+      {statusToast ? (
+        <div
+          role="status"
+          className={`md:hidden mb-2.5 px-3 py-1.5 rounded-xl border text-xs font-medium ${
+            statusToast.error
+              ? "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+              : "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+          }`}
+        >
+          {statusToast.msg}
+        </div>
       ) : null}
 
-      {/* Main Split Bento: Left Living Stage + Right Dynamic Bento */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <section className="lg:col-span-4 rounded-[28px] bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden shadow-[var(--shadow-card)]">
-          <div
-            onMouseMove={(e) => {
-              if (!parallaxMode) return;
-              const r = e.currentTarget.getBoundingClientRect();
-              const x = ((e.clientX - r.left) / r.width - 0.5) * 14;
-              const y = ((e.clientY - r.top) / r.height - 0.5) * 10;
-              setMouseOffset({ x, y });
-            }}
-            onMouseLeave={() => setMouseOffset({ x: 0, y: 0 })}
-            className="relative h-[320px] md:h-[360px] overflow-hidden bg-[var(--inset)]"
-          >
-            {parallaxMode ? (
-              <>
+      {/* Main Split Grid (Desktop & Tablet md+) */}
+      <div className="hidden md:grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+        {/* Left Living Stage */}
+        <section className="lg:col-span-4 rounded-[1.5rem] bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden shadow-[var(--shadow-card)] flex flex-col justify-between">
+          <div className="p-2.5 pb-0 flex-1 flex flex-col">
+            <div
+              onMouseMove={(e) => {
+                if (!parallaxMode || reducedMotion) return;
+                const r = e.currentTarget.getBoundingClientRect();
+                const x = ((e.clientX - r.left) / r.width - 0.5) * 14;
+                const y = ((e.clientY - r.top) / r.height - 0.5) * 10;
+                setMouseOffset({ x, y });
+              }}
+              onMouseLeave={() => setMouseOffset({ x: 0, y: 0 })}
+              className="relative flex-1 min-h-[260px] lg:min-h-[380px] rounded-2xl overflow-hidden bg-[var(--inset)]"
+            >
+              {parallaxMode ? (
+                <>
+                  <img
+                    src="/assets/bg-daylight-room.png"
+                    alt="Ruang Kerja Ciel"
+                    style={{
+                      transform: `translate(${-mouseOffset.x * 0.6}px, ${-mouseOffset.y * 0.6}px) scale(1.08)`,
+                      filter:
+                        phase.key === "night" || phase.key === "lucario"
+                          ? "brightness(0.45) contrast(1.08)"
+                          : phase.key === "sunset"
+                            ? "brightness(0.68) sepia(0.28)"
+                            : "none",
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-150"
+                  />
+                  <img
+                    src="/assets/ciel-cutout.png"
+                    alt="Ciel 2.5D Cutout"
+                    style={{
+                      transform: `translate(${mouseOffset.x}px, ${mouseOffset.y}px)`,
+                    }}
+                    className="ciel-stage-breathe relative z-10 w-full h-full object-contain object-bottom pt-3 select-none transition-transform duration-150"
+                  />
+                </>
+              ) : (
                 <img
-                  src="/assets/bg-daylight-room.png"
-                  alt="Ruang Kerja Kosong"
-                  style={{
-                    transform: `translate(${-mouseOffset.x * 0.6}px, ${-mouseOffset.y * 0.6}px) scale(1.08)`,
-                    filter:
-                      phase.key === "night"
-                        ? "brightness(0.45) contrast(1.08)"
-                        : phase.key === "sunset"
-                          ? "brightness(0.68) sepia(0.28)"
-                          : "none",
-                  }}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-150"
+                  suppressHydrationWarning
+                  src={phase.backdropSrc}
+                  alt={`Ciel Stage ${phase.label}`}
+                  className="ciel-stage-breathe w-full h-full object-cover object-top select-none"
                 />
-                <img
-                  src="/assets/ciel-cutout.png"
-                  alt="Ciel 2.5D Cutout"
-                  style={{
-                    transform: `translate(${mouseOffset.x}px, ${mouseOffset.y}px)`,
-                  }}
-                  className="ciel-stage-breathe relative z-10 w-full h-full object-contain object-bottom pt-3 select-none transition-transform duration-150"
-                />
-              </>
-            ) : (
-              <img
-                src={phase.backdropSrc}
-                alt={`Ciel Stage ${phase.label}`}
-                className="ciel-stage-breathe w-full h-full object-cover object-top select-none"
-              />
-            )}
+              )}
 
-            <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setParallaxMode((v) => !v)}
-                className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] text-white font-medium border border-white/15 cursor-pointer"
+              {/* Top Floating Overlay Bar */}
+              <div className="absolute top-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2 rounded-full bg-black/55 backdrop-blur-md border border-white/15 p-1">
+                <button
+                  type="button"
+                  onClick={() => setParallaxMode((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] text-white font-medium hover:bg-white/10 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[var(--sage)] shrink-0" />
+                  <span>{parallaxMode ? "2.5D Cutout: ON" : "Ciel · Live Motion ON"}</span>
+                </button>
+                <div className="flex items-center rounded-full bg-black/40 p-0.5 gap-0.5">
+                  {(["caring", "tsundere"] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => {
+                        setMood(m);
+                        setChatReply(
+                          m === "caring"
+                            ? '"Santai tapi konsisten ya. Target hari ini tinggal kejar protein & task fokus!"'
+                            : '"Jangan kebanyakan jajan malam lho — beresin Kanban Kantor dulu baru main!"'
+                        );
+                      }}
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                        mood === m
+                          ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                          : "text-white/80 hover:text-white"
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3 space-y-2.5">
+            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3">
+              <p className="text-[13px] leading-relaxed text-[var(--text-primary)]">
+                {chatReply}
+              </p>
+              <div
+                suppressHydrationWarning
+                className="mt-1.5 text-[10px] font-mono text-[var(--amber)]"
               >
-                {parallaxMode ? "2.5D Cutout: ON" : "Live Stage · Text"}
+                Ciel · {phase.label} · Gemini Free (Text-First)
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => handleQuickChat(e)}
+              className="flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder="Ngobrol, foto makan, atau buka /chat..."
+                className="flex-1 min-w-0 rounded-full bg-[var(--inset)] border border-[var(--border-default)] px-3.5 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--amber)]"
+              />
+              <button
+                type="submit"
+                disabled={sendingChat}
+                className="px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+              >
+                {sendingChat ? "..." : "Kirim"}
               </button>
-              <div className="flex rounded-full bg-black/60 p-0.5 backdrop-blur-md border border-white/15">
+            </form>
+
+            <p className="text-center text-[10px] text-[var(--text-muted)]">
+              Mirror 2 Arah: Web PWA + Telegram Ciel HQ · Foto via TG file_id
+            </p>
+          </div>
+        </section>
+
+        {/* Right 2x3 Bento */}
+        <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {widgets.filter((w) => w.visible).map((w) => renderWidget(w.id))}
+        </div>
+      </div>
+
+      {/* Mobile Compact Layout (<768px, 30_Mobile_Home_Mimikyu.png) */}
+      <div className="md:hidden space-y-2.5">
+        {/* Compact Stage Card */}
+        <section className="relative h-[230px] rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden shadow-[var(--shadow-card)]">
+          <img
+            suppressHydrationWarning
+            src={phase.backdropSrc}
+            alt={`Ciel Stage ${phase.label}`}
+            className="ciel-stage-breathe w-full h-full object-cover object-top select-none"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+          <div className="absolute inset-x-2.5 bottom-2.5 rounded-2xl bg-black/65 backdrop-blur-md border border-white/10 p-3 space-y-2">
+            <p className="text-xs leading-snug text-white line-clamp-2">{chatReply}</p>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
                 {(["caring", "tsundere"] as const).map((m) => (
                   <button
                     key={m}
@@ -823,81 +1612,378 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                       setMood(m);
                       setChatReply(
                         m === "caring"
-                          ? '"Santai tapi konsisten ya. Target hari ini tinggal kejar protein & task fokus!"'
-                          : '"Jangan kebanyakan jajan malam lho — beresin Kanban Kantor dulu baru main!"'
+                          ? '"Beresin task Kantor dulu sebelum lanjut React 2.4 ya."'
+                          : '"Jangan jajan malam dulu — beresin task fokusmu!"'
                       );
                     }}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold capitalize cursor-pointer ${
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize cursor-pointer ${
                       mood === m
                         ? "bg-[var(--amber)] text-[var(--amber-ink)]"
-                        : "text-white/80"
+                        : "bg-white/10 text-white/85"
                     }`}
                   >
                     {m}
                   </button>
                 ))}
               </div>
-            </div>
-          </div>
-
-          <div className="p-4 space-y-3">
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3.5 text-sm leading-relaxed text-[var(--text-primary)]">
-              {chatReply}
-              <div className="mt-2 text-[11px] font-mono text-[var(--text-muted)]">
-                Gemini 3.x Free + Mirror Ciel HQ (0 MB Media DB)
-              </div>
-            </div>
-
-            <form onSubmit={(e) => handleQuickChat(e)} className="flex gap-2">
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Ngobrol atau catat makan..."
-                className="flex-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] px-4 py-2 text-xs focus:outline-none focus:border-[var(--amber)]"
-              />
-              <button
-                type="submit"
-                disabled={sendingChat}
-                className="px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-50"
+              <Link
+                href="/chat"
+                className="text-[10px] font-mono text-white/80 hover:text-white"
               >
-                {sendingChat ? "..." : "Kirim"}
-              </button>
-            </form>
+                Gemini Free · Mirror
+              </Link>
+            </div>
           </div>
         </section>
 
-        <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-          {widgets.filter((w) => w.visible).map((w) => renderWidget(w.id))}
+        {/* 2-Column Compact Calories + Finance Summary */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <Link
+            href="/health"
+            className="rounded-[1.25rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3 flex flex-col items-center justify-between text-center"
+          >
+            <PaceRing
+              variant="segmented"
+              size={96}
+              ratio={
+                data.calories.caloriesIn / Math.max(1, data.calories.baselineTdee)
+              }
+              valueLabel={data.calories.caloriesIn.toLocaleString("id-ID")}
+              subLabel="kcal masuk"
+            />
+            <div className="mt-1.5 space-y-0.5">
+              <div className="text-[10px] font-mono text-[var(--sage)]">
+                Base {data.calories.baselineTdee.toLocaleString("id-ID")} · Strava -
+                {data.calories.stravaBurn}
+              </div>
+              <div className="text-[10px] text-[var(--text-muted)]">
+                Est. Net {data.calories.netDelta <= 0 ? "Defisit" : "Surplus"}{" "}
+                {data.calories.netDelta}
+              </div>
+            </div>
+          </Link>
+
+          <Link
+            href="/finance"
+            className="rounded-[1.25rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3 flex flex-col justify-between"
+          >
+            <div>
+              <div className="text-[11px] text-[var(--text-muted)]">Boleh Dipakai</div>
+              <div className="text-xl font-bold font-mono tabular-nums mt-0.5">
+                Rp {formatCompactK(data.finance.safeToSpendDaily)}
+              </div>
+            </div>
+
+            <div className="mt-2">
+              <div className="text-[10px] font-mono text-[var(--text-secondary)]">
+                Keluar {formatCompactK(data.finance.spentToday)} /{" "}
+                {formatCompactK(data.finance.dailyQuota)}
+              </div>
+              <div className="mt-1 h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[var(--amber)]"
+                  style={{ width: `${Math.min(100, data.finance.usedPct)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="mt-2 space-y-0.5">
+              <div
+                className={`text-[10px] font-mono font-semibold ${
+                  netDebt < 0 ? "text-[var(--coral)]" : "text-[var(--sage)]"
+                }`}
+              >
+                Utang Net {netDebt >= 0 ? "+" : ""}
+                {formatCompactK(netDebt)}
+              </div>
+              <div className="text-[10px] text-[var(--text-muted)]">
+                Diablo · {shortPayday}
+              </div>
+            </div>
+          </Link>
         </div>
+
+        {/* Compact Learn Strip */}
+        {firstCourse ? (
+          <Link
+            href={`/learn?slug=${encodeURIComponent(firstCourse.slug)}`}
+            className="block rounded-[1.25rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3 space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold truncate text-[var(--text-primary)]">
+                Ciel Learn · {firstCourse.title.split("·")[0].trim()}
+              </span>
+              <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-mono text-[var(--amber)]">
+                Due: {formatDueShort(firstCourse.dueDate, wibTodayIso)}
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[var(--amber)]"
+                style={{ width: `${firstCoursePct}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2 text-[10px]">
+              <span className="text-[var(--text-muted)] truncate">
+                Saku Catatan .md
+                {secondCourse
+                  ? ` · ${secondCourse.title.split("·")[0].trim()}`
+                  : ""}
+              </span>
+              <span className="font-mono font-semibold text-[var(--amber)] shrink-0">
+                {firstCourse.completedCount}/{firstCourse.totalCount} ·{" "}
+                {firstCoursePct}%
+              </span>
+            </div>
+          </Link>
+        ) : null}
+
+        {/* Compact Habits & Sholat Card */}
+        <section className="rounded-[1.25rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3 space-y-2">
+          <div className="flex items-center gap-1">
+            {data.habits.prayers.map((p) => {
+              const highlight = p.checkedIn || p.name === firstUncheckedPrayer;
+              return (
+                <button
+                  key={p.name}
+                  type="button"
+                  onClick={() => handleTogglePrayer(p.name)}
+                  className={`rounded-xl py-1.5 px-1.5 text-[10px] font-mono border cursor-pointer transition-colors whitespace-nowrap ${
+                    p.name === firstUncheckedPrayer ? "flex-[1.5]" : "flex-1"
+                  } ${
+                    p.checkedIn
+                      ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-bold"
+                      : highlight
+                        ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] font-semibold"
+                        : "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {p.name === firstUncheckedPrayer
+                    ? `${p.shortLabel} ${p.hhmm}`
+                    : p.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between gap-2 text-[10px]">
+            <span className="font-mono text-[var(--text-secondary)] truncate">
+              Rokok {data.habits.smokingToday}/{data.habits.smokingQuota} · BAB{" "}
+              {data.habits.babCleanDays}/7 · Tidur {sleepHours}j{sleepMins}m
+            </span>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleHabitTap("bab_clean")}
+                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] font-semibold cursor-pointer"
+              >
+                <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
+                Bersih
+              </button>
+              <Link
+                href="/health#craving"
+                className="px-2 py-0.5 rounded-full bg-[var(--coral-tint)] border border-[var(--coral-border)] text-[var(--coral)] font-mono font-semibold"
+              >
+                /craving
+              </Link>
+            </div>
+          </div>
+          <div className="h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[var(--amber)]"
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.round(((data.habits.babCleanDays + data.habits.scrollCleanDays) / 14) * 100)
+                )}%`,
+              }}
+            />
+          </div>
+        </section>
+
+        {/* Compact Kanban & Agenda on Mobile */}
+        {widgets.find((w) => w.id === "kanban")?.visible ? renderWidget("kanban") : null}
+        {widgets.find((w) => w.id === "agenda")?.visible ? renderWidget("agenda") : null}
       </div>
 
-      {/* 4-Tab Quick Log Modal */}
+      {/* Customize Widget Right Slide-Over Drawer (09_Home_Customize_Widgets.png) */}
+      {customizeOpen ? (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex justify-end"
+          onClick={() => setCustomizeOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Customize Widget"
+        >
+          <aside
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[340px] h-full bg-[var(--surface)] border-l border-[var(--amber)] p-4 flex flex-col justify-between shadow-2xl overflow-y-auto"
+          >
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold text-[var(--text-primary)]">
+                    Customize Widget
+                  </h2>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    Geser urutan atau aktif/matikan widget dashboard Home sesuai fokusmu.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCustomizeOpen(false)}
+                  aria-label="Tutup Customize Widget"
+                  className="w-7 h-7 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] cursor-pointer shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="mt-3.5 space-y-2">
+                {widgets.map((w, idx) => (
+                  <div
+                    key={w.id}
+                    className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold truncate text-[var(--text-primary)]">
+                        {WIDGET_LABELS[w.id]}
+                      </div>
+                      <div className="text-[10px] text-[var(--text-muted)]">
+                        {w.visible ? "Posisi tampil di Home" : "Disembunyikan"}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => moveWidget(idx, -1)}
+                        disabled={idx === 0}
+                        aria-label={`Geser ${WIDGET_LABELS[w.id]} naik`}
+                        className="w-6 h-6 rounded-lg bg-[var(--surface)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] disabled:opacity-35 cursor-pointer"
+                      >
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveWidget(idx, 1)}
+                        disabled={idx === widgets.length - 1}
+                        aria-label={`Geser ${WIDGET_LABELS[w.id]} turun`}
+                        className="w-6 h-6 rounded-lg bg-[var(--surface)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] disabled:opacity-35 cursor-pointer"
+                      >
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={w.visible}
+                        aria-label={`Toggle ${WIDGET_LABELS[w.id]}`}
+                        onClick={() => toggleWidgetVisible(w.id)}
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
+                          w.visible
+                            ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                            : "bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text-muted)]"
+                        }`}
+                      >
+                        {w.visible ? "ON" : "OFF"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4">
+                <div className="text-[11px] font-semibold text-[var(--text-secondary)] mb-2">
+                  Preset Tata Letak
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {LAYOUT_PRESETS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleSelectPreset(p.id)}
+                      className={`px-2 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                        activePreset === p.id
+                          ? "bg-[var(--amber-tint)] border-[var(--amber)] text-[var(--amber)]"
+                          : "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 mt-4 border-t border-[var(--border-subtle)] flex items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const reset = DEFAULT_WIDGETS.map((it) => ({ ...it }));
+                  setActivePreset("cutting");
+                  await persistWidgets(reset);
+                  flash("Layout widget di-reset ke default.");
+                }}
+                className="flex-1 py-2 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer hover:border-[var(--amber)]"
+              >
+                Reset Default
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await persistWidgets(widgets);
+                  setCustomizeOpen(false);
+                  flash("Tata letak widget disimpan.");
+                }}
+                className="flex-1 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-90"
+              >
+                Simpan Layout
+              </button>
+            </div>
+          </aside>
+        </div>
+      ) : null}
+
+      {/* 4-Tab Quick Log Modal (10_Home_QuickLog_Modal.png) */}
       {quickModalOpen ? (
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setQuickModalOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-label="Catat Cepat via Ciel"
         >
-          <div className="w-full max-w-xl rounded-3xl bg-[var(--surface)] border border-[var(--border-default)] p-6 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-bold">Catat Cepat via Ciel</h3>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Pilih tab aksi, foto makanan TKPI (0 MB DB via telegram_file_id), atau task Kanban.
-                </p>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[34rem] rounded-[1.5rem] bg-[var(--surface)] border border-[var(--border-default)] p-4 sm:p-5 space-y-3.5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-full overflow-hidden border border-[var(--amber)]/70 shrink-0">
+                  <img
+                    src="/assets/ciel-avatar.png"
+                    alt="Ciel"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold leading-tight text-[var(--text-primary)]">
+                    Catat Cepat via Ciel
+                  </h3>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Satu input natural — otomatis parse Kas Diablo, Kalori TKPI, Rokok, atau Tugas Kanban.
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setQuickModalOpen(false)}
-                className="px-2.5 py-1 rounded-full bg-[var(--inset)] text-xs cursor-pointer"
+                aria-label="Tutup modal"
+                className="w-7 h-7 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] cursor-pointer shrink-0"
               >
-                X (Esc)
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {(
                 [
                   { id: "kas", label: "Kas / Cross-Log" },
@@ -910,10 +1996,10 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                   key={t.id}
                   type="button"
                   onClick={() => setQuickTab(t.id)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
                     quickTab === t.id
                       ? "bg-[var(--amber)] text-[var(--amber-ink)]"
-                      : "bg-[var(--inset)] border border-[var(--border-default)] text-[var(--text-secondary)]"
+                      : "bg-[var(--inset)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
                   }`}
                 >
                   {t.label}
@@ -925,36 +2011,104 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
               onSubmit={(e) => handleQuickChat(e, quickInput)}
               className="space-y-3"
             >
-              <textarea
-                rows={3}
-                value={quickInput}
-                onChange={(e) => setQuickInput(e.target.value)}
-                placeholder={
-                  quickTab === "makan"
-                    ? "Ketik makanan (mis: nasi 150g + ayam bakar dada) atau upload foto di bawah..."
-                    : quickTab === "kanban"
-                      ? "Judul task Kantor / Project / Learn..."
-                      : "Contoh: Makan siang ayam bakar dada 25k pakai BNI"
-                }
-                className="w-full rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-3 text-sm focus:outline-none focus:border-[var(--amber)]"
-              />
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="quick-log-textarea"
+                  className="block text-[11px] font-medium text-[var(--text-muted)]"
+                >
+                  {quickTab === "kanban"
+                    ? "Judul tugas & tenggat"
+                    : quickTab === "habit"
+                      ? "Catatan habit & tapering"
+                      : "Nominal, makanan, dan keterangan bebas"}
+                </label>
+                <div className="rounded-2xl bg-[var(--inset)] border border-[var(--amber)]/75 focus-within:border-[var(--amber)] p-3 space-y-2">
+                  <textarea
+                    id="quick-log-textarea"
+                    rows={2}
+                    value={quickInput}
+                    onChange={(e) => setQuickInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                        e.preventDefault();
+                        handleQuickChat(e, quickInput);
+                      }
+                    }}
+                    placeholder={
+                      quickTab === "makan"
+                        ? "Ketik makanan (mis: nasi 150g + ayam bakar dada) atau lampirkan foto..."
+                        : quickTab === "kanban"
+                          ? "Judul task Kantor / Project / Learn..."
+                          : quickTab === "habit"
+                            ? "Catatan craving atau check-in bersih hari ini..."
+                            : "Makan siang ayam bakar dada + es teh tawar 25k pakai BNI, & kopi 15k ShopeePay"
+                    }
+                    className="w-full bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] resize-none focus:outline-none"
+                  />
+                  <div className="text-[11px] font-mono text-[var(--sage)]">
+                    {quickPreview}
+                  </div>
+                </div>
+              </div>
 
               {quickTab === "kas" ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {["BNI (Harian)", "Saqu Utama", "ShopeePay", "SPayLater"].map((w) => (
-                    <button
-                      key={w}
-                      type="button"
-                      onClick={() => setQuickWallet(w)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer ${
-                        quickWallet === w
-                          ? "border-[var(--amber)] text-[var(--amber)] bg-[var(--amber-tint)]"
-                          : "border-[var(--border-subtle)] bg-[var(--inset)]"
-                      }`}
-                    >
-                      {w}
-                    </button>
-                  ))}
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                    Sumber / Tujuan Dana (Diablo Wallets)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      "Auto / Default",
+                      "BNI (Harian)",
+                      "Saqu Utama",
+                      "ShopeePay",
+                      "SPayLater",
+                    ].map((w) => (
+                      <button
+                        key={w}
+                        type="button"
+                        onClick={() => setQuickWallet(w)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer transition-colors ${
+                          quickWallet === w
+                            ? "border-[var(--amber)] text-[var(--amber)] bg-[var(--amber-tint)]"
+                            : "border-[var(--border-subtle)] bg-[var(--inset)] text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {w}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {quickTab === "habit" ? (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                    Jenis Check-in Cepat
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: "bab_clean", label: "BAB Tanpa HP Bersih" },
+                        { id: "scroll_clean", label: "Scroll <30m Bersih" },
+                        { id: "smoking_plus", label: "+1 Rokok Tapering" },
+                        { id: "sleep_clean", label: "Tidur Tepat (<22:30)" },
+                      ] as const
+                    ).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setQuickHabitKind(item.id)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer transition-colors ${
+                          quickHabitKind === item.id
+                            ? "border-[var(--amber)] text-[var(--amber)] bg-[var(--amber-tint)]"
+                            : "border-[var(--border-subtle)] bg-[var(--inset)] text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               ) : null}
 
@@ -970,7 +2124,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                           className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer ${
                             quickTaskCat === cat
                               ? "border-[var(--amber)] text-[var(--amber)] bg-[var(--amber-tint)]"
-                              : "border-[var(--border-subtle)] bg-[var(--inset)]"
+                              : "border-[var(--border-subtle)] bg-[var(--inset)] text-[var(--text-secondary)]"
                           }`}
                         >
                           {cat}
@@ -986,47 +2140,85 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                 </div>
               ) : null}
 
-              {quickTab === "makan" ? (
-                <label className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] px-3.5 py-2.5 text-xs cursor-pointer">
-                  <span>
-                    {quickImageB64
-                      ? "Foto piring siap dianalisis Gemini Vision (TG file_id)"
-                      : "Upload Foto Piring / Label Gizi (opsional)"}
-                  </span>
+              {quickTab === "makan" || quickTab === "kas" ? (
+                <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-[var(--text-primary)]">
+                      Lampiran Cepat (Foto Piring / Struk · Storage TG file_id 0 MB DB)
+                    </span>
+                    {quickImageB64 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickImageB64("");
+                          setQuickImageLabel("");
+                        }}
+                        className="text-[10px] font-mono text-[var(--coral)] cursor-pointer hover:underline"
+                      >
+                        Hapus
+                      </button>
+                    ) : null}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => plateFileInputRef.current?.click()}
+                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[var(--surface)] border border-[var(--amber-border)] text-[var(--amber)] text-[11px] font-semibold cursor-pointer hover:border-[var(--amber)]"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload Foto Piring (TG file_id)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => ocrFileInputRef.current?.click()}
+                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-primary)] text-[11px] font-semibold cursor-pointer hover:border-[var(--amber)]"
+                    >
+                      <ScanLine className="w-3.5 h-3.5" />
+                      <span>Scan Label Gizi Kemasan (OCR)</span>
+                    </button>
+                  </div>
+                  {quickImageLabel ? (
+                    <div className="text-[10px] font-mono text-[var(--sage)] truncate">
+                      Terlampir: {quickImageLabel}
+                    </div>
+                  ) : null}
                   <input
+                    ref={plateFileInputRef}
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      setQuickImageMime(f.type || "image/jpeg");
-                      const reader = new FileReader();
-                      reader.onload = () => setQuickImageB64(String(reader.result || ""));
-                      reader.readAsDataURL(f);
-                    }}
+                    onChange={(e) => handleAttachFile(e, "plate")}
                   />
-                  <span className="px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] font-semibold">
-                    Pilih Foto
-                  </span>
-                </label>
+                  <input
+                    ref={ocrFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleAttachFile(e, "ocr")}
+                  />
+                </div>
               ) : null}
 
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setQuickModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[var(--border-default)] text-xs cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={sendingChat}
-                  className="px-4 py-2 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
-                >
-                  {sendingChat ? "Memproses..." : "Simpan Catatan"}
-                </button>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="text-[10px] text-[var(--text-muted)]">
+                  Tekan Ctrl+Enter untuk simpan cepat.
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQuickModalOpen(false)}
+                    className="px-4 py-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={sendingChat}
+                    className="px-4 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {sendingChat ? "Memproses..." : "Simpan Catatan"}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

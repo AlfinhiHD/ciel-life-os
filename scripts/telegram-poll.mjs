@@ -23,9 +23,19 @@ async function initBot() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           commands: [
-            { command: "rekap", description: "Rekap kalori, rokok, & jatah kas (0 Token)" },
-            { command: "jadwal", description: "Jadwal Sholat, due belajar, & agenda (0 Token)" },
-            { command: "craving", description: "Timer distraksi darurat 3 menit anti-kambuh" },
+            { command: "rekap", description: "Rekap kalori, rokok, & status kas" },
+            { command: "saldo", description: "Cek saldo semua dompet & surplus" },
+            { command: "utang", description: "Cek & kelola utang/piutang" },
+            { command: "reminder", description: "Tagihan jatuh tempo & utang macet" },
+            { command: "laporan", description: "Laporan cashflow siklus bulanan" },
+            { command: "midaudit", description: "Audit Tgl 14, rokok, hemat WANT & PDF" },
+            { command: "analisis", description: "Analisis kategori boros & rutin" },
+            { command: "gajian", description: "Checklist bagi gaji bulanan" },
+            { command: "wishlist", description: "Daftar & beli wishlist" },
+            { command: "nabung", description: "Setor tabungan: /nabung <pos> <nominal>" },
+            { command: "undo", description: "Batalkan transaksi finance terakhir" },
+            { command: "jadwal", description: "Jadwal Sholat, due belajar, & agenda" },
+            { command: "craving", description: "Timer distraksi darurat 3 menit" },
             { command: "login", description: "Magic Link & kode 6 digit masuk Ciel Web" },
             { command: "id", description: "Cek User ID, Chat ID, & Thread ID" },
           ],
@@ -69,7 +79,7 @@ async function startPolling() {
               ...(secret ? { "x-telegram-bot-api-secret-token": secret } : {}),
             },
             body: JSON.stringify(update),
-            signal: AbortSignal.timeout(15000),
+            signal: AbortSignal.timeout(30000),
           }).catch((err) => {
             console.error("[Ciel Bot] Webhook forward error:", err.message);
           });

@@ -1,149 +1,433 @@
 "use client";
 
 import React, { useState } from "react";
+import { ArrowDown, ArrowRight, Check, Copy, Lightbulb } from "lucide-react";
+import { extractVideoEmbed } from "@/lib/media-embed";
+import {
+  parseMarkdownBlocks,
+  type LessonDiagramNode,
+  type TableAlignment,
+} from "@/lib/learn-markdown";
+
+export type LessonFontSize = "sm" | "base" | "lg";
 
 interface MarkdownLessonProps {
   markdown: string;
+  fontSize?: LessonFontSize;
+  skipLeadingH1?: boolean;
 }
 
-type Block =
-  | { kind: "heading"; level: 1 | 2 | 3; text: string }
-  | { kind: "code"; lang: string; code: string }
-  | { kind: "callout"; text: string }
-  | { kind: "list"; items: string[] }
-  | { kind: "paragraph"; text: string };
+const TABLE_ALIGN_CLASS: Record<TableAlignment, string> = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
 
 function renderInline(text: string): React.ReactNode[] {
-  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  const parts = text.split(/(`[^`]+`|\*\*[^]+?\*\*|\*[^*\n]+\*|\[[^\]]+\]\([^)]+\))/g);
   return parts.map((p, idx) => {
-    if (p.startsWith("`") && p.endsWith("`")) {
+    if (!p) return null;
+    if (p.startsWith("`") && p.endsWith("`") && p.length >= 2) {
       return (
         <code
           key={idx}
-          className="px-1.5 py-0.5 rounded bg-[var(--inset)] border border-[var(--border-subtle)] font-mono text-[12px] text-[var(--amber)]"
+          className="px-1.5 py-0.5 rounded-md bg-[var(--inset)] border border-[var(--border-subtle)] font-mono text-[0.88em] text-[var(--amber)]"
         >
           {p.slice(1, -1)}
         </code>
       );
     }
-    if (p.startsWith("**") && p.endsWith("**")) {
+    if (p.startsWith("**") && p.endsWith("**") && p.length > 4) {
       return (
         <strong key={idx} className="font-bold text-[var(--text-primary)]">
-          {p.slice(2, -2)}
+          {renderInline(p.slice(2, -2))}
         </strong>
       );
     }
-    if (p.startsWith("*") && p.endsWith("*")) {
+    if (p.startsWith("*") && p.endsWith("*") && p.length > 2) {
       return (
         <em key={idx} className="italic">
-          {p.slice(1, -1)}
+          {renderInline(p.slice(1, -1))}
         </em>
+      );
+    }
+    const linkMatch = p.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (linkMatch) {
+      return (
+        <a
+          key={idx}
+          href={linkMatch[2]}
+          target="_blank"
+          rel="noreferrer"
+          className="text-[var(--amber)] underline underline-offset-2 hover:opacity-80"
+        >
+          {linkMatch[1]}
+        </a>
       );
     }
     return <React.Fragment key={idx}>{p}</React.Fragment>;
   });
 }
 
-function parseBlocks(markdown: string): Block[] {
-  const body = markdown.replace(/^---[\s\S]*?---\s*/, "");
-  const lines = body.split(/\r?\n/);
-  const blocks: Block[] = [];
-  let i = 0;
+const CODE_FONT: Record<LessonFontSize, string> = {
+  sm: "text-[11px]",
+  base: "text-xs",
+  lg: "text-sm",
+};
 
-  while (i < lines.length) {
-    const line = lines[i];
-    if (!line.trim()) {
-      i += 1;
-      continue;
-    }
-
-    if (line.trim().startsWith("```")) {
-      const lang = line.trim().slice(3).trim() || "ts";
-      const codeLines: string[] = [];
-      i += 1;
-      while (i < lines.length && !lines[i].trim().startsWith("```")) {
-        codeLines.push(lines[i]);
-        i += 1;
-      }
-      i += 1;
-      blocks.push({ kind: "code", lang, code: codeLines.join("\n") });
-      continue;
-    }
-
-    const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
-    if (hMatch) {
-      blocks.push({
-        kind: "heading",
-        level: hMatch[1].length as 1 | 2 | 3,
-        text: hMatch[2].trim(),
-      });
-      i += 1;
-      continue;
-    }
-
-    if (line.trim().startsWith(">")) {
-      const qLines: string[] = [];
-      while (i < lines.length && lines[i].trim().startsWith(">")) {
-        qLines.push(lines[i].trim().replace(/^>\s*/, ""));
-        i += 1;
-      }
-      blocks.push({ kind: "callout", text: qLines.join(" ") });
-      continue;
-    }
-
-    if (/^(\-|\*|\d+\.)\s+/.test(line.trim())) {
-      const items: string[] = [];
-      while (i < lines.length && /^(\-|\*|\d+\.)\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^(\-|\*|\d+\.)\s+/, ""));
-        i += 1;
-      }
-      blocks.push({ kind: "list", items });
-      continue;
-    }
-
-    const pLines: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() &&
-      !lines[i].trim().startsWith("#") &&
-      !lines[i].trim().startsWith("```") &&
-      !lines[i].trim().startsWith(">") &&
-      !/^(\-|\*|\d+\.)\s+/.test(lines[i].trim())
-    ) {
-      pLines.push(lines[i].trim());
-      i += 1;
-    }
-    blocks.push({ kind: "paragraph", text: pLines.join(" ") });
+function getDiagramNodeTone(tone?: string): string {
+  switch (tone) {
+    case "primary":
+      return "bg-[var(--rail-bg)] border-2 border-[var(--amber)] text-[#F5F1E8]";
+    case "sage":
+      return "bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)]";
+    case "coral":
+      return "bg-[var(--coral-tint)] border border-[var(--coral-border)] text-[var(--coral)]";
+    case "amber":
+    case "warning":
+      return "bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)]";
+    default:
+      return "bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-primary)]";
   }
-  return blocks;
 }
 
-function CodeBlock({ lang, code }: { lang: string; code: string }) {
-  const [copied, setCopied] = useState(false);
-  const lines = code.split("\n");
+function AnalogyIllustrationSvg({ scene }: { scene: string }) {
+  // Hand-drawn chalk/whiteboard stickman & sketch style matching Ciel dark/light tokens
+  if (scene.includes("split") || scene.includes("choice")) {
+    return (
+      <svg viewBox="0 0 180 112" aria-hidden="true" className="w-full h-full">
+        {/* Shared brain cloud at top */}
+        <path
+          d="M72 22 C66 15, 76 8, 86 11 C94 6, 108 10, 108 20 C115 24, 111 35, 101 34 L77 34 C68 34, 65 26, 72 22 Z"
+          fill="var(--amber-tint)"
+          stroke="var(--amber)"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <text x="90" y="25" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--amber)">
+          Otak Sama
+        </text>
+        {/* Hand-drawn arrows */}
+        <path d="M76 35 Q52 44 42 54" fill="none" stroke="var(--text-muted)" strokeWidth="1.8" strokeDasharray="3 2.5" strokeLinecap="round" />
+        <path d="M39 49 L41 55 L47 53" fill="none" stroke="var(--text-muted)" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M104 35 Q128 44 138 54" fill="none" stroke="var(--text-muted)" strokeWidth="1.8" strokeDasharray="3 2.5" strokeLinecap="round" />
+        <path d="M133 53 L139 55 L141 49" fill="none" stroke="var(--text-muted)" strokeWidth="1.8" strokeLinecap="round" />
+
+        {/* Left stickman with phone */}
+        <circle cx="34" cy="64" r="6.5" fill="none" stroke="var(--text-primary)" strokeWidth="1.9" />
+        <path d="M34 71 L34 89 M34 76 L24 83 M34 76 L45 81 M34 89 L26 103 M34 89 L42 103" fill="none" stroke="var(--text-primary)" strokeWidth="1.9" strokeLinecap="round" />
+        <rect x="45" y="75" width="9" height="14" rx="2" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.5" />
+        <text x="36" y="110" textAnchor="middle" fontSize="8" fill="var(--text-muted)">
+          Chat 24/7
+        </text>
+
+        {/* Right stickman at coding desk */}
+        <circle cx="136" cy="64" r="6.5" fill="none" stroke="var(--sage)" strokeWidth="1.9" />
+        <path d="M136 71 L136 89 M136 76 L124 83 M136 76 L148 82 M136 89 L129 103 M136 89 L143 103" fill="none" stroke="var(--sage)" strokeWidth="1.9" strokeLinecap="round" />
+        <rect x="147" y="73" width="18" height="13" rx="2.5" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.5" />
+        <path d="M150 78 L155 78 M150 82 L160 82" stroke="var(--sage)" strokeWidth="1.4" strokeLinecap="round" />
+        <text x="142" y="110" textAnchor="middle" fontSize="8" fill="var(--sage)">
+          IDE Coding
+        </text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pipeline") || scene.includes("flow") || scene.includes("prototype")) {
+    return (
+      <svg viewBox="0 0 180 112" aria-hidden="true" className="w-full h-full">
+        {/* Stickman sketching cardboard model before brick house */}
+        <circle cx="28" cy="52" r="6.5" fill="none" stroke="var(--text-primary)" strokeWidth="1.9" />
+        <path d="M28 59 L28 79 M28 65 L18 73 M28 65 L42 68 M28 79 L21 95 M28 79 L35 95" fill="none" stroke="var(--text-primary)" strokeWidth="1.9" strokeLinecap="round" />
+        {/* Step 1: Sketch paper */}
+        <path d="M47 58 L68 56 L66 78 L45 80 Z" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M51 66 L57 61 L63 66 M53 66 L53 74 L61 74 L61 66" fill="none" stroke="var(--amber)" strokeWidth="1.4" strokeLinecap="round" />
+        <text x="57" y="92" textAnchor="middle" fontSize="8" fill="var(--amber)">
+          1. Maket
+        </text>
+
+        {/* Doodle arrow */}
+        <path d="M73 67 Q85 60 96 66" fill="none" stroke="var(--text-muted)" strokeWidth="1.8" strokeDasharray="3 2" strokeLinecap="round" />
+        <path d="M92 62 L97 66 L92 70" fill="none" stroke="var(--text-muted)" strokeWidth="1.8" strokeLinecap="round" />
+
+        {/* Step 2: Solid house */}
+        <path d="M108 56 L128 42 L148 56 V80 H108 Z" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.9" strokeLinejoin="round" />
+        <rect x="123" y="64" width="10" height="16" rx="1.5" fill="none" stroke="var(--sage)" strokeWidth="1.5" />
+        <path d="M155 48 L161 54 L170 42" fill="none" stroke="var(--sage)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="128" y="92" textAnchor="middle" fontSize="8" fill="var(--sage)">
+          2. Bangun
+        </text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("layer")) {
+    return (
+      <svg viewBox="0 0 180 112" aria-hidden="true" className="w-full h-full">
+        {/* Stickman pointing at stacked sketch boxes */}
+        <circle cx="30" cy="54" r="6.5" fill="none" stroke="var(--text-primary)" strokeWidth="1.9" />
+        <path d="M30 61 L30 81 M30 67 L20 75 M30 67 L46 60 M30 81 L23 96 M30 81 L37 96" fill="none" stroke="var(--text-primary)" strokeWidth="1.9" strokeLinecap="round" />
+        <rect x="64" y="20" width="90" height="19" rx="5" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.7" />
+        <text x="109" y="32" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--sage)">Lapisan Atas (UI)</text>
+        <rect x="64" y="46" width="90" height="19" rx="5" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="109" y="58" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--amber)">Logika &amp; Aturan</text>
+        <rect x="64" y="72" width="90" height="19" rx="5" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.7" />
+        <text x="109" y="84" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Data / Fondasi</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("cloud") || scene.includes("vps")) {
+    return (
+      <svg viewBox="0 0 180 112" aria-hidden="true" className="w-full h-full">
+        {/* Stickman relaxing with phone while remote server works 24/7 */}
+        <circle cx="32" cy="56" r="6.5" fill="none" stroke="var(--text-primary)" strokeWidth="1.9" />
+        <path d="M32 63 L32 82 M32 69 L22 76 M32 69 L45 72 M32 82 L25 97 M32 82 L39 97" fill="none" stroke="var(--text-primary)" strokeWidth="1.9" strokeLinecap="round" />
+        <rect x="46" y="65" width="10" height="16" rx="2" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.5" />
+        <text x="34" y="106" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Kamu (HP)</text>
+
+        {/* Dashed wireless arc */}
+        <path d="M62 66 Q90 46 116 56" fill="none" stroke="var(--amber)" strokeWidth="1.8" strokeDasharray="4 3" strokeLinecap="round" />
+        <path d="M111 52 L117 56 L112 61" fill="none" stroke="var(--amber)" strokeWidth="1.8" strokeLinecap="round" />
+
+        {/* Server cloud box */}
+        <path
+          d="M118 38 C112 31, 123 23, 134 26 C142 20, 157 24, 156 35 C163 39, 159 48, 150 48 H123 C115 48, 112 41, 118 38 Z"
+          fill="var(--sage-tint)"
+          stroke="var(--sage)"
+          strokeWidth="1.6"
+        />
+        <rect x="122" y="52" width="32" height="34" rx="5" fill="var(--elevated)" stroke="var(--amber-border)" strokeWidth="1.8" />
+        <circle cx="131" cy="63" r="2.5" fill="var(--sage)" />
+        <line x1="138" y1="63" x2="148" y2="63" stroke="var(--text-muted)" strokeWidth="1.8" strokeLinecap="round" />
+        <line x1="128" y1="74" x2="148" y2="74" stroke="var(--text-muted)" strokeWidth="1.8" strokeLinecap="round" />
+        <text x="138" y="100" textAnchor="middle" fontSize="8" fill="var(--sage)">Server 24 Jam</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("shield") || scene.includes("check")) {
+    return (
+      <svg viewBox="0 0 180 112" aria-hidden="true" className="w-full h-full">
+        {/* Inspector stickman with magnifying glass checking work */}
+        <circle cx="38" cy="52" r="6.5" fill="none" stroke="var(--text-primary)" strokeWidth="1.9" />
+        <path d="M38 59 L38 79 M38 65 L27 73 M38 65 L54 63 M38 79 L31 95 M38 79 L45 95" fill="none" stroke="var(--text-primary)" strokeWidth="1.9" strokeLinecap="round" />
+        {/* Magnifying glass */}
+        <circle cx="62" cy="58" r="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.9" />
+        <line x1="68" y1="64" x2="75" y2="71" stroke="var(--amber)" strokeWidth="2" strokeLinecap="round" />
+        {/* Checklist board */}
+        <rect x="92" y="24" width="64" height="62" rx="7" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.8" />
+        <path d="M103 42 L108 47 L116 37" fill="none" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round" />
+        <line x1="122" y1="43" x2="145" y2="43" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" />
+        <path d="M103 60 L108 65 L116 55" fill="none" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round" />
+        <line x1="122" y1="61" x2="145" y2="61" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" />
+        <path d="M104 75 L112 81 M112 75 L104 81" fill="none" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round" />
+        <line x1="122" y1="78" x2="140" y2="78" stroke="var(--coral)" strokeWidth="1.8" strokeLinecap="round" />
+        <text x="124" y="102" textAnchor="middle" fontSize="8" fill="var(--sage)">Cek Sebelum Jadi</text>
+      </svg>
+    );
+  }
+
+  // Default: Stickman Brain + Hands/Tools sketch
   return (
-    <div className="rounded-2xl bg-[var(--code-bg)] border border-[var(--border-default)] overflow-hidden">
-      <div className="px-3.5 py-2 border-b border-white/10 flex items-center justify-between text-[11px] font-mono text-[#9A94A6]">
+    <svg viewBox="0 0 180 112" aria-hidden="true" className="w-full h-full">
+      {/* Thought bubble brain */}
+      <path
+        d="M84 22 C79 16, 89 10, 97 14 C104 9, 116 13, 115 22 C121 25, 118 35, 109 34 H88 C80 34, 78 26, 84 22 Z"
+        fill="var(--amber-tint)"
+        stroke="var(--amber)"
+        strokeWidth="1.8"
+      />
+      <text x="99" y="26" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--amber)">Otak</text>
+      <circle cx="76" cy="39" r="2.2" fill="var(--amber)" />
+      <circle cx="67" cy="45" r="1.6" fill="var(--amber)" />
+
+      {/* Stickman with wrench/tool */}
+      <circle cx="52" cy="54" r="7" fill="none" stroke="var(--text-primary)" strokeWidth="2" />
+      <path d="M52 61 L52 84 M52 68 L36 74 M52 68 L74 66 M52 84 L43 102 M52 84 L61 102" fill="none" stroke="var(--text-primary)" strokeWidth="2" strokeLinecap="round" />
+      {/* Tool box */}
+      <rect x="82" y="60" width="44" height="28" rx="6" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+      <path d="M97 60 V55 H111 V60" fill="none" stroke="var(--sage)" strokeWidth="1.8" />
+      <text x="104" y="77" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--sage)">Tools</text>
+      <path d="M132 74 L148 74" stroke="var(--amber)" strokeWidth="1.8" strokeDasharray="3 2" strokeLinecap="round" />
+      <rect x="148" y="64" width="20" height="20" rx="4" fill="var(--elevated)" stroke="var(--amber)" strokeWidth="1.6" />
+      <path d="M153 74 L157 78 L164 69" fill="none" stroke="var(--amber)" strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function InlineDiagramCard({
+  title,
+  nodes,
+}: {
+  title: string;
+  nodes: LessonDiagramNode[];
+}) {
+  const compactChain = nodes.length >= 4;
+  return (
+    <figure className="my-2 rounded-2xl bg-[var(--amber-tint)]/45 border border-[var(--amber-border)] p-4 sm:p-5 space-y-3.5">
+      <figcaption className="text-xs font-bold text-center text-[var(--text-primary)] tracking-tight">
+        {title}
+      </figcaption>
+      <div
+        className={`flex flex-col sm:flex-row items-center justify-center gap-2 ${
+          compactChain ? "sm:flex-nowrap sm:overflow-x-auto" : "sm:flex-wrap sm:gap-2.5"
+        }`}
+      >
+        {nodes.map((node, idx) => (
+          <React.Fragment key={node.id}>
+            <div
+              className={`w-full sm:w-auto ${
+                compactChain
+                  ? "sm:flex-1 sm:min-w-[104px] px-2.5 py-2 text-[11px]"
+                  : "sm:min-w-[132px] max-w-[230px] px-3.5 py-2.5 text-xs"
+              } rounded-xl text-center font-bold leading-snug shadow-xs text-balance ${getDiagramNodeTone(
+                node.tone
+              )}`}
+            >
+              {node.label}
+            </div>
+            {idx < nodes.length - 1 ? (
+              <>
+                <ArrowRight
+                  aria-hidden="true"
+                  className="hidden sm:block w-3.5 h-3.5 text-[var(--amber)] shrink-0"
+                />
+                <ArrowDown
+                  aria-hidden="true"
+                  className="sm:hidden w-3.5 h-3.5 text-[var(--amber)] shrink-0"
+                />
+              </>
+            ) : null}
+          </React.Fragment>
+        ))}
+      </div>
+    </figure>
+  );
+}
+
+function AnalogyCard({
+  title,
+  scene,
+  concept,
+  metaphor,
+  takeaway,
+  calloutClass,
+}: {
+  title: string;
+  scene: string;
+  concept: string;
+  metaphor: string;
+  takeaway?: string;
+  calloutClass: string;
+}) {
+  return (
+    <section className="my-2 rounded-2xl border border-[var(--amber-border)] bg-[var(--inset)] p-4 sm:p-5 space-y-3.5">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        <div className="w-44 h-[106px] shrink-0 rounded-xl bg-[var(--surface)] border border-dashed border-[var(--amber-border)] p-2">
+          <AnalogyIllustrationSvg scene={scene} />
+        </div>
+        <div className="space-y-1 min-w-0">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-mono uppercase tracking-wider text-[var(--amber)] font-semibold">
+            <Lightbulb className="w-3 h-3" />
+            <span>Ilustrasi &amp; Analogi</span>
+          </span>
+          <h4 className="text-sm sm:text-base font-bold text-[var(--text-primary)] leading-snug">
+            {title}
+          </h4>
+        </div>
+      </div>
+
+      <div
+        className={`grid gap-3 ${
+          concept && metaphor ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"
+        }`}
+      >
+        {concept ? (
+          <div className="rounded-xl bg-[var(--surface)] border border-[var(--border-default)] p-3.5 space-y-1">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              Konsep Teknis
+            </div>
+            <p className={`text-[var(--text-secondary)] ${calloutClass}`}>
+              {renderInline(concept)}
+            </p>
+          </div>
+        ) : null}
+
+        {metaphor ? (
+          <div className="rounded-xl bg-[var(--amber-tint)]/55 border border-[var(--amber-border)] p-3.5 space-y-1">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--amber)] font-semibold">
+              Bayangkan Seperti Ini
+            </div>
+            <p className={`text-[var(--text-primary)] ${calloutClass}`}>
+              {renderInline(metaphor)}
+            </p>
+          </div>
+        ) : null}
+      </div>
+
+      {takeaway ? (
+        <div className="rounded-xl bg-[var(--sage-tint)]/65 border border-[var(--sage-border)] px-3.5 py-2.5 text-xs text-[var(--sage)] font-medium leading-relaxed">
+          <strong className="font-bold">Intinya: </strong>
+          {renderInline(takeaway)}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function CodeBlock({
+  lang,
+  code,
+  fontSize,
+}: {
+  lang: string;
+  code: string;
+  fontSize: LessonFontSize;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard?.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Clipboard blocked
+    }
+  }
+
+  return (
+    <div className="my-1.5 rounded-2xl overflow-hidden border border-[var(--border-default)] bg-[var(--code-bg)]">
+      <div className="px-4 py-2 border-b border-white/10 flex items-center justify-between text-[11px] font-mono text-[#A6A0B8]">
         <span>{lang}</span>
         <button
           type="button"
-          onClick={() => {
-            navigator.clipboard?.writeText(code);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-          }}
-          className="px-2 py-0.5 rounded bg-white/10 text-white hover:bg-white/15 cursor-pointer"
+          onClick={handleCopy}
+          aria-label="Salin kode"
+          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/5 hover:bg-white/10 text-[10px] text-[#E6E2EE] cursor-pointer transition-colors"
         >
-          {copied ? "Tersalin" : "Copy"}
+          {copied ? (
+            <>
+              <Check className="w-3 h-3 text-[var(--sage)]" />
+              <span>Disalin</span>
+            </>
+          ) : (
+            <>
+              <Copy className="w-3 h-3" />
+              <span>Salin</span>
+            </>
+          )}
         </button>
       </div>
-      <div className="p-3.5 overflow-x-auto font-mono text-xs leading-relaxed text-[#EBD282]">
-        {lines.map((ln, idx) => (
-          <div key={idx} className="flex gap-4">
-            <span className="select-none text-[#6E656E] w-5 text-right shrink-0">
-              {idx + 1}
+      <div className={`p-4 overflow-x-auto font-mono leading-[1.7] text-[#EBD282] ${CODE_FONT[fontSize]}`}>
+        {code.split("\n").map((line, lIdx) => (
+          <div key={lIdx} className="flex gap-3">
+            <span className="select-none text-[#78728C] w-5 text-right shrink-0">
+              {lIdx + 1}
             </span>
-            <span className="whitespace-pre text-[#F5F1E8]">{ln}</span>
+            <span className="whitespace-pre">{line || " "}</span>
           </div>
         ))}
       </div>
@@ -151,48 +435,224 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   );
 }
 
-export function MarkdownLesson({ markdown }: MarkdownLessonProps) {
-  const blocks = parseBlocks(markdown);
+const FONT_SCALE: Record<
+  LessonFontSize,
+  {
+    body: string;
+    h1: string;
+    h2: string;
+    h3: string;
+    h4: string;
+    callout: string;
+    table: string;
+  }
+> = {
+  sm: {
+    body: "text-[0.94rem] leading-[1.72]",
+    h1: "text-[1.42rem] font-bold tracking-tight text-[var(--text-primary)] text-balance",
+    h2: "text-[1.12rem] font-bold tracking-tight text-[var(--text-primary)] !mt-7 !mb-1.5 text-balance",
+    h3: "text-[0.98rem] font-semibold text-[var(--text-primary)] !mt-5 !mb-1 text-balance",
+    h4: "text-[0.92rem] font-semibold text-[var(--text-primary)] !mt-4 !mb-1 text-balance",
+    callout: "text-[0.9rem] leading-[1.7]",
+    table: "text-[0.88rem]",
+  },
+  base: {
+    body: "text-[1.06rem] leading-[1.8]",
+    h1: "text-[1.6rem] font-bold tracking-tight text-[var(--text-primary)] text-balance",
+    h2: "text-[1.24rem] font-bold tracking-tight text-[var(--text-primary)] !mt-8 !mb-2 text-balance",
+    h3: "text-[1.08rem] font-semibold text-[var(--text-primary)] !mt-6 !mb-1.5 text-balance",
+    h4: "text-[1rem] font-semibold text-[var(--text-primary)] !mt-4 !mb-1 text-balance",
+    callout: "text-[0.98rem] leading-[1.75]",
+    table: "text-[0.95rem]",
+  },
+  lg: {
+    body: "text-[1.18rem] leading-[1.85]",
+    h1: "text-[1.85rem] font-bold tracking-tight text-[var(--text-primary)] text-balance",
+    h2: "text-[1.38rem] font-bold tracking-tight text-[var(--text-primary)] !mt-9 !mb-2.5 text-balance",
+    h3: "text-[1.2rem] font-semibold text-[var(--text-primary)] !mt-7 !mb-2 text-balance",
+    h4: "text-[1.1rem] font-semibold text-[var(--text-primary)] !mt-5 !mb-1.5 text-balance",
+    callout: "text-[1.08rem] leading-[1.8]",
+    table: "text-[1.05rem]",
+  },
+};
+
+export function MarkdownLesson({
+  markdown,
+  fontSize = "base",
+  skipLeadingH1 = false,
+}: MarkdownLessonProps) {
+  const parsed = parseMarkdownBlocks(markdown);
+  const blocks =
+    skipLeadingH1 && parsed[0]?.kind === "heading" && parsed[0].level === 1
+      ? parsed.slice(1)
+      : parsed;
+  const scale = FONT_SCALE[fontSize];
+
   return (
-    <div className="space-y-4 text-sm leading-relaxed">
+    <div className={`space-y-4.5 ${scale.body} text-pretty`}>
       {blocks.map((b, idx) => {
         if (b.kind === "heading") {
-          const cls =
+          const baseCls =
             b.level === 1
-              ? "text-2xl font-bold tracking-tight"
+              ? scale.h1
               : b.level === 2
-                ? "text-lg font-bold pt-2"
-                : "text-base font-semibold pt-1";
+              ? scale.h2
+              : b.level === 3
+              ? scale.h3
+              : scale.h4;
+          const cls = idx === 0 ? `${baseCls} !mt-0` : baseCls;
+          const HeadingTag =
+            b.level === 1 ? "h1" : b.level === 2 ? "h2" : b.level === 3 ? "h3" : "h4";
           return (
-            <div key={idx} className={cls}>
+            <HeadingTag key={idx} className={cls}>
               {renderInline(b.text)}
-            </div>
+            </HeadingTag>
           );
         }
         if (b.kind === "code") {
-          return <CodeBlock key={idx} lang={b.lang} code={b.code} />;
+          return <CodeBlock key={idx} lang={b.lang} code={b.code} fontSize={fontSize} />;
+        }
+        if (b.kind === "diagram") {
+          return <InlineDiagramCard key={idx} title={b.title} nodes={b.nodes} />;
+        }
+        if (b.kind === "analogy") {
+          return (
+            <AnalogyCard
+              key={idx}
+              title={b.title}
+              scene={b.scene}
+              concept={b.concept}
+              metaphor={b.metaphor}
+              takeaway={b.takeaway}
+              calloutClass={scale.callout}
+            />
+          );
+        }
+        if (b.kind === "divider") {
+          return <hr key={idx} className="border-[var(--border-subtle)] my-6" />;
+        }
+        if (b.kind === "table") {
+          return (
+            <div
+              key={idx}
+              className="my-2 overflow-x-auto rounded-2xl border border-[var(--border-default)] bg-[var(--inset)]"
+            >
+              <table className={`w-full min-w-[460px] border-collapse ${scale.table}`}>
+                <thead>
+                  <tr className="border-b border-[var(--border-default)] bg-[var(--elevated)]/70">
+                    {b.headers.map((header, hIdx) => (
+                      <th
+                        key={hIdx}
+                        scope="col"
+                        className={`px-4 py-3 font-bold text-[var(--text-primary)] tracking-tight min-w-[110px] ${
+                          TABLE_ALIGN_CLASS[b.alignments[hIdx] || "left"]
+                        }`}
+                      >
+                        {renderInline(header)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {b.rows.map((row, rIdx) => (
+                    <tr
+                      key={rIdx}
+                      className="hover:bg-[var(--surface)]/55 transition-colors"
+                    >
+                      {row.map((cell, cIdx) => (
+                        <td
+                          key={cIdx}
+                          className={`px-4 py-3 align-top text-[var(--text-secondary)] leading-relaxed ${
+                            TABLE_ALIGN_CLASS[b.alignments[cIdx] || "left"]
+                          }`}
+                        >
+                          {renderInline(cell)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+        if (b.kind === "image") {
+          return (
+            <figure
+              key={idx}
+              className="my-2 rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-3.5 sm:p-4 space-y-2.5"
+            >
+              <img
+                src={b.src}
+                alt={b.alt}
+                className="max-h-96 w-full mx-auto rounded-xl object-contain"
+              />
+              {b.alt ? (
+                <figcaption className="text-xs text-center text-[var(--text-muted)]">
+                  {b.alt}
+                </figcaption>
+              ) : null}
+            </figure>
+          );
+        }
+        if (b.kind === "video") {
+          const info = extractVideoEmbed(b.url);
+          if (!info) return null;
+          return (
+            <div
+              key={idx}
+              className="my-2 rounded-2xl overflow-hidden border border-[var(--border-default)] bg-black aspect-video"
+            >
+              {info.provider === "youtube" ? (
+                <iframe
+                  src={info.embedUrl}
+                  title="Video Materi"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="w-full h-full border-0"
+                />
+              ) : (
+                <video src={info.embedUrl} controls className="w-full h-full" />
+              )}
+            </div>
+          );
         }
         if (b.kind === "callout") {
           return (
             <blockquote
               key={idx}
-              className="pl-4 py-1.5 border-l-3 border-[var(--amber)] bg-[var(--amber-tint)]/40 rounded-r-xl text-xs text-[var(--text-primary)] leading-relaxed"
+              className={`my-1.5 pl-4 pr-4 py-3.5 border-l-2 border-[var(--amber)] bg-[var(--amber-tint)]/40 rounded-r-xl text-[var(--text-primary)] ${scale.callout}`}
             >
               {renderInline(b.text)}
             </blockquote>
           );
         }
         if (b.kind === "list") {
+          const ListTag = b.ordered ? "ol" : "ul";
           return (
-            <ul key={idx} className="space-y-1.5 pl-4 list-disc text-[var(--text-secondary)]">
+            <ListTag
+              key={idx}
+              className={`space-y-2.5 pl-5 ${
+                b.ordered ? "list-decimal" : "list-disc"
+              } text-[var(--text-secondary)]`}
+            >
               {b.items.map((item, k) => (
-                <li key={k}>{renderInline(item)}</li>
+                <li key={k} className="leading-[inherit]">
+                  <span>{renderInline(item.text)}</span>
+                  {item.children?.length ? (
+                    <ul className="mt-2 space-y-1.5 pl-5 list-[circle]">
+                      {item.children.map((sub, sIdx) => (
+                        <li key={sIdx}>{renderInline(sub)}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
               ))}
-            </ul>
+            </ListTag>
           );
         }
         return (
-          <p key={idx} className="text-[var(--text-secondary)]">
+          <p key={idx} className="text-[var(--text-secondary)] leading-[inherit]">
             {renderInline(b.text)}
           </p>
         );

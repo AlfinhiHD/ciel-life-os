@@ -1,6 +1,40 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  CheckSquare,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Code2,
+  Download,
+  GripHorizontal,
+  GripVertical,
+  Heading1,
+  Heading2,
+  Heading3,
+  ImagePlus,
+  List,
+  Maximize2,
+  Minimize2,
+  Minus,
+  PanelBottom,
+  PanelRight,
+  Plus,
+  Quote,
+  Redo2,
+  Save,
+  Trash2,
+  Undo2,
+  X,
+  Youtube,
+} from "lucide-react";
+import {
+  compressImageFileToDataUrl,
+  extractVideoEmbed,
+} from "@/lib/media-embed";
+import { showCielToast } from "@/components/CielToast";
 import { EmptyState } from "./EmptyState";
 
 export interface NotePage {
@@ -22,13 +56,16 @@ type BlockKind =
   | "bullet"
   | "callout"
   | "code"
-  | "divider";
+  | "divider"
+  | "image"
+  | "video";
 
 interface NoteBlock {
   kind: BlockKind;
   text: string;
   checked?: boolean;
   lang?: string;
+  src?: string;
 }
 
 interface SlashCommand {
@@ -48,22 +85,12 @@ const SLASH_COMMANDS: SlashCommand[] = [
   { kind: "bullet", badge: "•", label: "Bullet List", hint: "Daftar poin ringkas", keywords: "bullet list daftar poin" },
   { kind: "callout", badge: "❝", label: "Callout Sorotan", hint: "Kotak highlight penting", keywords: "callout quote catatan sorotan" },
   { kind: "code", badge: "</>", label: "Blok Kode", hint: "Snippet kode monospace", keywords: "code kode snippet sql ts" },
+  { kind: "image", badge: "IMG", label: "Sisipkan Gambar", hint: "Upload atau paste gambar", keywords: "image gambar foto screenshot png" },
+  { kind: "video", badge: "VID", label: "Embed Video / YouTube", hint: "Putar video YouTube di catatan", keywords: "video youtube embed link" },
   { kind: "divider", badge: "—", label: "Pembatas", hint: "Garis pemisah horizontal", keywords: "divider garis hr" },
 ];
 
-const KIND_BADGE: Record<BlockKind, string> = {
-  h1: "H1",
-  h2: "H2",
-  h3: "H3",
-  text: "¶",
-  todo: "☑",
-  bullet: "•",
-  callout: "❝",
-  code: "</>",
-  divider: "—",
-};
-
-function parseBlocks(md: string): NoteBlock[] {
+export function parseNoteBlocks(md: string): NoteBlock[] {
   const lines = (md || "").split("\n");
   const blocks: NoteBlock[] = [];
   let i = 0;
@@ -79,6 +106,41 @@ function parseBlocks(md: string): NoteBlock[] {
         i += 1;
       }
       blocks.push({ kind: "code", lang, text: codeLines.join("\n") });
+      i += 1;
+      continue;
+    }
+
+    const imgMatch = line.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (imgMatch) {
+      blocks.push({
+        kind: "image",
+        text: imgMatch[1] || "Gambar Catatan",
+        src: imgMatch[2],
+      });
+      i += 1;
+      continue;
+    }
+
+    const vidTagMatch = line.trim().match(/^@\[video\]\(([^)]+)\)$/i);
+    if (vidTagMatch) {
+      blocks.push({
+        kind: "video",
+        text: vidTagMatch[1],
+        src: vidTagMatch[1],
+      });
+      i += 1;
+      continue;
+    }
+
+    if (
+      /^https?:\/\/\S+$/i.test(line.trim()) &&
+      extractVideoEmbed(line.trim())?.provider === "youtube"
+    ) {
+      blocks.push({
+        kind: "video",
+        text: line.trim(),
+        src: line.trim(),
+      });
       i += 1;
       continue;
     }
@@ -108,7 +170,7 @@ function parseBlocks(md: string): NoteBlock[] {
   return blocks.length > 0 ? blocks : [{ kind: "text", text: "" }];
 }
 
-function serializeBlocks(blocks: NoteBlock[]): string {
+export function serializeNoteBlocks(blocks: NoteBlock[]): string {
   return blocks
     .map((b) => {
       switch (b.kind) {
@@ -128,6 +190,10 @@ function serializeBlocks(blocks: NoteBlock[]): string {
           return "---";
         case "code":
           return `\`\`\`${b.lang || ""}\n${b.text}\n\`\`\``;
+        case "image":
+          return `![${(b.text || "Gambar").replace(/\]/g, "")}](${b.src || ""})`;
+        case "video":
+          return `@[video](${b.src || b.text || ""})`;
         default:
           return b.text;
       }
@@ -138,9 +204,13 @@ function serializeBlocks(blocks: NoteBlock[]): string {
 function autoSize(el: HTMLTextAreaElement | null) {
   if (!el) return;
   el.style.height = "auto";
-  if (el.scrollHeight > 0) {
-    el.style.height = `${el.scrollHeight}px`;
-  }
+  const targetH = Math.max(22, el.scrollHeight);
+  el.style.height = `${targetH}px`;
+}
+
+interface HistorySnapshot {
+  title: string;
+  contentMd: string;
 }
 
 interface NotionNotesDrawerProps {
@@ -162,6 +232,12 @@ interface NotionNotesDrawerProps {
   onClose?: () => void;
   saving?: boolean;
   savedHint?: string;
+  dockMode?: "inline" | "sticky-edge";
+  onLayoutMetricsChange?: (metrics: {
+    side: "right" | "bottom";
+    collapsed: boolean;
+    sizePx: number;
+  }) => void;
 }
 
 export function NotionNotesDrawer({
@@ -183,14 +259,294 @@ export function NotionNotesDrawer({
   onClose,
   saving,
   savedHint,
+  dockMode = "inline",
+  onLayoutMetricsChange,
 }: NotionNotesDrawerProps) {
   const [editorMode, setEditorMode] = useState<"blocks" | "markdown">("blocks");
   const [activeBlockIdx, setActiveBlockIdx] = useState<number>(0);
   const [slashIdx, setSlashIdx] = useState<number | null>(null);
   const [slashHighlight, setSlashHighlight] = useState(0);
-  const rawTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [videoPromptOpen, setVideoPromptOpen] = useState(false);
+  const [videoUrlInput, setVideoUrlInput] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
 
-  const blocks = useMemo(() => parseBlocks(contentMd), [contentMd]);
+  // Sticky edge drawer state (resize + collapse)
+  const [isDesktop, setIsDesktop] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [drawerCollapsed, setDrawerCollapsed] = useState(false);
+  const [rightWidth, setRightWidth] = useState(390);
+  const [bottomHeight, setBottomHeight] = useState(310);
+  const [isResizing, setIsResizing] = useState(false);
+  const dragResizeRef = useRef<{
+    active: boolean;
+    side: "right" | "bottom";
+    startX: number;
+    startY: number;
+    startW: number;
+    startH: number;
+    startCollapsed: boolean;
+    moved: boolean;
+  }>({
+    active: false,
+    side: "right",
+    startX: 0,
+    startY: 0,
+    startW: 390,
+    startH: 310,
+    startCollapsed: false,
+    moved: false,
+  });
+
+  useEffect(() => {
+    function syncEnv() {
+      setIsDesktop(window.innerWidth >= 768);
+      try {
+        setSidebarCollapsed(window.localStorage.getItem("ciel_sidebar_collapsed") === "1");
+      } catch {
+        // ignore
+      }
+    }
+    syncEnv();
+
+    try {
+      const savedW = Number(window.localStorage.getItem("ciel_drawer_right_w"));
+      if (savedW >= 260 && savedW <= 760) setRightWidth(savedW);
+      const savedH = Number(window.localStorage.getItem("ciel_drawer_bottom_h"));
+      if (savedH >= 160 && savedH <= 720) setBottomHeight(savedH);
+      setDrawerCollapsed(window.localStorage.getItem("ciel_drawer_collapsed") === "1");
+    } catch {
+      // ignore
+    }
+
+    function onSidebarChange(e: Event) {
+      setSidebarCollapsed(Boolean((e as CustomEvent<boolean>).detail));
+    }
+    function onNotesExpand() {
+      persistCollapsed(false);
+    }
+
+    window.addEventListener("resize", syncEnv);
+    window.addEventListener("ciel-sidebar-change", onSidebarChange);
+    window.addEventListener("ciel-notes-expand", onNotesExpand);
+    return () => {
+      window.removeEventListener("resize", syncEnv);
+      window.removeEventListener("ciel-sidebar-change", onSidebarChange);
+      window.removeEventListener("ciel-notes-expand", onNotesExpand);
+    };
+  }, []);
+
+  const effectiveSide: "right" | "bottom" =
+    dockMode === "sticky-edge" && !isDesktop ? "bottom" : panelMode;
+
+  useEffect(() => {
+    if (dockMode !== "sticky-edge" || size === "full") {
+      onLayoutMetricsChange?.({ side: effectiveSide, collapsed: true, sizePx: 0 });
+      return;
+    }
+    const sizePx = drawerCollapsed
+      ? 48
+      : effectiveSide === "right"
+      ? rightWidth
+      : bottomHeight;
+    onLayoutMetricsChange?.({
+      side: effectiveSide,
+      collapsed: drawerCollapsed,
+      sizePx,
+    });
+  }, [
+    dockMode,
+    size,
+    effectiveSide,
+    drawerCollapsed,
+    rightWidth,
+    bottomHeight,
+    onLayoutMetricsChange,
+  ]);
+
+  function persistCollapsed(next: boolean) {
+    setDrawerCollapsed(next);
+    try {
+      window.localStorage.setItem("ciel_drawer_collapsed", next ? "1" : "0");
+    } catch {
+      // ignore
+    }
+  }
+
+  useEffect(() => {
+    function onWinMove(e: PointerEvent) {
+      const st = dragResizeRef.current;
+      if (!st.active) return;
+      const dx = st.startX - e.clientX;
+      const dy = st.startY - e.clientY;
+      if (!st.moved && Math.hypot(dx, dy) > 5) {
+        st.moved = true;
+      }
+      if (!st.moved) return;
+
+      if (st.side === "right") {
+        const maxW = Math.max(300, Math.min(720, window.innerWidth - 220));
+        const baseW = st.startCollapsed ? 44 : st.startW;
+        const targetW = baseW + dx;
+        if (targetW < 180) {
+          persistCollapsed(true);
+        } else {
+          persistCollapsed(false);
+          const clamped = Math.max(260, Math.min(maxW, Math.round(targetW)));
+          setRightWidth(clamped);
+          try {
+            window.localStorage.setItem("ciel_drawer_right_w", String(clamped));
+          } catch {
+            // ignore
+          }
+        }
+      } else {
+        const maxH = Math.max(220, Math.floor(window.innerHeight * 0.78));
+        const baseH = st.startCollapsed ? 44 : st.startH;
+        const targetH = baseH + dy;
+        if (targetH < 120) {
+          persistCollapsed(true);
+        } else {
+          persistCollapsed(false);
+          const clamped = Math.max(170, Math.min(maxH, Math.round(targetH)));
+          setBottomHeight(clamped);
+          try {
+            window.localStorage.setItem("ciel_drawer_bottom_h", String(clamped));
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }
+
+    function onWinUp() {
+      const st = dragResizeRef.current;
+      if (!st.active) return;
+      st.active = false;
+      setIsResizing(false);
+      if (!st.moved && st.startCollapsed) {
+        persistCollapsed(false);
+      }
+    }
+
+    window.addEventListener("pointermove", onWinMove);
+    window.addEventListener("pointerup", onWinUp);
+    return () => {
+      window.removeEventListener("pointermove", onWinMove);
+      window.removeEventListener("pointerup", onWinUp);
+    };
+  }, []);
+
+  function startEdgeDrag(e: React.PointerEvent, side: "right" | "bottom") {
+    if ((e.target as HTMLElement)?.closest("button")) return;
+    e.preventDefault();
+    dragResizeRef.current = {
+      active: true,
+      side,
+      startX: e.clientX,
+      startY: e.clientY,
+      startW: rightWidth,
+      startH: bottomHeight,
+      startCollapsed: drawerCollapsed,
+      moved: false,
+    };
+    setIsResizing(true);
+  }
+
+  const rawTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const blockInputRefs = useRef<Array<HTMLTextAreaElement | null>>([]);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Per-note undo/redo stack
+  const undoStackRef = useRef<HistorySnapshot[]>([]);
+  const redoStackRef = useRef<HistorySnapshot[]>([]);
+  const lastTrackedRef = useRef<{ noteId: string; snap: HistorySnapshot; at: number }>({
+    noteId: activeNoteId,
+    snap: { title, contentMd },
+    at: 0,
+  });
+  const [historyTick, setHistoryTick] = useState(0);
+
+  useEffect(() => {
+    if (lastTrackedRef.current.noteId !== activeNoteId) {
+      undoStackRef.current = [];
+      redoStackRef.current = [];
+      lastTrackedRef.current = {
+        noteId: activeNoteId,
+        snap: { title, contentMd },
+        at: Date.now(),
+      };
+      setSlashIdx(null);
+      setHistoryTick((t) => t + 1);
+    }
+  }, [activeNoteId, title, contentMd]);
+
+  function recordAndApply(nextTitle: string, nextContentMd: string, immediate = false) {
+    const now = Date.now();
+    const prev = lastTrackedRef.current.snap;
+    if (prev.title !== nextTitle || prev.contentMd !== nextContentMd) {
+      const shouldPush =
+        immediate ||
+        now - lastTrackedRef.current.at > 450 ||
+        undoStackRef.current.length === 0;
+      if (shouldPush) {
+        undoStackRef.current = [...undoStackRef.current.slice(-59), prev];
+      }
+      redoStackRef.current = [];
+      lastTrackedRef.current = {
+        noteId: activeNoteId,
+        snap: { title: nextTitle, contentMd: nextContentMd },
+        at: now,
+      };
+      setHistoryTick((t) => t + 1);
+    }
+
+    if (nextTitle !== title) onChangeTitle(nextTitle);
+    if (nextContentMd !== contentMd) onChangeContent(nextContentMd);
+  }
+
+  function handleUndo() {
+    const stack = undoStackRef.current;
+    if (stack.length === 0) return;
+    const target = stack[stack.length - 1];
+    undoStackRef.current = stack.slice(0, -1);
+    redoStackRef.current = [...redoStackRef.current.slice(-59), { title, contentMd }];
+    lastTrackedRef.current = {
+      noteId: activeNoteId,
+      snap: target,
+      at: Date.now(),
+    };
+    setHistoryTick((t) => t + 1);
+    if (target.title !== title) onChangeTitle(target.title);
+    if (target.contentMd !== contentMd) onChangeContent(target.contentMd);
+  }
+
+  function handleRedo() {
+    const stack = redoStackRef.current;
+    if (stack.length === 0) return;
+    const target = stack[stack.length - 1];
+    redoStackRef.current = stack.slice(0, -1);
+    undoStackRef.current = [...undoStackRef.current.slice(-59), { title, contentMd }];
+    lastTrackedRef.current = {
+      noteId: activeNoteId,
+      snap: target,
+      at: Date.now(),
+    };
+    setHistoryTick((t) => t + 1);
+    if (target.title !== title) onChangeTitle(target.title);
+    if (target.contentMd !== contentMd) onChangeContent(target.contentMd);
+  }
+
+  const canUndo = historyTick >= 0 && undoStackRef.current.length > 0;
+  const canRedo = historyTick >= 0 && redoStackRef.current.length > 0;
+
+  const blocks = useMemo(() => parseNoteBlocks(contentMd), [contentMd]);
+
+  useLayoutEffect(() => {
+    if (editorMode !== "blocks") return;
+    blockInputRefs.current.forEach((el) => {
+      if (el) autoSize(el);
+    });
+  }, [blocks, panelMode, size, editorMode]);
 
   const activeQuery =
     slashIdx !== null && blocks[slashIdx]?.text.startsWith("/")
@@ -208,15 +564,105 @@ export function NotionNotesDrawer({
     [activeQuery]
   );
 
-  function commitBlocks(nextBlocks: NoteBlock[]) {
-    onChangeContent(serializeBlocks(nextBlocks));
+  function commitBlocks(nextBlocks: NoteBlock[], immediate = false) {
+    recordAndApply(title, serializeNoteBlocks(nextBlocks), immediate);
+  }
+
+  function focusBlock(idx: number) {
+    window.setTimeout(() => {
+      const el = blockInputRefs.current[idx];
+      if (el) {
+        el.focus();
+        const len = el.value.length;
+        el.setSelectionRange(len, len);
+      }
+    }, 15);
+  }
+
+  async function handleInsertImageFiles(files: FileList | File[], insertAtIdx?: number) {
+    const imgFiles = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    if (imgFiles.length === 0) return;
+    setUploadingImage(true);
+    try {
+      const compressed: NoteBlock[] = [];
+      for (const file of imgFiles.slice(0, 3)) {
+        const src = await compressImageFileToDataUrl(file);
+        const label = file.name.replace(/\.[^.]+$/, "") || "Screenshot";
+        compressed.push({ kind: "image", text: label, src });
+      }
+      const idx =
+        typeof insertAtIdx === "number"
+          ? insertAtIdx
+          : activeBlockIdx >= 0 && activeBlockIdx < blocks.length
+          ? activeBlockIdx
+          : blocks.length - 1;
+      const next = [...blocks];
+      const replaceCurrent =
+        next[idx]?.kind === "text" && (next[idx]?.text.trim() === "" || next[idx]?.text.startsWith("/"));
+      if (replaceCurrent) {
+        next.splice(idx, 1, ...compressed, { kind: "text", text: "" });
+      } else {
+        next.splice(idx + 1, 0, ...compressed);
+      }
+      commitBlocks(next, true);
+      setSlashIdx(null);
+      showCielToast("Gambar berhasil disisipkan ke catatan.");
+    } catch {
+      showCielToast({ message: "Gagal memproses file gambar.", tone: "coral" });
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
+  function insertVideoEmbed(rawUrl: string, atIdx?: number) {
+    const info = extractVideoEmbed(rawUrl);
+    const clean = rawUrl.trim();
+    if (!info || !clean) {
+      showCielToast({
+        message: "Masukkan URL YouTube atau MP4 yang valid.",
+        tone: "coral",
+      });
+      return;
+    }
+    const idx =
+      typeof atIdx === "number"
+        ? atIdx
+        : activeBlockIdx >= 0 && activeBlockIdx < blocks.length
+        ? activeBlockIdx
+        : blocks.length - 1;
+    const next = [...blocks];
+    const replaceCurrent =
+      next[idx]?.kind === "text" &&
+      (next[idx]?.text.trim() === "" || next[idx]?.text.startsWith("/"));
+    const videoBlock: NoteBlock = { kind: "video", text: info.watchUrl, src: info.watchUrl };
+    if (replaceCurrent) {
+      next.splice(idx, 1, videoBlock, { kind: "text", text: "" });
+    } else {
+      next.splice(idx + 1, 0, videoBlock);
+    }
+    commitBlocks(next, true);
+    setVideoPromptOpen(false);
+    setVideoUrlInput("");
+    setSlashIdx(null);
+    showCielToast("Video berhasil di-embed ke catatan.");
   }
 
   function convertBlock(idx: number, kind: BlockKind, cleanSlash = true) {
+    if (kind === "image") {
+      setSlashIdx(null);
+      setActiveBlockIdx(idx);
+      imageInputRef.current?.click();
+      return;
+    }
+    if (kind === "video") {
+      setSlashIdx(null);
+      setActiveBlockIdx(idx);
+      setVideoPromptOpen(true);
+      return;
+    }
     const next = blocks.map((b, i) => {
       if (i !== idx) return b;
-      const cleanedText =
-        cleanSlash && b.text.startsWith("/") ? "" : b.text;
+      const cleanedText = cleanSlash && b.text.startsWith("/") ? "" : b.text;
       return {
         ...b,
         kind,
@@ -224,17 +670,27 @@ export function NotionNotesDrawer({
         checked: kind === "todo" ? Boolean(b.checked) : undefined,
       };
     });
-    commitBlocks(next);
+    commitBlocks(next, true);
     setSlashIdx(null);
     setSlashHighlight(0);
     setActiveBlockIdx(idx);
+    focusBlock(idx);
   }
 
   function applyToolbarCommand(kind: BlockKind) {
+    if (kind === "image") {
+      imageInputRef.current?.click();
+      return;
+    }
+    if (kind === "video") {
+      setVideoPromptOpen((v) => !v);
+      return;
+    }
+
     if (editorMode === "markdown" && rawTextareaRef.current) {
       const el = rawTextareaRef.current;
       const start = el.selectionStart ?? contentMd.length;
-      const prefixMap: Record<BlockKind, string> = {
+      const prefixMap: Record<Exclude<BlockKind, "image" | "video">, string> = {
         h1: "\n# Judul Baru",
         h2: "\n## Subjudul",
         h3: "\n### Sub-bagian",
@@ -246,9 +702,8 @@ export function NotionNotesDrawer({
         divider: "\n---\n",
       };
       const snippet = prefixMap[kind];
-      const next =
-        contentMd.slice(0, start) + snippet + contentMd.slice(start);
-      onChangeContent(next);
+      const next = contentMd.slice(0, start) + snippet + contentMd.slice(start);
+      recordAndApply(title, next, true);
       return;
     }
 
@@ -259,370 +714,828 @@ export function NotionNotesDrawer({
     convertBlock(targetIdx, kind, false);
   }
 
+  function applyInlineFormat(
+    el: HTMLTextAreaElement,
+    markerLeft: string,
+    markerRight: string,
+    placeholder: string,
+    updateFn: (nextValue: string) => void
+  ) {
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? 0;
+    const val = el.value;
+    const selected = val.slice(start, end);
+
+    let nextValue: string;
+    let nextSelStart: number;
+    let nextSelEnd: number;
+
+    if (
+      selected &&
+      selected.startsWith(markerLeft) &&
+      selected.endsWith(markerRight) &&
+      selected.length >= markerLeft.length + markerRight.length
+    ) {
+      const unwrapped = selected.slice(markerLeft.length, selected.length - markerRight.length);
+      nextValue = val.slice(0, start) + unwrapped + val.slice(end);
+      nextSelStart = start;
+      nextSelEnd = start + unwrapped.length;
+    } else if (selected) {
+      const wrapped = `${markerLeft}${selected}${markerRight}`;
+      nextValue = val.slice(0, start) + wrapped + val.slice(end);
+      nextSelStart = start + markerLeft.length;
+      nextSelEnd = nextSelStart + selected.length;
+    } else {
+      const wrapped = `${markerLeft}${placeholder}${markerRight}`;
+      nextValue = val.slice(0, start) + wrapped + val.slice(end);
+      nextSelStart = start + markerLeft.length;
+      nextSelEnd = nextSelStart + placeholder.length;
+    }
+
+    updateFn(nextValue);
+    window.setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(nextSelStart, nextSelEnd);
+    }, 0);
+  }
+
+  function handleShortcutKeyDown(
+    e: React.KeyboardEvent<HTMLTextAreaElement>,
+    idx?: number
+  ): boolean {
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod) return false;
+
+    const k = e.key.toLowerCase();
+    if (k === "s") {
+      e.preventDefault();
+      onSave();
+      return true;
+    }
+    if (k === "z" && !e.shiftKey) {
+      e.preventDefault();
+      handleUndo();
+      return true;
+    }
+    if ((k === "z" && e.shiftKey) || k === "y") {
+      e.preventDefault();
+      handleRedo();
+      return true;
+    }
+
+    const updateTarget = (nextText: string) => {
+      if (typeof idx === "number") {
+        const next = blocks.map((b, i) => (i === idx ? { ...b, text: nextText } : b));
+        commitBlocks(next, true);
+      } else {
+        recordAndApply(title, nextText, true);
+      }
+    };
+
+    if (k === "b") {
+      e.preventDefault();
+      applyInlineFormat(e.currentTarget, "**", "**", "tebal", updateTarget);
+      return true;
+    }
+    if (k === "i") {
+      e.preventDefault();
+      applyInlineFormat(e.currentTarget, "*", "*", "miring", updateTarget);
+      return true;
+    }
+    if (k === "e") {
+      e.preventDefault();
+      applyInlineFormat(e.currentTarget, "`", "`", "kode", updateTarget);
+      return true;
+    }
+    if (k === "k") {
+      e.preventDefault();
+      applyInlineFormat(e.currentTarget, "[", "](https://)", "tautan", updateTarget);
+      return true;
+    }
+
+    return false;
+  }
+
   function insertBlockAfter(idx: number, kind: BlockKind = "text") {
     const next = [...blocks];
     next.splice(idx + 1, 0, { kind, text: "", checked: false });
-    commitBlocks(next);
+    commitBlocks(next, true);
     setActiveBlockIdx(idx + 1);
     setSlashIdx(null);
+    focusBlock(idx + 1);
   }
 
   function deleteBlock(idx: number) {
     if (blocks.length <= 1) {
-      commitBlocks([{ kind: "text", text: "" }]);
+      commitBlocks([{ kind: "text", text: "" }], true);
       return;
     }
     const next = blocks.filter((_, i) => i !== idx);
-    commitBlocks(next);
-    setActiveBlockIdx(Math.max(0, idx - 1));
+    commitBlocks(next, true);
+    const targetIdx = Math.max(0, idx - 1);
+    setActiveBlockIdx(targetIdx);
     setSlashIdx(null);
+    focusBlock(targetIdx);
   }
 
+  const isStickyEdge = dockMode === "sticky-edge" && size !== "full";
   const heightClass =
-    size === "full"
-      ? "h-full"
+    size === "full" || isStickyEdge
+      ? "flex-1 min-h-0"
       : panelMode === "bottom"
       ? size === "wide"
-        ? "min-h-[440px]"
-        : "min-h-[260px]"
+        ? "min-h-[380px]"
+        : "min-h-[240px]"
       : size === "wide"
-      ? "min-h-[580px]"
-      : "min-h-[420px]";
+      ? "min-h-[540px]"
+      : "min-h-[400px]";
+
+  const stickyLeftOffset = sidebarCollapsed ? "md:left-11" : "md:left-[4.5rem]";
+  const stickyContainerStyle: React.CSSProperties | undefined = isStickyEdge
+    ? effectiveSide === "right"
+      ? { width: drawerCollapsed ? 44 : rightWidth }
+      : { height: drawerCollapsed ? 44 : bottomHeight }
+    : undefined;
 
   const containerClass =
     size === "full"
-      ? "fixed inset-3 md:inset-6 z-50 rounded-3xl bg-[var(--surface)] border border-[var(--amber-border)] shadow-2xl flex flex-col overflow-hidden"
-      : "rounded-3xl bg-[var(--surface)] border border-[var(--border-default)] p-4 md:p-5 space-y-3";
+      ? "fixed inset-3 md:inset-5 z-50 rounded-3xl bg-[var(--surface)] border border-[var(--amber-border)] shadow-2xl flex flex-col overflow-hidden"
+      : isStickyEdge
+      ? effectiveSide === "right"
+        ? `fixed top-2.5 bottom-2.5 right-2.5 z-40 rounded-3xl bg-[var(--surface)] border border-[var(--border-default)] shadow-2xl flex overflow-hidden ${
+            isResizing ? "transition-none" : "transition-[width] duration-150"
+          }`
+        : `fixed bottom-16 md:bottom-2 left-2.5 right-2.5 ${stickyLeftOffset} md:right-3 z-40 rounded-3xl bg-[var(--surface)] border border-[var(--border-default)] shadow-2xl flex flex-col overflow-hidden ${
+            isResizing ? "transition-none" : "transition-[height] duration-150"
+          }`
+      : "rounded-3xl bg-[var(--surface)] border border-[var(--border-default)] p-3.5 md:p-4 space-y-2.5 shadow-[var(--shadow-card)]";
+
+  if (isStickyEdge && drawerCollapsed) {
+    if (effectiveSide === "right") {
+      return (
+        <aside
+          aria-label="Saku Catatan (Tarik dari Kanan)"
+          style={stickyContainerStyle}
+          onPointerDown={(e) => startEdgeDrag(e, "right")}
+          className={`${containerClass} flex-col items-center justify-between py-3 px-1 cursor-ew-resize select-none touch-none border-[var(--amber-border)]/60 hover:border-[var(--amber)]`}
+        >
+          <button
+            type="button"
+            onClick={() => persistCollapsed(false)}
+            title="Tarik atau klik untuk membuka Catatan"
+            aria-label="Buka Drawer Catatan"
+            className="p-1.5 rounded-full bg-[var(--amber-tint)] text-[var(--amber)] hover:bg-[var(--amber)] hover:text-[var(--amber-ink)] cursor-pointer transition-colors"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => persistCollapsed(false)}
+            className="flex flex-col items-center gap-2 py-2 cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >
+            <GripVertical className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+            <span className="[writing-mode:vertical-rl] rotate-180 text-[11px] font-bold tracking-wide">
+              Saku Catatan
+            </span>
+            <span className="w-5 h-5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[10px] font-mono flex items-center justify-center">
+              {notes.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onChangePanelMode("bottom");
+              persistCollapsed(false);
+            }}
+            title="Pindah ke Drawer Bawah"
+            aria-label="Pindah ke Drawer Bawah"
+            className="p-1.5 rounded-full bg-[var(--inset)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <PanelBottom className="w-3.5 h-3.5" />
+          </button>
+        </aside>
+      );
+    }
+
+    return (
+      <aside
+        aria-label="Saku Catatan (Tarik ke Atas)"
+        style={stickyContainerStyle}
+        onPointerDown={(e) => startEdgeDrag(e, "bottom")}
+        className={`${containerClass} justify-center px-3 cursor-ns-resize select-none touch-none border-[var(--amber-border)]/60 hover:border-[var(--amber)]`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => persistCollapsed(false)}
+            className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] cursor-pointer"
+          >
+            <GripHorizontal className="w-4 h-4 text-[var(--text-muted)]" />
+            <span>Saku Catatan</span>
+            <span className="px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[10px] font-mono">
+              {notes.length}
+            </span>
+            <span className="hidden sm:inline text-[11px] font-normal text-[var(--text-muted)]">
+              Tarik ke atas untuk membuka
+            </span>
+          </button>
+
+          <div className="hidden sm:block w-14 h-1.5 rounded-full bg-[var(--border-default)]" />
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                onChangePanelMode("right");
+                persistCollapsed(false);
+              }}
+              title="Pindah ke Drawer Kanan"
+              aria-label="Catatan di Kanan"
+              className="hidden md:inline-flex p-1.5 rounded-full bg-[var(--inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <PanelRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => persistCollapsed(false)}
+              title="Tarik Catatan ke Atas"
+              aria-label="Buka Drawer Catatan"
+              className="p-1.5 rounded-full bg-[var(--amber-tint)] text-[var(--amber)] hover:bg-[var(--amber)] hover:text-[var(--amber-ink)] cursor-pointer"
+            >
+              <ChevronUp className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </aside>
+    );
+  }
 
   const drawerInner = (
     <div
+      style={stickyContainerStyle}
       className={containerClass}
+      onDragOver={(e) => {
+        if (e.dataTransfer?.types?.includes("Files")) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (e.dataTransfer?.files?.length) {
+          e.preventDefault();
+          void handleInsertImageFiles(e.dataTransfer.files);
+        }
+      }}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
-          if (slashIdx !== null) {
+          if (videoPromptOpen) {
+            e.stopPropagation();
+            setVideoPromptOpen(false);
+          } else if (slashIdx !== null) {
             e.stopPropagation();
             setSlashIdx(null);
           } else if (size === "full") {
-            onChangeSize("wide");
+            onChangeSize("normal");
           }
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          onSave();
         }
       }}
     >
-      {/* Top Header: Multi-Page Controls + Size + Mode */}
+      {isResizing ? (
+        <div
+          className="fixed inset-0 z-[90]"
+          style={{ cursor: effectiveSide === "bottom" ? "ns-resize" : "ew-resize" }}
+        />
+      ) : null}
+
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files?.length) {
+            void handleInsertImageFiles(e.target.files);
+          }
+          e.target.value = "";
+        }}
+      />
+
+      {/* Sticky Edge Pull Handle (Right Edge Vertical Bar OR Bottom Edge Top Bar) */}
+      {isStickyEdge && effectiveSide === "right" ? (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          title="Tarik kiri/kanan untuk ubah lebar atau lipat drawer"
+          onPointerDown={(e) => startEdgeDrag(e, "right")}
+          className="w-4 shrink-0 flex flex-col items-center justify-center gap-2 cursor-ew-resize select-none touch-none border-r border-[var(--border-subtle)] bg-[var(--inset)]/70 hover:bg-[var(--amber-tint)]/35 group transition-colors"
+        >
+          <span className="w-1 h-14 rounded-full bg-[var(--border-default)] group-hover:bg-[var(--amber)] transition-colors" />
+        </div>
+      ) : null}
+
+      {isStickyEdge && effectiveSide === "bottom" ? (
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          title="Tarik atas/bawah untuk ubah tinggi atau lipat drawer"
+          onPointerDown={(e) => startEdgeDrag(e, "bottom")}
+          className="h-6 shrink-0 flex items-center justify-center cursor-ns-resize select-none touch-none border-b border-[var(--border-subtle)] bg-[var(--inset)]/70 hover:bg-[var(--amber-tint)]/35 group transition-colors"
+        >
+          <span className="w-14 h-1.5 rounded-full bg-[var(--border-default)] group-hover:bg-[var(--amber)] transition-colors" />
+        </div>
+      ) : null}
+
       <div
-        className={`flex flex-wrap items-center justify-between gap-2 ${
-          size === "full" ? "px-5 pt-4 pb-3 border-b border-[var(--border-subtle)]" : ""
+        className={`flex-1 flex flex-col min-w-0 min-h-0 ${
+          isStickyEdge ? "p-3 md:p-3.5 space-y-2.5" : ""
         }`}
       >
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-bold">Saku Catatan</span>
-          <span className="px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[10px] font-mono">
-            {notes.length} halaman
-          </span>
-          {savedHint ? (
-            <span className="text-[11px] font-mono text-[var(--sage)]">
-              {savedHint}
+        {/* Compact Top Header */}
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 shrink-0 ${
+            size === "full" ? "px-5 pt-4 pb-3 border-b border-[var(--border-subtle)]" : ""
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-sm font-bold text-[var(--text-primary)]">Saku Catatan</span>
+            <span className="px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[10px] font-mono">
+              {notes.length}
             </span>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {/* Panel Mode */}
-          <div className="inline-flex rounded-full bg-[var(--inset)] border border-[var(--border-default)] p-0.5 text-[10px] font-semibold">
-            <button
-              type="button"
-              onClick={() => onChangePanelMode("right")}
-              className={`px-2.5 py-1 rounded-full cursor-pointer ${
-                panelMode === "right"
-                  ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
-                  : "text-[var(--text-secondary)]"
-              }`}
-            >
-              Kanan
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangePanelMode("bottom")}
-              className={`px-2.5 py-1 rounded-full cursor-pointer ${
-                panelMode === "bottom"
-                  ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
-                  : "text-[var(--text-secondary)]"
-              }`}
-            >
-              Bawah
-            </button>
+            {savedHint ? (
+              <span className="text-[11px] font-mono text-[var(--sage)] truncate">
+                {savedHint}
+              </span>
+            ) : null}
           </div>
 
-          {/* Drawer Size Switcher */}
-          <div className="inline-flex rounded-full bg-[var(--inset)] border border-[var(--border-default)] p-0.5 text-[10px] font-semibold">
-            {(
-              [
-                { id: "normal", label: "Normal" },
-                { id: "wide", label: "Lebar" },
-                { id: "full", label: "Penuh" },
-              ] as const
-            ).map((opt) => (
+          <div className="flex items-center gap-1.5">
+            {/* Single Kanan / Bawah Switch */}
+            <div className="inline-flex rounded-full bg-[var(--inset)] border border-[var(--border-default)] p-0.5">
               <button
-                key={opt.id}
                 type="button"
-                onClick={() => onChangeSize(opt.id)}
-                className={`px-2.5 py-1 rounded-full cursor-pointer ${
-                  size === opt.id
-                    ? "bg-[var(--surface-hover)] text-[var(--text-primary)] font-bold border border-[var(--amber-border)]"
-                    : "text-[var(--text-secondary)]"
+                onClick={() => {
+                  onChangePanelMode("right");
+                  persistCollapsed(false);
+                }}
+                title="Drawer di Kanan"
+                aria-label="Catatan di Kanan"
+                aria-pressed={panelMode === "right"}
+                className={`p-1.5 rounded-full cursor-pointer transition-colors ${
+                  panelMode === "right"
+                    ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                {opt.label}
+                <PanelRight className="w-3.5 h-3.5" />
               </button>
-            ))}
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onChangePanelMode("bottom");
+                  persistCollapsed(false);
+                }}
+                title="Drawer di Bawah"
+                aria-label="Catatan di Bawah"
+                aria-pressed={panelMode === "bottom"}
+                className={`p-1.5 rounded-full cursor-pointer transition-colors ${
+                  panelMode === "bottom"
+                    ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <PanelBottom className="w-3.5 h-3.5" />
+              </button>
+            </div>
 
-          {onClose ? (
+            {/* Single Fullscreen Toggle */}
             <button
               type="button"
-              onClick={onClose}
-              className="px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[10px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              onClick={() => onChangeSize(size === "full" ? "normal" : "full")}
+              title={size === "full" ? "Keluar Layar Penuh" : "Layar Penuh"}
+              aria-label={size === "full" ? "Keluar Layar Penuh" : "Layar Penuh"}
+              aria-pressed={size === "full"}
+              className="p-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--amber)] cursor-pointer transition-colors"
             >
-              Tutup
+              {size === "full" ? (
+                <Minimize2 className="w-3.5 h-3.5" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5" />
+              )}
             </button>
-          ) : null}
-        </div>
-      </div>
 
-      {/* Main Content Area (optional Notion Left Pages Sidebar in Penuh mode) */}
-      <div
-        className={`flex-1 flex flex-col ${
-          size === "full" ? "md:flex-row overflow-hidden" : "gap-2.5"
-        }`}
-      >
-        {/* Page Switcher: Left Tree in Fullscreen, Compact Horizontal Strip otherwise */}
+            {/* Edge Collapse Button (in Sticky Drawer) OR onClose (in Inline Drawer) */}
+            {isStickyEdge ? (
+              <button
+                type="button"
+                onClick={() => persistCollapsed(true)}
+                title={effectiveSide === "right" ? "Lipat ke Kanan" : "Lipat ke Bawah"}
+                aria-label={effectiveSide === "right" ? "Lipat ke Kanan" : "Lipat ke Bawah"}
+                className="p-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                {effectiveSide === "right" ? (
+                  <ChevronRight className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+            ) : onClose ? (
+              <button
+                type="button"
+                onClick={onClose}
+                title="Tutup Saku Catatan"
+                aria-label="Tutup Saku Catatan"
+                className="p-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Main Content Area */}
+        <div
+          className={`flex-1 flex flex-col min-h-0 ${
+            size === "full" ? "md:flex-row overflow-hidden" : "gap-2.5"
+          }`}
+        >
+        {/* Fullscreen Left Pages Tree */}
         {size === "full" ? (
-          <aside className="md:w-64 border-b md:border-b-0 md:border-r border-[var(--border-subtle)] bg-[var(--inset)] p-4 flex flex-col gap-2 overflow-y-auto">
-            <div className="flex items-center justify-between mb-1">
+          <aside className="w-full md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-[var(--border-subtle)] bg-[var(--inset)] p-3 overflow-y-auto space-y-2">
+            <div className="flex items-center justify-between">
               <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                Semua Halaman
+                Halaman ({notes.length})
               </span>
               <button
                 type="button"
                 onClick={onCreateNote}
-                className="px-2.5 py-1 rounded-lg bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold cursor-pointer"
+                title="Buat Halaman Baru"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[10px] font-bold cursor-pointer"
               >
-                + Baru
+                <Plus className="w-3 h-3" />
+                <span>Baru</span>
               </button>
             </div>
             {notes.length === 0 ? (
               <EmptyState
-                compact
                 title="Belum ada catatan"
-                description="Buat halaman pertama untuk catatan kerja, belajar, atau ide."
-                actionLabel="+ Catatan Pertama"
-                onAction={onCreateNote}
+                description="Buat halaman catatan baru."
+                compact
               />
             ) : (
-              notes.map((n) => (
-                <div
-                  key={n.id}
-                  className={`group flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs border cursor-pointer ${
-                    n.id === activeNoteId
-                      ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] font-bold"
-                      : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
-                  }`}
-                  onClick={() => onSelectNote(n.id)}
-                >
-                  <div className="min-w-0">
-                    <div className="truncate">{n.title || "Tanpa Judul"}</div>
-                    <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
-                      {n.courseSlug} · {n.moduleId}
-                    </div>
+              <div className="space-y-1">
+                {notes.map((n) => (
+                  <div
+                    key={n.id}
+                    className={`group flex items-center justify-between gap-1 rounded-xl px-2.5 py-2 text-xs cursor-pointer ${
+                      n.id === activeNoteId
+                        ? "bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] font-semibold"
+                        : "hover:bg-[var(--surface)] text-[var(--text-secondary)]"
+                    }`}
+                    onClick={() => onSelectNote(n.id)}
+                  >
+                    <span className="truncate">{n.title || n.moduleId}</span>
+                    {notes.length > 1 ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteNote(n.id);
+                        }}
+                        title="Hapus halaman"
+                        className="opacity-60 hover:opacity-100 text-[var(--coral)] p-0.5 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    ) : null}
                   </div>
-                  {notes.length > 1 ? (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteNote(n.id);
-                      }}
-                      title="Hapus catatan"
-                      className="opacity-70 hover:opacity-100 text-[var(--coral)] text-xs px-1 cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  ) : null}
-                </div>
-              ))
+                ))}
+              </div>
             )}
           </aside>
         ) : (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          /* Compact Horizontal Page Tabs */
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             {notes.map((n) => (
-              <div
+              <button
                 key={n.id}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] border shrink-0 cursor-pointer ${
-                  n.id === activeNoteId
-                    ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] font-bold"
-                    : "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
-                }`}
+                type="button"
                 onClick={() => onSelectNote(n.id)}
+                className={`px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap cursor-pointer border ${
+                  n.id === activeNoteId
+                    ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] font-semibold"
+                    : "bg-[var(--inset)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
               >
-                <span className="max-w-[140px] truncate">
-                  {n.title || "Tanpa Judul"}
+                <span className="max-w-[140px] truncate inline-block align-bottom">
+                  {n.title || `${n.courseSlug} · ${n.moduleId}`}
                 </span>
-                {notes.length > 1 ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteNote(n.id);
-                    }}
-                    title="Hapus halaman ini"
-                    className="text-[var(--text-muted)] hover:text-[var(--coral)] cursor-pointer"
-                  >
-                    ×
-                  </button>
-                ) : null}
-              </div>
+              </button>
             ))}
             <button
               type="button"
               onClick={onCreateNote}
-              className="px-3 py-1 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold shrink-0 cursor-pointer"
+              title="Tambah halaman catatan baru"
+              aria-label="Halaman Baru"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[var(--amber)] border border-dashed border-[var(--amber-border)] hover:bg-[var(--amber-tint)] cursor-pointer shrink-0 transition-colors active:scale-[0.97]"
             >
-              + Catatan Baru
+              <Plus className="w-3 h-3" />
+              <span>Baru</span>
             </button>
+            {notes.length > 1 && activeNoteId ? (
+              <button
+                type="button"
+                onClick={() => onDeleteNote(activeNoteId)}
+                title="Hapus halaman aktif"
+                aria-label="Hapus halaman aktif"
+                className="ml-auto p-1.5 rounded-full text-[var(--text-muted)] hover:text-[var(--coral)] cursor-pointer shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            ) : null}
           </div>
         )}
 
-        {/* Active Notion Document Body */}
+        {/* Editor Column */}
         <div
-          className={`flex-1 flex flex-col gap-3 ${
-            size === "full" ? "p-5 md:p-8 overflow-y-auto max-w-4xl mx-auto w-full" : ""
+          className={`flex-1 flex flex-col gap-2 min-w-0 min-h-0 ${
+            size === "full" ? "p-4 md:p-6 overflow-y-auto max-w-4xl mx-auto w-full" : ""
           }`}
         >
-          {/* Page H1 Title + Block View Switcher */}
+          {/* Page H1 Title + Clean Blok/Markdown Switch */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <input
               type="text"
               value={title}
-              onChange={(e) => onChangeTitle(e.target.value)}
+              onChange={(e) => recordAndApply(e.target.value, contentMd)}
               placeholder="Judul Halaman Catatan..."
-              className="flex-1 min-w-[180px] bg-transparent text-xl md:text-2xl font-bold tracking-tight focus:outline-none border-b border-transparent focus:border-[var(--amber-border)] pb-1"
+              className="flex-1 min-w-[160px] bg-transparent text-lg md:text-xl font-bold tracking-tight focus:outline-none border-b border-transparent focus:border-[var(--amber-border)] pb-0.5 text-[var(--text-primary)]"
             />
             <div className="inline-flex rounded-full bg-[var(--inset)] border border-[var(--border-default)] p-0.5 text-[10px] font-semibold">
               <button
                 type="button"
                 onClick={() => setEditorMode("blocks")}
-                className={`px-2.5 py-1 rounded-full cursor-pointer ${
+                className={`px-2.5 py-0.5 rounded-full cursor-pointer ${
                   editorMode === "blocks"
                     ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
                     : "text-[var(--text-secondary)]"
                 }`}
               >
-                Notion Blok
+                Blok
               </button>
               <button
                 type="button"
                 onClick={() => setEditorMode("markdown")}
-                className={`px-2.5 py-1 rounded-full cursor-pointer ${
+                className={`px-2.5 py-0.5 rounded-full cursor-pointer ${
                   editorMode === "markdown"
                     ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
                     : "text-[var(--text-secondary)]"
                 }`}
               >
-                Markdown
+                .md
               </button>
             </div>
           </div>
 
-          {/* Notion Block Formatting Toolbar */}
-          <div className="flex flex-wrap items-center gap-1 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-2 py-1.5">
-            {SLASH_COMMANDS.map((cmd) => (
+          {/* Clean Icon Toolbar + Undo/Redo */}
+          <div className="flex flex-wrap items-center gap-0.5 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-2 py-1">
+            {(
+              [
+                { kind: "h1", label: "Heading 1 (# )", Icon: Heading1 },
+                { kind: "h2", label: "Heading 2 (## )", Icon: Heading2 },
+                { kind: "h3", label: "Heading 3 (### )", Icon: Heading3 },
+                { kind: "todo", label: "Checklist ([] )", Icon: CheckSquare },
+                { kind: "bullet", label: "Bullet List (- )", Icon: List },
+                { kind: "callout", label: "Callout (> )", Icon: Quote },
+                { kind: "code", label: "Kode (```)", Icon: Code2 },
+                { kind: "divider", label: "Pembatas (---)", Icon: Minus },
+                { kind: "image", label: "Insert Gambar (atau paste Ctrl+V)", Icon: ImagePlus },
+                { kind: "video", label: "Embed Video YouTube", Icon: Youtube },
+              ] as const
+            ).map(({ kind, label, Icon }) => (
               <button
-                key={cmd.kind}
+                key={kind}
                 type="button"
-                onClick={() => applyToolbarCommand(cmd.kind)}
-                title={`${cmd.label} — ${cmd.hint}`}
-                className="px-2 py-1 rounded-lg text-[11px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--amber)] cursor-pointer transition-colors"
+                onClick={() => applyToolbarCommand(kind)}
+                title={label}
+                aria-label={label}
+                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--amber)] cursor-pointer transition-colors"
               >
-                {cmd.badge}
+                <Icon className="w-3.5 h-3.5" />
               </button>
             ))}
-            <span className="ml-auto text-[10px] font-mono text-[var(--text-muted)] px-1.5">
-              Ketik <kbd className="px-1 py-0.5 rounded bg-[var(--surface)] border border-[var(--border-default)]">/</kbd> untuk menu blok
+
+            <span className="mx-1 h-4 w-px bg-[var(--border-subtle)]" />
+
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={!canUndo}
+              title="Undo (Ctrl+Z)"
+              aria-label="Undo"
+              className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--amber)] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={!canRedo}
+              title="Redo (Ctrl+Shift+Z)"
+              aria-label="Redo"
+              className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--amber)] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+            >
+              <Redo2 className="w-3.5 h-3.5" />
+            </button>
+
+            <span className="ml-auto hidden sm:inline text-[10px] font-mono text-[var(--text-muted)] px-1.5">
+              Ctrl+B/I/E · Ctrl+Z · Ctrl+V gambar · /
             </span>
           </div>
 
-          {/* Visual Notion Blocks OR Raw Markdown */}
+          {/* Inline Video URL Bar */}
+          {videoPromptOpen ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                insertVideoEmbed(videoUrlInput);
+              }}
+              className="flex items-center gap-1.5 rounded-xl bg-[var(--inset)] border border-[var(--amber-border)] px-2.5 py-1.5"
+            >
+              <Youtube className="w-4 h-4 text-[var(--coral)] shrink-0" />
+              <input
+                type="url"
+                autoFocus
+                value={videoUrlInput}
+                onChange={(e) => setVideoUrlInput(e.target.value)}
+                placeholder="Tempel link YouTube (https://youtu.be/... atau youtube.com/watch?v=...)"
+                className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none min-w-0"
+              />
+              <button
+                type="submit"
+                className="px-2.5 py-1 rounded-lg bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold cursor-pointer"
+              >
+                Embed
+              </button>
+              <button
+                type="button"
+                onClick={() => setVideoPromptOpen(false)}
+                className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                aria-label="Batal embed video"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          ) : null}
+
+          {uploadingImage ? (
+            <div className="text-[11px] font-mono text-[var(--amber)] px-2">
+              Memproses & mengompres gambar...
+            </div>
+          ) : null}
+
+          {/* Clean Borderless Notion Canvas OR Raw Markdown */}
           {editorMode === "blocks" ? (
             <div
-              className={`rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-3 md:p-4 space-y-2 overflow-y-auto ${heightClass}`}
+              className={`rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-3 md:p-4 space-y-1 overflow-y-auto ${heightClass}`}
             >
               {blocks.map((block, idx) => (
                 <div key={idx} className="relative group">
-                  <div className="flex items-start gap-2">
-                    {/* Left Block Type Pill */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveBlockIdx(idx);
-                        setSlashIdx((prev) => (prev === idx ? null : idx));
-                      }}
-                      title="Ubah tipe blok atau sisipkan"
-                      className={`mt-1 w-7 h-6 shrink-0 rounded-lg text-[10px] font-mono font-bold border cursor-pointer transition-colors ${
-                        activeBlockIdx === idx
-                          ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)]"
-                          : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-muted)] opacity-75 group-hover:opacity-100"
-                      }`}
-                    >
-                      {KIND_BADGE[block.kind]}
-                    </button>
-
-                    {/* Block Content */}
-                    {block.kind === "divider" ? (
-                      <div className="flex-1 flex items-center gap-2 py-2.5">
-                        <hr className="flex-1 border-[var(--border-default)]" />
+                  {block.kind === "divider" ? (
+                    <div className="flex items-center gap-2 py-2 px-1">
+                      <hr className="flex-1 border-[var(--border-default)]" />
+                      <button
+                        type="button"
+                        onClick={() => deleteBlock(idx)}
+                        title="Hapus pembatas"
+                        className="opacity-0 group-hover:opacity-100 p-0.5 text-[var(--text-muted)] hover:text-[var(--coral)] cursor-pointer transition-opacity"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : block.kind === "image" ? (
+                    <div className="my-1.5 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] p-2.5 space-y-2">
+                      <div className="relative flex justify-center bg-[var(--inset)] rounded-xl overflow-hidden">
+                        <img
+                          src={block.src}
+                          alt={block.text || "Gambar Catatan"}
+                          className="max-h-72 w-auto object-contain rounded-lg"
+                        />
                         <button
                           type="button"
                           onClick={() => deleteBlock(idx)}
-                          className="text-[10px] text-[var(--text-muted)] hover:text-[var(--coral)] cursor-pointer"
+                          title="Hapus gambar"
+                          className="absolute top-2 right-2 p-1.5 rounded-full bg-black/65 text-white hover:bg-[var(--coral)] cursor-pointer transition-colors"
                         >
-                          hapus
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                    ) : block.kind === "code" ? (
-                      <div className="flex-1 rounded-xl bg-[var(--code-bg)] border border-[var(--border-default)] p-3 space-y-1.5">
-                        <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)]">
-                          <span>Kode ({block.lang || "text"})</span>
-                          <button
-                            type="button"
-                            onClick={() => deleteBlock(idx)}
-                            className="hover:text-[var(--coral)] cursor-pointer"
-                          >
-                            Hapus blok
-                          </button>
+                      <input
+                        type="text"
+                        value={block.text}
+                        onFocus={() => setActiveBlockIdx(idx)}
+                        onChange={(e) => {
+                          const next = blocks.map((b, i) =>
+                            i === idx ? { ...b, text: e.target.value } : b
+                          );
+                          commitBlocks(next);
+                        }}
+                        placeholder="Caption gambar..."
+                        className="w-full bg-transparent text-center text-[11px] text-[var(--text-muted)] focus:text-[var(--text-primary)] focus:outline-none"
+                      />
+                    </div>
+                  ) : block.kind === "video" ? (
+                    (() => {
+                      const info = extractVideoEmbed(block.src || block.text);
+                      return (
+                        <div className="my-1.5 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] p-2.5 space-y-2">
+                          {info?.provider === "youtube" ? (
+                            <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black">
+                              <iframe
+                                src={info.embedUrl}
+                                title={block.text || "Video Catatan"}
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                                className="w-full h-full border-0"
+                              />
+                            </div>
+                          ) : info?.provider === "direct" ? (
+                            <video
+                              src={info.embedUrl}
+                              controls
+                              className="w-full max-h-72 rounded-xl bg-black"
+                            />
+                          ) : (
+                            <div className="p-3 rounded-xl bg-[var(--inset)] text-xs text-[var(--coral)]">
+                              URL video tidak dikenali: {block.src || block.text}
+                            </div>
+                          )}
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+                            <span className="truncate font-mono">{block.src || block.text}</span>
+                            <button
+                              type="button"
+                              onClick={() => deleteBlock(idx)}
+                              className="text-[var(--text-muted)] hover:text-[var(--coral)] cursor-pointer shrink-0"
+                            >
+                              Hapus
+                            </button>
+                          </div>
                         </div>
-                        <textarea
-                          rows={Math.max(2, block.text.split("\n").length)}
-                          value={block.text}
-                          onFocus={() => setActiveBlockIdx(idx)}
+                      );
+                    })()
+                  ) : block.kind === "code" ? (
+                    <div className="my-1 rounded-xl bg-[var(--code-bg)] border border-[var(--border-default)] p-3 space-y-1.5">
+                      <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)]">
+                        <input
+                          type="text"
+                          value={block.lang || "ts"}
                           onChange={(e) => {
                             const next = blocks.map((b, i) =>
-                              i === idx ? { ...b, text: e.target.value } : b
+                              i === idx ? { ...b, lang: e.target.value } : b
                             );
                             commitBlocks(next);
                           }}
-                          placeholder="Tulis kode atau query SQL..."
-                          className="w-full bg-transparent text-[#EBD282] font-mono text-xs focus:outline-none resize-y"
+                          className="w-20 bg-transparent text-[var(--text-muted)] focus:text-[var(--amber)] focus:outline-none font-mono"
+                          aria-label="Bahasa kode"
                         />
+                        <button
+                          type="button"
+                          onClick={() => deleteBlock(idx)}
+                          className="hover:text-[var(--coral)] cursor-pointer"
+                        >
+                          Hapus
+                        </button>
                       </div>
-                    ) : (
-                      <div
-                        className={`flex-1 flex items-start gap-2 rounded-xl px-2 py-1 ${
-                          block.kind === "callout"
-                            ? "bg-[var(--amber-tint)] border-l-4 border-[var(--amber)] px-3 py-2"
-                            : ""
-                        }`}
-                      >
-                        {block.kind === "todo" ? (
+                      <textarea
+                        rows={Math.max(2, block.text.split("\n").length)}
+                        value={block.text}
+                        onFocus={() => setActiveBlockIdx(idx)}
+                        onChange={(e) => {
+                          const next = blocks.map((b, i) =>
+                            i === idx ? { ...b, text: e.target.value } : b
+                          );
+                          commitBlocks(next);
+                        }}
+                        onKeyDown={(e) => {
+                          handleShortcutKeyDown(e);
+                        }}
+                        placeholder="Tulis kode atau query SQL..."
+                        className="w-full bg-transparent text-[#EBD282] font-mono text-xs focus:outline-none resize-y"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      className={`flex items-start gap-2.5 rounded-xl px-2 py-0.5 transition-colors ${
+                        block.kind === "callout"
+                          ? "bg-[var(--amber-tint)] border-l-4 border-[var(--amber)] px-3 py-2 my-1"
+                          : "hover:bg-[var(--surface)]/45"
+                      }`}
+                    >
+                      {block.kind === "todo" ? (
+                        <span className="w-4 h-[22px] flex items-center justify-center shrink-0">
                           <input
                             type="checkbox"
                             checked={Boolean(block.checked)}
@@ -630,108 +1543,207 @@ export function NotionNotesDrawer({
                               const next = blocks.map((b, i) =>
                                 i === idx ? { ...b, checked: !b.checked } : b
                               );
-                              commitBlocks(next);
+                              commitBlocks(next, true);
                             }}
-                            className="mt-1.5 accent-[var(--amber)] w-4 h-4 cursor-pointer shrink-0"
+                            className="accent-[var(--amber)] w-3.5 h-3.5 rounded cursor-pointer"
                           />
-                        ) : null}
+                        </span>
+                      ) : null}
 
-                        {block.kind === "bullet" ? (
-                          <span className="mt-1 text-[var(--amber)] font-bold shrink-0">
-                            •
-                          </span>
-                        ) : null}
+                      {block.kind === "bullet" ? (
+                        <span
+                          aria-hidden="true"
+                          className="w-4 h-[22px] flex items-center justify-center shrink-0"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
+                        </span>
+                      ) : null}
 
-                        <textarea
-                          rows={1}
-                          ref={(el) => autoSize(el)}
-                          value={block.text}
-                          onFocus={() => setActiveBlockIdx(idx)}
-                          onInput={(e) => autoSize(e.currentTarget)}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            const next = blocks.map((b, i) =>
-                              i === idx ? { ...b, text: val } : b
-                            );
-                            commitBlocks(next);
-                            if (val.startsWith("/")) {
-                              setSlashIdx(idx);
-                              setSlashHighlight(0);
-                            } else if (slashIdx === idx) {
-                              setSlashIdx(null);
-                            }
-                          }}
-                          onKeyDown={(e) => {
-                            if (slashIdx === idx && filteredSlash.length > 0) {
-                              if (e.key === "ArrowDown") {
-                                e.preventDefault();
-                                setSlashHighlight(
-                                  (h) => (h + 1) % filteredSlash.length
-                                );
-                                return;
-                              }
-                              if (e.key === "ArrowUp") {
-                                e.preventDefault();
-                                setSlashHighlight(
-                                  (h) =>
-                                    (h - 1 + filteredSlash.length) %
-                                    filteredSlash.length
-                                );
-                                return;
-                              }
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                convertBlock(
-                                  idx,
-                                  filteredSlash[slashHighlight].kind
-                                );
-                                return;
+                      <textarea
+                        rows={1}
+                        ref={(el) => {
+                          blockInputRefs.current[idx] = el;
+                        }}
+                        value={block.text}
+                        onFocus={() => setActiveBlockIdx(idx)}
+                        onInput={(e) => autoSize(e.currentTarget)}
+                        onPaste={(e) => {
+                          const items = e.clipboardData?.items;
+                          if (items) {
+                            const imageFiles: File[] = [];
+                            for (const item of Array.from(items)) {
+                              if (item.type.startsWith("image/")) {
+                                const file = item.getAsFile();
+                                if (file) imageFiles.push(file);
                               }
                             }
-                            if (e.key === "Enter" && !e.shiftKey) {
+                            if (imageFiles.length > 0) {
                               e.preventDefault();
-                              const continueKind =
-                                block.kind === "todo" || block.kind === "bullet"
-                                  ? block.kind
-                                  : "text";
-                              insertBlockAfter(idx, continueKind);
-                            } else if (
-                              e.key === "Backspace" &&
-                              block.text === "" &&
-                              blocks.length > 1
-                            ) {
-                              e.preventDefault();
-                              if (block.kind !== "text") {
-                                convertBlock(idx, "text", false);
-                              } else {
-                                deleteBlock(idx);
-                              }
+                              void handleInsertImageFiles(imageFiles, idx);
+                              return;
                             }
-                          }}
-                          placeholder={
-                            idx === 0
-                              ? "Ketik catatan atau '/' untuk Heading 1, To-Do, Callout..."
-                              : "Ketik '/' untuk blok..."
                           }
-                          className={`w-full bg-transparent focus:outline-none resize-none overflow-hidden leading-snug ${
-                            block.kind === "h1"
-                              ? "text-2xl font-bold tracking-tight text-[var(--text-primary)] py-1"
-                              : block.kind === "h2"
-                              ? "text-lg font-bold text-[var(--text-primary)] py-0.5"
-                              : block.kind === "h3"
-                              ? "text-base font-semibold text-[var(--text-primary)]"
-                              : block.kind === "todo" && block.checked
-                              ? "text-sm line-through text-[var(--text-muted)]"
-                              : "text-sm text-[var(--text-secondary)]"
-                          }`}
-                        />
-                      </div>
-                    )}
-                  </div>
+                          const pastedText = e.clipboardData?.getData("text/plain")?.trim() || "";
+                          if (
+                            block.text.trim() === "" &&
+                            /^https?:\/\/\S+$/i.test(pastedText) &&
+                            extractVideoEmbed(pastedText)?.provider === "youtube"
+                          ) {
+                            e.preventDefault();
+                            insertVideoEmbed(pastedText, idx);
+                          }
+                        }}
+                        onChange={(e) => {
+                          const val = e.target.value;
+
+                          // Live Notion-style markdown prefix triggers
+                          if (block.kind === "text") {
+                            if (val === "# ") {
+                              commitBlocks(
+                                blocks.map((b, i) => (i === idx ? { kind: "h1", text: "" } : b)),
+                                true
+                              );
+                              return;
+                            }
+                            if (val === "## ") {
+                              commitBlocks(
+                                blocks.map((b, i) => (i === idx ? { kind: "h2", text: "" } : b)),
+                                true
+                              );
+                              return;
+                            }
+                            if (val === "### ") {
+                              commitBlocks(
+                                blocks.map((b, i) => (i === idx ? { kind: "h3", text: "" } : b)),
+                                true
+                              );
+                              return;
+                            }
+                            if (val === "- " || val === "* ") {
+                              commitBlocks(
+                                blocks.map((b, i) => (i === idx ? { kind: "bullet", text: "" } : b)),
+                                true
+                              );
+                              return;
+                            }
+                            if (val === "[] " || val === "[ ] ") {
+                              commitBlocks(
+                                blocks.map((b, i) =>
+                                  i === idx ? { kind: "todo", text: "", checked: false } : b
+                                ),
+                                true
+                              );
+                              return;
+                            }
+                            if (val === "> ") {
+                              commitBlocks(
+                                blocks.map((b, i) => (i === idx ? { kind: "callout", text: "" } : b)),
+                                true
+                              );
+                              return;
+                            }
+                            if (val === "```") {
+                              commitBlocks(
+                                blocks.map((b, i) =>
+                                  i === idx ? { kind: "code", text: "", lang: "ts" } : b
+                                ),
+                                true
+                              );
+                              return;
+                            }
+                            if (val === "---") {
+                              const next = [...blocks];
+                              next.splice(idx, 1, { kind: "divider", text: "" }, { kind: "text", text: "" });
+                              commitBlocks(next, true);
+                              focusBlock(idx + 1);
+                              return;
+                            }
+                          }
+
+                          const next = blocks.map((b, i) =>
+                            i === idx ? { ...b, text: val } : b
+                          );
+                          commitBlocks(next);
+                          if (val.startsWith("/")) {
+                            setSlashIdx(idx);
+                            setSlashHighlight(0);
+                          } else if (slashIdx === idx) {
+                            setSlashIdx(null);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (handleShortcutKeyDown(e, idx)) return;
+
+                          if (slashIdx === idx && filteredSlash.length > 0) {
+                            if (e.key === "ArrowDown") {
+                              e.preventDefault();
+                              setSlashHighlight((h) => (h + 1) % filteredSlash.length);
+                              return;
+                            }
+                            if (e.key === "ArrowUp") {
+                              e.preventDefault();
+                              setSlashHighlight(
+                                (h) => (h - 1 + filteredSlash.length) % filteredSlash.length
+                              );
+                              return;
+                            }
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              convertBlock(idx, filteredSlash[slashHighlight].kind);
+                              return;
+                            }
+                          }
+
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            if (
+                              (block.kind === "bullet" || block.kind === "todo") &&
+                              block.text.trim() === ""
+                            ) {
+                              convertBlock(idx, "text", false);
+                              return;
+                            }
+                            const continueKind =
+                              block.kind === "todo" || block.kind === "bullet"
+                                ? block.kind
+                                : "text";
+                            insertBlockAfter(idx, continueKind);
+                          } else if (
+                            e.key === "Backspace" &&
+                            block.text === "" &&
+                            blocks.length > 1
+                          ) {
+                            e.preventDefault();
+                            if (block.kind !== "text") {
+                              convertBlock(idx, "text", false);
+                            } else {
+                              deleteBlock(idx);
+                            }
+                          }
+                        }}
+                        placeholder={
+                          idx === 0
+                            ? "Ketik catatan, '-' bullet, '#' judul, '/' menu blok..."
+                            : "Ketik '/' untuk blok..."
+                        }
+                        className={`w-full bg-transparent focus:outline-none resize-none overflow-hidden ${
+                          block.kind === "h1"
+                            ? "text-xl font-bold tracking-tight text-[var(--text-primary)] leading-snug py-0.5"
+                            : block.kind === "h2"
+                            ? "text-base font-bold text-[var(--text-primary)] leading-snug py-0.5"
+                            : block.kind === "h3"
+                            ? "text-sm font-semibold text-[var(--text-primary)] leading-snug"
+                            : block.kind === "todo" && block.checked
+                            ? "text-sm leading-[22px] line-through text-[var(--text-muted)]"
+                            : "text-sm leading-[22px] text-[var(--text-secondary)]"
+                        }`}
+                      />
+                    </div>
+                  )}
 
                   {/* Floating Slash Menu Popup */}
                   {slashIdx === idx ? (
-                    <div className="mt-1 ml-9 w-64 rounded-2xl bg-[var(--surface)] border border-[var(--amber-border)] shadow-2xl p-1.5 z-40">
+                    <div className="mt-1 ml-2 w-64 rounded-2xl bg-[var(--surface)] border border-[var(--amber-border)] shadow-2xl p-1.5 z-40">
                       <div className="px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
                         Pilih Blok Notion
                       </div>
@@ -755,9 +1767,7 @@ export function NotionNotesDrawer({
                               {cmd.badge}
                             </span>
                             <div className="min-w-0">
-                              <div className="font-semibold leading-tight">
-                                {cmd.label}
-                              </div>
+                              <div className="font-semibold leading-tight">{cmd.label}</div>
                               <div className="text-[10px] text-[var(--text-muted)] truncate">
                                 {cmd.hint}
                               </div>
@@ -773,40 +1783,47 @@ export function NotionNotesDrawer({
               <button
                 type="button"
                 onClick={() => insertBlockAfter(blocks.length - 1, "text")}
-                className="w-full text-left px-9 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)] cursor-pointer"
+                className="w-full text-left px-2 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)] cursor-pointer"
               >
-                + Tambah blok baru...
+                + Tambah baris...
               </button>
             </div>
           ) : (
             <textarea
               ref={rawTextareaRef}
               value={contentMd}
-              onChange={(e) => onChangeContent(e.target.value)}
+              onChange={(e) => recordAndApply(title, e.target.value)}
+              onKeyDown={(e) => {
+                handleShortcutKeyDown(e);
+              }}
               placeholder="# Judul Besar&#10;## Subjudul&#10;- [ ] Tugas..."
               className={`w-full rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-3.5 font-mono text-xs focus:outline-none focus:border-[var(--amber)] ${heightClass}`}
             />
           )}
 
-          {/* Footer Save & Export */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          {/* Clean Footer Export & Save */}
+          <div className="flex items-center justify-between gap-2 pt-0.5 shrink-0">
             <button
               type="button"
               onClick={onExportMd}
-              className="px-3.5 py-1.5 rounded-xl bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold cursor-pointer hover:border-[var(--amber-border)]"
+              title="Download Markdown (.md)"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer hover:border-[var(--amber-border)]"
             >
-              Export .md
+              <Download className="w-3.5 h-3.5" />
+              <span>Export .md</span>
             </button>
             <button
               type="button"
               onClick={onSave}
               disabled={saving}
-              className="px-4 py-1.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-60 hover:opacity-95"
             >
-              {saving ? "Menyimpan..." : "Simpan Catatan"}
+              <Save className="w-3.5 h-3.5" />
+              <span>{saving ? "Menyimpan..." : "Simpan"}</span>
             </button>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

@@ -1,47 +1,1182 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Circle,
+  Clock,
+  Copy,
+  Download,
+  ExternalLink,
+  FileText,
+  Flame,
+  ListTree,
+  Loader2,
+  Mic,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Play,
+  Plus,
+  Search,
+  Sparkles,
+  Square,
+  Volume2,
+  X,
+  Youtube,
+} from "lucide-react";
 import { CielShell } from "./CielShell";
+import { showCielToast } from "./CielToast";
 import { EmptyState } from "./EmptyState";
-import { MarkdownLesson } from "./MarkdownLesson";
+import { MarkdownLesson, type LessonFontSize } from "./MarkdownLesson";
 import { NotionNotesDrawer, type NotePage } from "./NotionNotesDrawer";
+import { extractVideoEmbed, parseClockToSeconds } from "@/lib/media-embed";
 import type {
+  GeneratedCourseBundle,
   LearnCatalogEntry,
   LearnCourseDetail,
+  LearnDiagramSpec,
   LearnQuizData,
   LearnTrackItem,
 } from "@/lib/learn";
+import {
+  DEFAULT_EXTERNAL_COURSES,
+  type ExternalCourseEntry,
+  type ExternalCoursePlatform,
+} from "@/lib/learn-external";
 
 interface LearnStudioClientProps {
   initialCatalog: LearnCatalogEntry[];
+  initialCompletedByCourse?: Record<string, string[]>;
   initialSlug?: string;
+}
+
+interface QuizAttemptRow {
+  id: string;
+  quizId: string;
+  scorePct: number;
+  passed: boolean;
+  createdAt: string;
+}
+
+interface MiniChatBubble {
+  id: string;
+  role: "user" | "ciel";
+  text: string;
+}
+
+const CATEGORY_FILTERS = [
+  "Semua",
+  "Frontend",
+  "Backend & SQL",
+  "System Design",
+  "English Speaking",
+  "Bedah Repo",
+  "Custom",
+] as const;
+
+type CategoryFilter = (typeof CATEGORY_FILTERS)[number];
+
+const FONT_CYCLE: LessonFontSize[] = ["sm", "base", "lg"];
+
+const SHADOWING_SENTENCES = [
+  "Yesterday I finalized the multi-schema Postgres migration and Telegram webhook mirror.",
+  "Today I'm implementing the two-mode Markdown notes panel and wiring unit tests.",
+  "We kept the stack as a single Next.js TypeScript monolith at zero cost.",
+] as const;
+
+interface BrowserSpeechRecognitionAlternative {
+  transcript: string;
+}
+
+interface BrowserSpeechRecognitionResult {
+  isFinal: boolean;
+  length: number;
+  [index: number]: BrowserSpeechRecognitionAlternative;
+}
+
+interface BrowserSpeechRecognitionEvent {
+  results: {
+    length: number;
+    [index: number]: BrowserSpeechRecognitionResult;
+  };
+}
+
+interface BrowserSpeechRecognitionErrorEvent {
+  error?: string;
+}
+
+interface BrowserSpeechRecognition {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  continuous: boolean;
+  onresult: ((event: BrowserSpeechRecognitionEvent) => void) | null;
+  onerror: ((event: BrowserSpeechRecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type BrowserSpeechRecognitionCtor = new () => BrowserSpeechRecognition;
+
+interface ShadowingWindow extends Window {
+  SpeechRecognition?: BrowserSpeechRecognitionCtor;
+  webkitSpeechRecognition?: BrowserSpeechRecognitionCtor;
+}
+
+interface ShadowingResult {
+  transcript: string;
+  accuracyPct: number;
+  matchedWords: string[];
+  missedWords: string[];
+  provider: "browser_stt" | "groq_whisper";
+}
+
+/**
+ * Client-safe mirror of lib/learn.ts#scoreShadowingTranscript.
+ * lib/learn.ts imports node:fs/promises at top level, so runtime-importing it
+ * in a "use client" component breaks Next.js client bundling.
+ */
+function scoreShadowingTranscript(
+  expected: string,
+  spoken: string
+): { accuracyPct: number; matchedWords: string[]; missedWords: string[] } {
+  const norm = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9\s']/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+
+  const expectedWords = norm(expected);
+  const spokenSet = new Set(norm(spoken));
+
+  if (expectedWords.length === 0) {
+    return { accuracyPct: 0, matchedWords: [], missedWords: [] };
+  }
+
+  const matchedWords: string[] = [];
+  const missedWords: string[] = [];
+  for (const w of expectedWords) {
+    if (spokenSet.has(w)) {
+      matchedWords.push(w);
+    } else {
+      missedWords.push(w);
+    }
+  }
+  const accuracyPct = Math.round((matchedWords.length / expectedWords.length) * 100);
+  return { accuracyPct, matchedWords, missedWords };
+}
+
+const COURSE_ARCHITECT_PROMPT = `Gunakan skill \`course-architect\` untuk membuat kursus baru di D:\\PERSONAL PROJECT\\ciel-learn.
+Topik: [Tulis topik kursus, mis. Next.js App Router & Caching]
+Kategori: [Frontend | Backend & SQL | System Design | English Speaking | Bedah Repo | Custom]
+Target Due Date: [YYYY-MM-DD]
+Sertakan:
+- Update catalog.json & courses/<slug>/course.json
+- Minimal 3 modul Markdown (.md) dengan frontmatter, banyak analogi sehari-hari (\`\`\`analogi), diagram alur inline (\`\`\`diagram), tabel perbandingan, ilustrasi gambar jika relevan, dan poin Saku Catatan
+- 1 file kuis JSON (passingScore 75, 4 soal konseptual)`;
+
+function createStarterNote(
+  courseSlug?: string,
+  panelMode: "right" | "bottom" = "right"
+): NotePage {
+  return {
+    id: "draft_initial",
+    courseSlug: courseSlug || "personal",
+    moduleId: "catatan-1",
+    title: "Catatan 1",
+    contentMd:
+      "# Catatan 1\n\n- Tulis ringkasan atau poin belajar di sini, atau ketik `/` untuk blok Notion.\n",
+    panelMode,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function matchesCategoryFilter(rawCategory: string, filter: CategoryFilter): boolean {
+  if (filter === "Semua") return true;
+  const c = rawCategory.trim().toLowerCase();
+  switch (filter) {
+    case "Frontend":
+      return c === "frontend" || c.includes("frontend") || c.includes("react");
+    case "Backend & SQL":
+      return (
+        c === "backend & sql" ||
+        c === "database" ||
+        c === "backend" ||
+        c.includes("sql") ||
+        c.includes("postgres")
+      );
+    case "System Design":
+      return c === "system design" || c.includes("system") || c.includes("arch");
+    case "English Speaking":
+      return (
+        c === "english speaking" ||
+        c === "language" ||
+        c.includes("english") ||
+        c.includes("speaking")
+      );
+    case "Bedah Repo":
+      return c === "bedah repo" || c.includes("repo");
+    case "Custom":
+      return c === "custom";
+    default:
+      return true;
+  }
+}
+
+function formatCategoryLabel(rawCategory: string): string {
+  const c = rawCategory.trim().toLowerCase();
+  if (c === "database") return "Backend & SQL";
+  if (c === "language") return "English Speaking";
+  return rawCategory;
+}
+
+function isSqlCourse(course: LearnCatalogEntry): boolean {
+  const slug = course.slug.toLowerCase();
+  const cat = course.category.toLowerCase();
+  return (
+    slug.includes("sql") ||
+    slug.includes("postgres") ||
+    cat.includes("database") ||
+    cat.includes("sql")
+  );
+}
+
+function getCourseProgress(
+  course: LearnCatalogEntry,
+  completedByCourse: Record<string, string[]>
+) {
+  const total = course.reportedTotalModules || course.modulesCount || 1;
+  const completedIds = completedByCourse[course.slug] || [];
+  const done = Math.min(total, completedIds.length);
+  const pct = done === 0 ? 0 : Math.min(100, Math.round((done / total) * 100));
+  return { done, total, pct };
+}
+
+function formatTimer(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const mm = String(Math.floor(safe / 60)).padStart(2, "0");
+  const ss = String(safe % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
+function formatAttemptDate(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) {
+    return iso.slice(0, 16).replace("T", " ");
+  }
+  return parsed.toLocaleString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+function HeroOrbitalThumbnail() {
+  return (
+    <svg
+      viewBox="0 0 144 80"
+      aria-hidden="true"
+      className="w-full h-full"
+    >
+      <ellipse
+        cx="72"
+        cy="40"
+        rx="44"
+        ry="24"
+        fill="none"
+        stroke="var(--amber-border)"
+        strokeWidth="1.2"
+      />
+      <ellipse
+        cx="72"
+        cy="40"
+        rx="26"
+        ry="14"
+        fill="none"
+        stroke="var(--tone-2)"
+        strokeOpacity="0.45"
+        strokeWidth="1"
+      />
+      <circle cx="72" cy="40" r="8" fill="var(--amber)" />
+      <rect
+        x="16"
+        y="22"
+        width="34"
+        height="16"
+        rx="5"
+        fill="var(--surface)"
+        stroke="var(--amber-border)"
+        strokeWidth="1"
+      />
+      <rect
+        x="94"
+        y="46"
+        width="34"
+        height="14"
+        rx="5"
+        fill="var(--surface)"
+        stroke="var(--amber-border)"
+        strokeWidth="1"
+      />
+    </svg>
+  );
+}
+
+function CourseCoverVisual({ course }: { course: LearnCatalogEntry }) {
+  if (isSqlCourse(course)) {
+    return (
+      <>
+        <img
+          src="/assets/learn-sql-cover.png"
+          alt={course.title}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/25 pointer-events-none" />
+      </>
+    );
+  }
+
+  const cat = course.category.toLowerCase();
+  const slug = course.slug.toLowerCase();
+
+  if (slug.includes("ai-mastery") || slug.includes("llm") || slug.includes("agent")) {
+    return (
+      <>
+        <img
+          src="/assets/learn-ai-mastery-cover.jpg"
+          alt={course.title}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/25 pointer-events-none" />
+      </>
+    );
+  }
+
+  if (cat.includes("language") || cat.includes("english") || course.voiceDrillNextPhase) {
+    const heights = [18, 30, 44, 24, 54, 64, 38, 48, 28, 36, 18];
+    return (
+      <svg viewBox="0 0 320 112" aria-hidden="true" className="w-full h-full">
+        <circle cx="160" cy="56" r="46" fill="var(--surface)" opacity="0.55" />
+        {heights.map((h, idx) => {
+          const x = 92 + idx * 12;
+          const y = 56 - h / 2;
+          const fill =
+            idx === 5
+              ? "var(--amber)"
+              : idx % 3 === 0
+              ? "var(--tone-3)"
+              : "var(--tone-2)";
+          return (
+            <rect
+              key={idx}
+              x={x}
+              y={y}
+              width="6"
+              height={h}
+              rx="3"
+              fill={fill}
+              opacity={idx === 5 ? 1 : 0.8}
+            />
+          );
+        })}
+      </svg>
+    );
+  }
+
+  if (cat.includes("frontend") || slug.includes("react")) {
+    return (
+      <svg viewBox="0 0 320 112" aria-hidden="true" className="w-full h-full">
+        <circle cx="160" cy="56" r="48" fill="var(--surface)" opacity="0.55" />
+        <ellipse
+          cx="160"
+          cy="56"
+          rx="96"
+          ry="40"
+          fill="none"
+          stroke="var(--amber-border)"
+          strokeWidth="1.2"
+        />
+        <ellipse
+          cx="160"
+          cy="56"
+          rx="54"
+          ry="24"
+          fill="none"
+          stroke="var(--tone-2)"
+          strokeOpacity="0.45"
+          strokeWidth="1"
+        />
+        <circle cx="160" cy="56" r="10" fill="var(--amber)" />
+        <rect
+          x="232"
+          y="70"
+          width="44"
+          height="16"
+          rx="5"
+          fill="var(--surface)"
+          stroke="var(--amber-border)"
+          strokeWidth="1"
+        />
+      </svg>
+    );
+  }
+
+  if (cat.includes("repo")) {
+    const bars = [14, 22, 18, 36, 26, 48, 40];
+    return (
+      <svg viewBox="0 0 320 112" aria-hidden="true" className="w-full h-full">
+        {bars.map((h, idx) => (
+          <rect
+            key={idx}
+            x={72 + idx * 26}
+            y={86 - h}
+            width="16"
+            height={h}
+            rx="4"
+            fill={idx >= 4 ? "var(--amber)" : "var(--tone-4)"}
+            opacity={idx === 5 ? 1 : idx >= 4 ? 0.85 : 0.75}
+          />
+        ))}
+      </svg>
+    );
+  }
+
+  if (cat.includes("custom")) {
+    const dots = [72, 130, 190, 248];
+    return (
+      <svg viewBox="0 0 320 112" aria-hidden="true" className="w-full h-full">
+        <line
+          x1="72"
+          y1="56"
+          x2="248"
+          y2="56"
+          stroke="var(--border-default)"
+          strokeWidth="1.5"
+        />
+        {dots.map((cx, idx) => (
+          <circle
+            key={cx}
+            cx={cx}
+            cy="56"
+            r={idx === 2 ? 10 : 7}
+            fill={idx === 3 ? "var(--tone-4)" : idx === 2 ? "var(--amber)" : "var(--tone-2)"}
+          />
+        ))}
+      </svg>
+    );
+  }
+
+  // System Design / default node blocks
+  return (
+    <svg viewBox="0 0 320 112" aria-hidden="true" className="w-full h-full">
+      <line
+        x1="92"
+        y1="58"
+        x2="228"
+        y2="58"
+        stroke="var(--border-default)"
+        strokeWidth="1.5"
+      />
+      <rect
+        x="58"
+        y="42"
+        width="38"
+        height="32"
+        rx="8"
+        fill="var(--surface)"
+        stroke="var(--border-default)"
+        strokeWidth="1.2"
+      />
+      <rect
+        x="136"
+        y="36"
+        width="48"
+        height="44"
+        rx="10"
+        fill="var(--surface)"
+        stroke="var(--amber)"
+        strokeWidth="1.4"
+      />
+      <rect
+        x="224"
+        y="42"
+        width="38"
+        height="32"
+        rx="8"
+        fill="var(--surface)"
+        stroke="var(--amber-border)"
+        strokeWidth="1.2"
+      />
+    </svg>
+  );
+}
+
+function getBranchToneClass(tone?: string): string {
+  switch (tone) {
+    case "sage":
+      return "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]";
+    case "coral":
+      return "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]";
+    case "amber":
+    case "warning":
+      return "bg-[var(--surface)] border-[var(--amber-border)] text-[var(--amber)]";
+    default:
+      return "bg-[var(--surface)] border-[var(--border-default)] text-[var(--text-primary)]";
+  }
+}
+
+function DiagramCard({ diagram }: { diagram: LearnDiagramSpec }) {
+  const nodes = diagram.nodes || [];
+  if (nodes.length === 0) return null;
+
+  const coreNode =
+    nodes.find((n) => n.tone === "primary") ||
+    nodes[Math.floor(nodes.length / 2)] ||
+    nodes[0];
+  const branchNodes = nodes.filter((n) => n.id !== coreNode.id);
+  const mid = Math.ceil(branchNodes.length / 2);
+  const leftNodes = branchNodes.slice(0, mid);
+  const rightNodes = branchNodes.slice(mid);
+  const compactThreeNode = nodes.length <= 3;
+
+  return (
+    <div className="rounded-2xl bg-[var(--amber-tint)] border border-[var(--amber-border)] p-4 sm:p-5">
+      <div className="text-xs font-bold text-center text-[var(--text-primary)] mb-3.5">
+        {diagram.title}
+      </div>
+
+      <div
+        className={
+          compactThreeNode
+            ? "grid grid-cols-3 items-center gap-2 sm:gap-3"
+            : "grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2.5 sm:gap-3"
+        }
+      >
+        {/* Left branch nodes */}
+        <div className="flex flex-col gap-2">
+          {leftNodes.map((node) => (
+            <div key={node.id} className="flex items-center gap-1.5">
+              <div
+                className={`flex-1 rounded-xl border px-2.5 py-2 text-center text-[11px] font-bold leading-tight shadow-xs ${getBranchToneClass(
+                  node.tone
+                )}`}
+              >
+                {node.label}
+              </div>
+              <span
+                aria-hidden="true"
+                className="hidden sm:block w-4 h-px bg-[var(--amber-border)] shrink-0"
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Central dark core node */}
+        <div className="flex items-center justify-center">
+          <div className="w-full sm:w-auto min-w-[96px] rounded-xl bg-[var(--rail-bg)] border-2 border-[var(--amber)] px-3.5 py-2.5 text-center shadow-sm">
+            <span
+              aria-hidden="true"
+              className="w-2 h-2 rounded-full bg-[var(--amber)] mx-auto mb-1 block"
+            />
+            <span className="text-xs font-bold text-[#F5F1E8] block leading-tight">
+              {coreNode.label}
+            </span>
+          </div>
+        </div>
+
+        {/* Right branch nodes */}
+        <div className="flex flex-col gap-2">
+          {rightNodes.map((node) => (
+            <div key={node.id} className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="hidden sm:block w-4 h-px bg-[var(--amber-border)] shrink-0"
+              />
+              <div
+                className={`flex-1 rounded-xl border px-2.5 py-2 text-center text-[11px] font-bold leading-tight shadow-xs ${getBranchToneClass(
+                  node.tone
+                )}`}
+              >
+                {node.label}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VoiceShadowingCard() {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [ttsRate, setTtsRate] = useState<0.85 | 1.0>(1.0);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [interimText, setInterimText] = useState("");
+  const [speechError, setSpeechError] = useState("");
+  const [result, setResult] = useState<ShadowingResult | null>(null);
+
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const latestTranscriptRef = useRef("");
+  const sttErroredRef = useRef(false);
+
+  const activeSentence = SHADOWING_SENTENCES[activeIdx] || SHADOWING_SENTENCES[0];
+
+  const stopMediaTracks = useCallback(() => {
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+      mediaStreamRef.current = null;
+    }
+  }, []);
+
+  const stopAllAudio = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+
+    if (recognitionRef.current) {
+      const rec = recognitionRef.current;
+      recognitionRef.current = null;
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      try {
+        rec.abort();
+      } catch {
+        // Ignore already-stopped recognition
+      }
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {
+        // Ignore already-stopped recorder
+      }
+    }
+    mediaRecorderRef.current = null;
+    stopMediaTracks();
+    setIsListening(false);
+  }, [stopMediaTracks]);
+
+  useEffect(() => {
+    return () => {
+      stopAllAudio();
+    };
+  }, [stopAllAudio]);
+
+  function handleSelectSentence(idx: number) {
+    stopAllAudio();
+    setActiveIdx(idx);
+    setInterimText("");
+    setSpeechError("");
+    setResult(null);
+  }
+
+  function handleSpeakTts() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setSpeechError("Web SpeechSynthesis tidak tersedia di browser ini.");
+      return;
+    }
+    setSpeechError("");
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(activeSentence);
+    utterance.lang = "en-US";
+    utterance.rate = ttsRate;
+    const voices = window.speechSynthesis.getVoices();
+    const enVoice =
+      voices.find((v) => v.lang.toLowerCase() === "en-us") ||
+      voices.find((v) => v.lang.toLowerCase().startsWith("en"));
+    if (enVoice) {
+      utterance.voice = enVoice;
+    }
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => {
+      setIsSpeaking(false);
+      setSpeechError("Gagal memutar audio TTS browser.");
+    };
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  async function startMediaRecorderFallback(targetSentence: string) {
+    if (
+      typeof window === "undefined" ||
+      typeof MediaRecorder === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
+      setSpeechError(
+        "Browser ini belum mendukung SpeechRecognition maupun MediaRecorder."
+      );
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm")
+        ? "audio/webm"
+        : "";
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          chunks.push(ev.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        stopMediaTracks();
+        mediaRecorderRef.current = null;
+        setIsListening(false);
+        const blob = new Blob(chunks, {
+          type: recorder.mimeType || "audio/webm",
+        });
+        if (blob.size === 0) {
+          setSpeechError("Rekaman audio kosong. Coba ucapkan lagi.");
+          return;
+        }
+        setIsProcessing(true);
+        try {
+          const form = new FormData();
+          form.append("file", blob, "shadowing.webm");
+          form.append("expectedText", targetSentence);
+          const res = await fetch("/api/learn/speech", {
+            method: "POST",
+            body: form,
+          });
+          const json = (await res.json()) as {
+            ok?: boolean;
+            transcript?: string;
+            error?: string;
+          };
+          if (!res.ok || !json.ok || !json.transcript) {
+            setSpeechError(
+              json.error ||
+                "Transkripsi server tidak tersedia; gunakan browser Chrome/Edge untuk STT."
+            );
+            return;
+          }
+          const scored = scoreShadowingTranscript(targetSentence, json.transcript);
+          setResult({
+            transcript: json.transcript,
+            ...scored,
+            provider: "groq_whisper",
+          });
+        } catch {
+          setSpeechError("Gagal menghubungi endpoint /api/learn/speech.");
+        } finally {
+          setIsProcessing(false);
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      setSpeechError("");
+      setInterimText("");
+      setResult(null);
+      setIsListening(true);
+      recorder.start();
+    } catch {
+      stopMediaTracks();
+      setIsListening(false);
+      setSpeechError("Izin mikrofon ditolak atau mikrofon tidak ditemukan.");
+    }
+  }
+
+  function handleToggleStt() {
+    if (isProcessing) return;
+
+    if (isListening) {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          setIsListening(false);
+        }
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+      return;
+    }
+
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+    }
+
+    const w = typeof window !== "undefined" ? (window as ShadowingWindow) : null;
+    const SpeechRec = w?.SpeechRecognition || w?.webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      startMediaRecorderFallback(activeSentence).catch(() => {});
+      return;
+    }
+
+    setSpeechError("");
+    setInterimText("");
+    setResult(null);
+    latestTranscriptRef.current = "";
+    sttErroredRef.current = false;
+
+    const targetSentence = activeSentence;
+    const recognition = new SpeechRec();
+    recognition.lang = "en-US";
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.continuous = false;
+
+    recognition.onresult = (event) => {
+      const parts: string[] = [];
+      for (let i = 0; i < event.results.length; i += 1) {
+        const chunk = event.results[i]?.[0]?.transcript || "";
+        if (chunk.trim()) parts.push(chunk.trim());
+      }
+      const joined = parts.join(" ").trim();
+      latestTranscriptRef.current = joined;
+      setInterimText(joined);
+    };
+
+    recognition.onerror = (ev) => {
+      if (recognitionRef.current !== recognition) return;
+      const code = ev.error || "unknown";
+      sttErroredRef.current = true;
+      recognitionRef.current = null;
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      setIsListening(false);
+      if (code === "network" || code === "service-not-allowed") {
+        startMediaRecorderFallback(targetSentence).catch(() => {});
+        return;
+      }
+      if (code === "not-allowed" || code === "audio-capture") {
+        setSpeechError("Izin mikrofon ditolak atau perangkat audio tidak siap.");
+      } else if (code === "no-speech") {
+        setSpeechError("Suara belum terdengar. Dekatkan mikrofon lalu coba lagi.");
+      } else if (code !== "aborted") {
+        setSpeechError(`SpeechRecognition gagal (${code}).`);
+      }
+    };
+
+    recognition.onend = () => {
+      if (recognitionRef.current !== recognition) return;
+      recognitionRef.current = null;
+      setIsListening(false);
+      const spoken = latestTranscriptRef.current.trim();
+      setInterimText("");
+      if (spoken) {
+        const scored = scoreShadowingTranscript(targetSentence, spoken);
+        setResult({
+          transcript: spoken,
+          ...scored,
+          provider: "browser_stt",
+        });
+      } else if (!sttErroredRef.current) {
+        setSpeechError("Tidak ada ucapan yang tertangkap. Coba bicara lebih jelas.");
+      }
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      setIsListening(true);
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      setIsListening(false);
+      startMediaRecorderFallback(targetSentence).catch(() => {});
+    }
+  }
+
+  return (
+    <section
+      aria-label="Voice Shadowing Drill"
+      className="rounded-2xl bg-[var(--inset)] border border-[var(--amber-border)] p-3.5 space-y-2.5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Mic className="w-3.5 h-3.5 text-[var(--amber)] shrink-0" />
+          <h2 className="text-xs font-bold text-[var(--text-primary)] truncate">
+            Voice Shadowing Drill (Phase 4A · English Only)
+          </h2>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Kecepatan TTS"
+          className="inline-flex items-center gap-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] p-0.5"
+        >
+          {([0.85, 1.0] as const).map((rate) => (
+            <button
+              key={rate}
+              type="button"
+              onClick={() => setTtsRate(rate)}
+              className={`px-2 py-0.5 rounded-full text-[10px] font-mono cursor-pointer transition-colors ${
+                ttsRate === rate
+                  ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {rate === 0.85 ? "0.85x" : "1.0x"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        {SHADOWING_SENTENCES.map((sentence, idx) => {
+          const active = idx === activeIdx;
+          return (
+            <button
+              key={sentence}
+              type="button"
+              onClick={() => handleSelectSentence(idx)}
+              className={`w-full text-left rounded-xl border px-2.5 py-2 text-xs leading-relaxed cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                active
+                  ? "bg-[var(--amber-tint)] border-[var(--amber)] text-[var(--text-primary)] font-medium"
+                  : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
+              }`}
+            >
+              <span className="font-mono text-[10px] text-[var(--amber)] mr-1.5">
+                #{idx + 1}
+              </span>
+              <span>{sentence}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={handleSpeakTts}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+            isSpeaking
+              ? "bg-[var(--amber-tint)] border-[var(--amber)] text-[var(--amber)]"
+              : "bg-[var(--surface)] border-[var(--border-default)] hover:border-[var(--amber-border)] text-[var(--text-primary)]"
+          }`}
+        >
+          <Volume2 className="w-3.5 h-3.5" />
+          <span>{isSpeaking ? "Stop TTS" : "Dengar (TTS)"}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={isProcessing}
+          onClick={handleToggleStt}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-opacity disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+            isListening
+              ? "bg-[var(--coral-tint)] border border-[var(--coral)] text-[var(--coral)]"
+              : "bg-[var(--amber)] text-[var(--amber-ink)] hover:opacity-95"
+          }`}
+        >
+          {isProcessing ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Menilai...</span>
+            </>
+          ) : isListening ? (
+            <>
+              <Square className="w-3 h-3 fill-current" />
+              <span>Stop</span>
+            </>
+          ) : (
+            <>
+              <Mic className="w-3.5 h-3.5" />
+              <span>Mulai Bicara (STT)</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {interimText ? (
+        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] px-2.5 py-1.5 text-[11px] text-[var(--text-muted)] italic">
+          Mendengarkan: &ldquo;{interimText}&rdquo;
+        </div>
+      ) : null}
+
+      {speechError ? (
+        <div className="rounded-xl bg-[var(--coral-tint)] border border-[var(--coral-border)] px-2.5 py-1.5 text-[11px] text-[var(--coral)]">
+          {speechError}
+        </div>
+      ) : null}
+
+      {result ? (
+        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] p-2.5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+              Terdengar:{" "}
+              <span className="text-[var(--text-primary)] font-normal">
+                &ldquo;{result.transcript}&rdquo;
+              </span>
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold tabular-nums border ${
+                result.accuracyPct >= 75
+                  ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                  : result.accuracyPct >= 50
+                  ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)]"
+                  : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+              }`}
+            >
+              Akurasi {result.accuracyPct}%
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 text-[10px]">
+            {result.matchedWords.map((w, idx) => (
+              <span
+                key={`m-${w}-${idx}`}
+                className="px-1.5 py-0.5 rounded-md bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)] font-mono"
+              >
+                {w}
+              </span>
+            ))}
+            {result.missedWords.map((w, idx) => (
+              <span
+                key={`x-${w}-${idx}`}
+                className="px-1.5 py-0.5 rounded-md bg-[var(--coral-tint)] border border-[var(--coral-border)] text-[var(--coral)] font-mono line-through"
+              >
+                {w}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
 }
 
 export function LearnStudioClient({
   initialCatalog,
+  initialCompletedByCourse = {},
   initialSlug,
 }: LearnStudioClientProps) {
+  const [catalogItems, setCatalogItems] = useState<LearnCatalogEntry[]>(initialCatalog);
+  const [completedByCourse, setCompletedByCourse] = useState<Record<string, string[]>>(
+    initialCompletedByCourse
+  );
+  const completedByCourseRef = useRef<Record<string, string[]>>(initialCompletedByCourse);
+  completedByCourseRef.current = completedByCourse;
+  const [customBundles, setCustomBundles] = useState<Record<string, GeneratedCourseBundle>>({});
+  const customBundlesRef = useRef<Record<string, GeneratedCourseBundle>>({});
+  customBundlesRef.current = customBundles;
   const [activeSlug, setActiveSlug] = useState<string>(initialSlug || "");
   const [course, setCourse] = useState<LearnCourseDetail | null>(null);
   const [activeItem, setActiveItem] = useState<LearnTrackItem | null>(null);
   const [rawContent, setRawContent] = useState("");
+  const [loadingCourse, setLoadingCourse] = useState(Boolean(initialSlug));
+  const [courseError, setCourseError] = useState("");
   const [collapsedTracks, setCollapsedTracks] = useState<Record<string, boolean>>({});
+  const [completedModuleIds, setCompletedModuleIds] = useState<string[]>([]);
+  const [togglingComplete, setTogglingComplete] = useState(false);
+  const demoModuleOverridesRef = useRef<Record<string, Record<string, boolean>>>({});
+  const isDemoModeRef = useRef(false);
+
+  // External Course Directory (Dicoding, Udemy, AWS/Gratis)
+  const [externalCourses, setExternalCourses] = useState<ExternalCourseEntry[]>(
+    DEFAULT_EXTERNAL_COURSES
+  );
+  const [extStage, setExtStage] = useState<"active" | "optional" | "done">("active");
+  const [extPlatform, setExtPlatform] = useState<"Semua" | ExternalCoursePlatform>("Semua");
+  const [extAdding, setExtAdding] = useState(false);
+  const [extTitle, setExtTitle] = useState("");
+  const [extPlatformInput, setExtPlatformInput] = useState<ExternalCoursePlatform>("Udemy");
+  const [extCategoryInput, setExtCategoryInput] = useState("Fullstack");
+  const [extUrlInput, setExtUrlInput] = useState("");
+
+  // Embedded Lesson Video state
+  const [videoStartSec, setVideoStartSec] = useState<number>(0);
+  const [videoSeekNonce, setVideoSeekNonce] = useState<number>(0);
+  const [videoCollapsed, setVideoCollapsed] = useState<boolean>(false);
+
+  // Level 1 Catalog filters & AI generator modal
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState<CategoryFilter>("Semua");
+  const [genModalOpen, setGenModalOpen] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [genTopic, setGenTopic] = useState("");
+  const [genCategory, setGenCategory] = useState<string>("Frontend");
+  const [genLevel, setGenLevel] = useState<string>("Menengah");
+  const [genDueDate, setGenDueDate] = useState<string>(() =>
+    new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+  );
+  const [genVideoUrl, setGenVideoUrl] = useState("");
+  const [generatingCourse, setGeneratingCourse] = useState(false);
+  const [genError, setGenError] = useState("");
+
+  // Level 2 Classroom controls
+  const [syllabusQuery, setSyllabusQuery] = useState("");
+  const [syllabusOpen, setSyllabusOpen] = useState(true);
+  const [mobileSyllabusOpen, setMobileSyllabusOpen] = useState(false);
+  const [lessonFontSize, setLessonFontSize] = useState<LessonFontSize>("base");
+  const syllabusSearchRef = useRef<HTMLInputElement | null>(null);
 
   // Multi-page Notion-style Saku Catatan (Kanan / Bawah + Normal / Lebar / Penuh)
-  const [notes, setNotes] = useState<NotePage[]>([]);
-  const [activeNoteId, setActiveNoteId] = useState<string>("");
+  const [notes, setNotes] = useState<NotePage[]>(() => [createStarterNote(initialSlug)]);
+  const [activeNoteId, setActiveNoteId] = useState<string>("draft_initial");
+  const notesEditedRef = useRef(false);
   const [notesMode, setNotesMode] = useState<"right" | "bottom">("right");
+  const notesModeRef = useRef<"right" | "bottom">("right");
+  notesModeRef.current = notesMode;
+  const userSetNotesModeRef = useRef(false);
   const [notesSize, setNotesSize] = useState<"normal" | "wide" | "full">("normal");
-  const [notesOpen, setNotesOpen] = useState(true);
+  const [drawerMetrics, setDrawerMetrics] = useState<{
+    side: "right" | "bottom";
+    collapsed: boolean;
+    sizePx: number;
+  }>({ side: "right", collapsed: false, sizePx: 390 });
   const [catalogNotesOpen, setCatalogNotesOpen] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
   const [savedHint, setSavedHint] = useState("");
+  const notesRef = useRef<NotePage[]>([]);
+  notesRef.current = notes;
+  const loadedCoursesRef = useRef<
+    Record<
+      string,
+      {
+        course: LearnCourseDetail;
+        itemsContent: Record<string, string>;
+        attempts: QuizAttemptRow[];
+        completedModuleIds: string[];
+      }
+    >
+  >({});
+  const loadSeqRef = useRef(0);
 
   // Quiz & Lab state
   const [answers, setAnswers] = useState<number[]>([]);
-  const [attempts, setAttempts] = useState<
-    Array<{ id: string; quizId: string; scorePct: number; passed: boolean; createdAt: string }>
-  >([]);
+  const [activeQuizIdx, setActiveQuizIdx] = useState(0);
+  const [quizRemainingSec, setQuizRemainingSec] = useState(0);
+  const [quizStarted, setQuizStarted] = useState(false);
+  const [submittingQuiz, setSubmittingQuiz] = useState(false);
+  const [quizError, setQuizError] = useState("");
+  const [attempts, setAttempts] = useState<QuizAttemptRow[]>([]);
+  const [selectedAttempt, setSelectedAttempt] = useState<QuizAttemptRow | null>(null);
   const [labCode, setLabCode] = useState("");
   const [quizResult, setQuizResult] = useState<{
     scorePct: number;
@@ -49,57 +1184,82 @@ export function LearnStudioClient({
     passingScore: number;
   } | null>(null);
 
-  // Floating Mini-Ciel text-only tutor
+  // Floating Mini-Ciel text-only tutor + draggable position
   const [miniOpen, setMiniOpen] = useState(false);
   const [miniQ, setMiniQ] = useState("");
-  const [miniReply, setMiniReply] = useState(
-    "Tanyakan konsep bab ini — kalau cocok, klik '+ Tempel ke Catatan' untuk langsung masuk ke halaman catatan aktif."
-  );
+  const [miniLoading, setMiniLoading] = useState(false);
+  const [miniMessages, setMiniMessages] = useState<MiniChatBubble[]>([
+    {
+      id: "welcome",
+      role: "ciel",
+      text: "Tanyakan konsep bab ini — kalau cocok, klik '+ Tempel ke Catatan' untuk langsung masuk ke Saku Catatan aktif.",
+    },
+  ]);
+  const [fabPos, setFabPos] = useState<{ x: number; y: number } | null>(null);
+  const fabButtonRef = useRef<HTMLButtonElement | null>(null);
+  const fabDragRef = useRef<{
+    active: boolean;
+    moved: boolean;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+  }>({ active: false, moved: false, startX: 0, startY: 0, originX: 0, originY: 0 });
 
-  async function refreshAllNotes(preferredSlug?: string, preferredModuleId?: string, fallbackMd?: string) {
+  const updateNotesMode = useCallback((nextMode: "right" | "bottom") => {
+    userSetNotesModeRef.current = true;
+    setNotesMode(nextMode);
+    try {
+      window.localStorage.setItem("ciel_notes_panel_mode", nextMode);
+    } catch {
+      // Ignore storage write error
+    }
+  }, []);
+
+  const toggleSyllabusOpen = useCallback((next?: boolean) => {
+    setSyllabusOpen((prev) => {
+      const resolved = typeof next === "boolean" ? next : !prev;
+      try {
+        window.localStorage.setItem("ciel_learn_syllabus_open", resolved ? "1" : "0");
+      } catch {
+        // Ignore storage write error
+      }
+      return resolved;
+    });
+  }, []);
+
+  const refreshAllNotes = useCallback(async () => {
     try {
       const res = await fetch("/api/notes");
       const json = (await res.json()) as { notes?: NotePage[] };
       const fetched = json.notes || [];
-      let merged = fetched;
+      const localCreated = notesRef.current.filter(
+        (n) =>
+          (n.id.startsWith("local_") ||
+            (n.id === "draft_initial" && notesEditedRef.current)) &&
+          !fetched.some((f) => f.id === n.id)
+      );
+      const merged = [...fetched, ...localCreated];
 
-      if (preferredSlug && preferredModuleId) {
-        const exists = fetched.find(
-          (n) => n.courseSlug === preferredSlug && n.moduleId === preferredModuleId
+      if (merged.length > 0) {
+        setNotes(merged);
+        setActiveNoteId((cur) =>
+          cur && merged.some((n) => n.id === cur) ? cur : merged[0].id
         );
-        if (!exists) {
-          const draft: NotePage = {
-            id: `draft_${preferredSlug}_${preferredModuleId}`,
-            courseSlug: preferredSlug,
-            moduleId: preferredModuleId,
-            title: `Catatan ${preferredSlug} · Bab ${preferredModuleId}`,
-            contentMd:
-              fallbackMd ||
-              `# Ringkasan ${preferredSlug} · Bab ${preferredModuleId}\n\n- Tulis intisari atau ketik '/' untuk blok Notion...\n`,
-            panelMode: notesMode,
-            updatedAt: new Date().toISOString(),
-          };
-          merged = [draft, ...fetched];
-        }
+        return;
       }
 
-      setNotes(merged);
-      if (preferredSlug && preferredModuleId) {
-        const match = merged.find(
-          (n) => n.courseSlug === preferredSlug && n.moduleId === preferredModuleId
-        );
-        if (match) {
-          setActiveNoteId(match.id);
-          return;
-        }
-      }
-      if (merged[0] && !activeNoteId) {
-        setActiveNoteId(merged[0].id);
-      }
+      const starter = createStarterNote(activeSlug || "personal", notesModeRef.current);
+      setNotes([starter]);
+      setActiveNoteId(starter.id);
     } catch {
-      // Keep current notes state if offline
+      if (notesRef.current.length === 0) {
+        const starter = createStarterNote(activeSlug || "personal", notesModeRef.current);
+        setNotes([starter]);
+        setActiveNoteId(starter.id);
+      }
     }
-  }
+  }, [activeSlug]);
 
   useEffect(() => {
     refreshAllNotes().catch(() => {});
@@ -109,55 +1269,307 @@ export function LearnStudioClient({
     ) {
       setCatalogNotesOpen(true);
     }
+    try {
+      const savedSyllabus = window.localStorage.getItem("ciel_learn_syllabus_open");
+      if (savedSyllabus === "0") {
+        setSyllabusOpen(false);
+      }
+      const savedMode = window.localStorage.getItem("ciel_notes_panel_mode");
+      if (savedMode === "bottom" || savedMode === "right") {
+        userSetNotesModeRef.current = true;
+        setNotesMode(savedMode);
+      }
+      const savedBundles = window.localStorage.getItem("ciel_custom_courses_v1");
+      if (savedBundles) {
+        const parsed = JSON.parse(savedBundles) as Record<string, GeneratedCourseBundle>;
+        setCustomBundles(parsed);
+        const list = Object.values(parsed).map((b) => b.catalog);
+        if (list.length > 0) {
+          setCatalogItems((prev) => {
+            const bySlug = new Map(prev.map((c) => [c.slug, c]));
+            for (const c of list) bySlug.set(c.slug, c);
+            return Array.from(bySlug.values()).sort((a, b) =>
+              a.dueDate.localeCompare(b.dueDate)
+            );
+          });
+        }
+      }
+      const savedCompleted = window.localStorage.getItem("ciel_learn_completed_v1");
+      if (savedCompleted) {
+        const parsedDone = JSON.parse(savedCompleted) as Record<string, string[]>;
+        if (parsedDone && typeof parsedDone === "object") {
+          setCompletedByCourse((prev) => {
+            const merged = { ...prev };
+            for (const [slugKey, ids] of Object.entries(parsedDone)) {
+              if (Array.isArray(ids) && (!merged[slugKey] || merged[slugKey].length === 0)) {
+                merged[slugKey] = ids;
+              }
+            }
+            return merged;
+          });
+        }
+      }
+      const savedExternal = window.localStorage.getItem("ciel_external_courses_v1");
+      if (savedExternal) {
+        const parsedExt = JSON.parse(savedExternal) as ExternalCourseEntry[];
+        if (Array.isArray(parsedExt) && parsedExt.length > 0) {
+          const byId = new Map(DEFAULT_EXTERNAL_COURSES.map((c) => [c.id, c]));
+          for (const item of parsedExt) {
+            if (item?.id && item?.title) byId.set(item.id, item);
+          }
+          setExternalCourses(Array.from(byId.values()));
+        }
+      }
+      const savedFab = window.localStorage.getItem("ciel_tanya_fab_pos");
+      if (savedFab) {
+        const coords = JSON.parse(savedFab) as { x?: number; y?: number };
+        if (typeof coords.x === "number" && typeof coords.y === "number") {
+          setFabPos({
+            x: Math.max(12, Math.min(window.innerWidth - 76, coords.x)),
+            y: Math.max(12, Math.min(window.innerHeight - 84, coords.y)),
+          });
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function loadCourse(slug: string, file?: string, moduleId?: string) {
-    const qs = new URLSearchParams({ slug });
-    if (file) qs.set("file", file);
-    if (moduleId) qs.set("moduleId", moduleId);
-
-    const res = await fetch(`/api/learn?${qs.toString()}`);
-    const json = (await res.json()) as {
-      course: LearnCourseDetail;
-      itemFile: string;
-      content: string;
-      note: { contentMd: string; panelMode: "right" | "bottom" };
-      attempts?: Array<{
-        id: string;
-        quizId: string;
-        scorePct: number;
-        passed: boolean;
-        createdAt: string;
-      }>;
-    };
-    setCourse(json.course);
-    const flatItems = json.course.tracks.flatMap((t) => t.items);
-    const found =
-      flatItems.find((i) => i.file === json.itemFile) || flatItems[0] || null;
-    setActiveItem(found);
-    setRawContent(json.content);
-    setNotesMode(json.note.panelMode);
-    setAttempts(json.attempts || []);
-    setQuizResult(null);
-    setAnswers([]);
-    if (found?.type === "lab") {
-      try {
-        const parsed = JSON.parse(json.content) as { starterSql?: string };
-        setLabCode(parsed.starterSql || "");
-      } catch {
-        setLabCode("");
+  useEffect(() => {
+    function onWinMove(e: PointerEvent) {
+      const drag = fabDragRef.current;
+      if (!drag.active) return;
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (!drag.moved && Math.hypot(dx, dy) > 6) {
+        drag.moved = true;
+      }
+      if (!drag.moved) return;
+      const nextX = Math.max(12, Math.min(window.innerWidth - 76, drag.originX + dx));
+      const nextY = Math.max(12, Math.min(window.innerHeight - 84, drag.originY + dy));
+      setFabPos({ x: nextX, y: nextY });
+    }
+    function onWinUp() {
+      const drag = fabDragRef.current;
+      if (!drag.active) return;
+      drag.active = false;
+      if (drag.moved) {
+        setFabPos((cur) => {
+          if (cur) {
+            try {
+              window.localStorage.setItem("ciel_tanya_fab_pos", JSON.stringify(cur));
+            } catch {
+              // ignore
+            }
+          }
+          return cur;
+        });
       }
     }
-    await refreshAllNotes(json.course.slug, found?.id || "1.1", json.note.contentMd);
-  }
+    window.addEventListener("pointermove", onWinMove);
+    window.addEventListener("pointerup", onWinUp);
+    return () => {
+      window.removeEventListener("pointermove", onWinMove);
+      window.removeEventListener("pointerup", onWinUp);
+    };
+  }, []);
+
+  const applyCourseItem = useCallback(
+    (
+      slug: string,
+      bundle: {
+        course: LearnCourseDetail;
+        itemsContent: Record<string, string>;
+        attempts: QuizAttemptRow[];
+        completedModuleIds: string[];
+      },
+      file?: string,
+      moduleId?: string
+    ) => {
+      const flat = bundle.course.tracks.flatMap((t) => t.items);
+      const found =
+        (file ? flat.find((i) => i.file === file) : null) ||
+        (moduleId ? flat.find((i) => i.id === moduleId) : null) ||
+        flat[0] ||
+        null;
+      const content = (found && bundle.itemsContent[found.file]) || "";
+
+      setCourse(bundle.course);
+      setActiveItem(found);
+      setRawContent(content);
+      setAttempts(bundle.attempts);
+      setSelectedAttempt(null);
+      setQuizStarted(false);
+      setQuizResult(null);
+      setQuizError("");
+      setActiveQuizIdx(0);
+      setVideoStartSec(0);
+      setVideoSeekNonce(0);
+
+      const overrides = demoModuleOverridesRef.current[slug] || {};
+      const persistedIds = completedByCourseRef.current[slug] || [];
+      const mergedCompleted = new Set(
+        bundle.completedModuleIds.length > 0 ? bundle.completedModuleIds : persistedIds
+      );
+      for (const [mId, val] of Object.entries(overrides)) {
+        if (val) mergedCompleted.add(mId);
+        else mergedCompleted.delete(mId);
+      }
+      const mergedList = Array.from(mergedCompleted);
+      setCompletedModuleIds(mergedList);
+      setCompletedByCourse((prev) => {
+        const cur = prev[slug] || [];
+        if (cur.length === mergedList.length && cur.every((x, i) => x === mergedList[i])) {
+          return prev;
+        }
+        return { ...prev, [slug]: mergedList };
+      });
+
+      if (found?.type === "quiz" && content.trim().startsWith("{")) {
+        try {
+          const parsed = JSON.parse(content) as LearnQuizData;
+          setAnswers(Array(parsed.questions.length).fill(-1));
+          setQuizRemainingSec(parsed.durationSeconds || 300);
+        } catch {
+          setAnswers([]);
+          setQuizRemainingSec(300);
+        }
+      } else {
+        setAnswers([]);
+        setQuizRemainingSec(0);
+      }
+
+      if (found?.type === "lab") {
+        try {
+          const parsed = JSON.parse(content) as { starterSql?: string };
+          setLabCode(parsed.starterSql || "");
+        } catch {
+          setLabCode("");
+        }
+      }
+    },
+    []
+  );
+
+  const loadCourse = useCallback(
+    async (slug: string, file?: string, moduleId?: string) => {
+      const seq = ++loadSeqRef.current;
+      setCourseError("");
+
+      const localBundle = customBundlesRef.current[slug];
+      if (localBundle) {
+        const cached = {
+          course: localBundle.course,
+          itemsContent: localBundle.files,
+          attempts: [],
+          completedModuleIds: [],
+        };
+        loadedCoursesRef.current[slug] = cached;
+        applyCourseItem(slug, cached, file, moduleId);
+        setLoadingCourse(false);
+        return;
+      }
+
+      const memCached = loadedCoursesRef.current[slug];
+      if (memCached) {
+        applyCourseItem(slug, memCached, file, moduleId);
+        setLoadingCourse(false);
+        return;
+      }
+
+      setLoadingCourse(true);
+      setVideoStartSec(0);
+      setVideoSeekNonce(0);
+      try {
+        const qs = new URLSearchParams({ slug });
+        if (file) qs.set("file", file);
+        if (moduleId) qs.set("moduleId", moduleId);
+
+        const res = await fetch(`/api/learn?${qs.toString()}`);
+        if (!res.ok) {
+          throw new Error(`Gagal memuat materi (${res.status})`);
+        }
+        const json = (await res.json()) as {
+          course: LearnCourseDetail;
+          itemFile: string;
+          content: string;
+          itemsContent?: Record<string, string>;
+          note: { contentMd: string; panelMode: "right" | "bottom" };
+          attempts?: QuizAttemptRow[];
+          completedModuleIds?: string[];
+        };
+
+        if (seq !== loadSeqRef.current) return;
+
+        if ((json.attempts || []).some((a) => a.id.startsWith("demo_"))) {
+          isDemoModeRef.current = true;
+        }
+
+        const bundle = {
+          course: json.course,
+          itemsContent: json.itemsContent || { [json.itemFile]: json.content },
+          attempts: json.attempts || [],
+          completedModuleIds: Array.isArray(json.completedModuleIds)
+            ? json.completedModuleIds
+            : [],
+        };
+        loadedCoursesRef.current[slug] = bundle;
+
+        if (!userSetNotesModeRef.current && json.note?.panelMode) {
+          setNotesMode(json.note.panelMode);
+        }
+
+        applyCourseItem(slug, bundle, file || json.itemFile, moduleId);
+      } catch (err) {
+        if (seq === loadSeqRef.current) {
+          setCourseError(
+            err instanceof Error ? err.message : "Terjadi kendala saat memuat materi."
+          );
+        }
+      } finally {
+        if (seq === loadSeqRef.current) {
+          setLoadingCourse(false);
+        }
+      }
+    },
+    [applyCourseItem]
+  );
 
   useEffect(() => {
     if (activeSlug) {
       loadCourse(activeSlug).catch(() => {});
     }
+    // Only reload when activeSlug changes so note dock toggles never reset active module
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSlug]);
+
+  // Global keyboard shortcuts: Escape for modals/popovers, Ctrl+/ for syllabus search
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        if (selectedAttempt) {
+          setSelectedAttempt(null);
+          return;
+        }
+        if (genModalOpen) {
+          setGenModalOpen(false);
+          return;
+        }
+        if (miniOpen) {
+          setMiniOpen(false);
+        }
+      }
+      if (course && (e.ctrlKey || e.metaKey) && e.key === "/") {
+        e.preventDefault();
+        setMobileSyllabusOpen(true);
+        toggleSyllabusOpen(true);
+        window.setTimeout(() => syllabusSearchRef.current?.focus(), 0);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [course, genModalOpen, miniOpen, selectedAttempt, toggleSyllabusOpen]);
 
   const activeNote: NotePage = useMemo(() => {
     const found = notes.find((n) => n.id === activeNoteId) || notes[0];
@@ -174,6 +1586,7 @@ export function LearnStudioClient({
   }, [notes, activeNoteId, course?.slug, activeItem, notesMode]);
 
   function updateActiveNote(patch: Partial<NotePage>) {
+    notesEditedRef.current = true;
     setNotes((prev) => {
       const exists = prev.some((n) => n.id === activeNote.id);
       if (!exists) {
@@ -205,29 +1618,99 @@ export function LearnStudioClient({
       const json = (await res.json()) as { ok?: boolean; isDemo?: boolean; note?: NotePage };
       if (json.note) {
         setNotes((prev) => {
-          const withoutOld = prev.filter((n) => n.id !== activeNote.id);
-          return [json.note!, ...withoutOld];
+          const hasOld = prev.some((n) => n.id === activeNote.id);
+          if (!hasOld) return [json.note!, ...prev];
+          return prev.map((n) => (n.id === activeNote.id ? json.note! : n));
         });
         setActiveNoteId(json.note.id);
       }
-      setSavedHint(json.isDemo ? "Tersimpan (Demo)" : "Tersimpan ke Neon");
+      const msg = json.isDemo ? "Tersimpan (Demo)" : "Catatan tersimpan!";
+      setSavedHint(msg);
+      showCielToast(msg);
       setTimeout(() => setSavedHint(""), 2500);
+    } catch {
+      setSavedHint("Gagal menyimpan");
+      showCielToast({ message: "Gagal menyimpan catatan.", tone: "coral" });
     } finally {
       setSavingNote(false);
     }
   }
 
+  async function handleGenerateCourse(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanTopic = genTopic.trim();
+    if (!cleanTopic || generatingCourse) return;
+    setGeneratingCourse(true);
+    setGenError("");
+    try {
+      const byok = window.localStorage.getItem("ciel_byok_gemini") || undefined;
+      const res = await fetch("/api/learn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "generate_course",
+          topic: cleanTopic,
+          category: genCategory,
+          level: genLevel,
+          dueDate: genDueDate,
+          videoUrl: genVideoUrl.trim() || undefined,
+          byokGeminiKey: byok,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        bundle?: GeneratedCourseBundle;
+        error?: string;
+      };
+      if (!res.ok || !json.bundle) {
+        throw new Error(json.error || `Gagal membuat kursus (${res.status}).`);
+      }
+      const bundle = json.bundle;
+      setCustomBundles((prev) => {
+        const next = { ...prev, [bundle.catalog.slug]: bundle };
+        customBundlesRef.current = next;
+        try {
+          window.localStorage.setItem("ciel_custom_courses_v1", JSON.stringify(next));
+        } catch {
+          // ignore quota limit
+        }
+        return next;
+      });
+      setCatalogItems((prev) => {
+        const bySlug = new Map(prev.map((c) => [c.slug, c]));
+        bySlug.set(bundle.catalog.slug, bundle.catalog);
+        return Array.from(bySlug.values()).sort((a, b) =>
+          a.dueDate.localeCompare(b.dueDate)
+        );
+      });
+      setGenModalOpen(false);
+      setGenTopic("");
+      setGenVideoUrl("");
+      setActiveSlug(bundle.catalog.slug);
+      showCielToast(`Kursus "${bundle.catalog.title}" siap dipelajari!`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Gagal generate kursus.";
+      setGenError(msg);
+      showCielToast({ message: msg, tone: "coral" });
+    } finally {
+      setGeneratingCourse(false);
+    }
+  }
+
   async function handleCreateNewNote() {
+    notesEditedRef.current = true;
+    const nextNumber = notes.length + 1;
+    const suffix = Math.random().toString(36).slice(2, 5);
     const newPage: NotePage = {
-      id: `local_${Date.now().toString(36)}`,
+      id: `local_${Date.now().toString(36)}_${suffix}`,
       courseSlug: course?.slug || "personal",
-      moduleId: `page_${Date.now().toString(36)}`,
-      title: `Catatan Baru ${notes.length + 1}`,
-      contentMd: `# Catatan Baru ${notes.length + 1}\n\n## Daftar Poin\n- [ ] Tulis poin penting di sini\n`,
+      moduleId: `page_${Date.now().toString(36)}_${suffix}`,
+      title: `Catatan ${nextNumber}`,
+      contentMd: `# Catatan ${nextNumber}\n\n- Tulis poin penting di sini...\n`,
       panelMode: notesMode,
       updatedAt: new Date().toISOString(),
     };
-    setNotes((prev) => [newPage, ...prev]);
+    setNotes((prev) => [...prev, newPage]);
     setActiveNoteId(newPage.id);
 
     try {
@@ -245,10 +1728,15 @@ export function LearnStudioClient({
       const json = (await res.json()) as { note?: NotePage };
       if (json.note) {
         setNotes((prev) =>
-          prev.map((n) => (n.id === newPage.id ? json.note! : n))
+          prev.map((n) =>
+            n.id === newPage.id
+              ? { ...n, id: json.note!.id, updatedAt: json.note!.updatedAt }
+              : n
+          )
         );
-        setActiveNoteId(json.note.id);
+        setActiveNoteId((cur) => (cur === newPage.id ? json.note!.id : cur));
       }
+      showCielToast("Halaman catatan baru dibuat.");
     } catch {
       // Keep local draft if network fails
     }
@@ -265,6 +1753,7 @@ export function LearnStudioClient({
         () => {}
       );
     }
+    showCielToast({ message: "Halaman catatan dihapus.", tone: "amber" });
   }
 
   function handleExportMd() {
@@ -283,21 +1772,76 @@ export function LearnStudioClient({
     URL.revokeObjectURL(url);
   }
 
+  async function askMiniCiel(promptText: string, displayUserText: string) {
+    if (!promptText.trim() || miniLoading) return;
+    const userMsg: MiniChatBubble = {
+      id: `u_${Date.now()}`,
+      role: "user",
+      text: displayUserText,
+    };
+    setMiniMessages((prev) => [...prev, userMsg]);
+    setMiniLoading(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: "learn",
+          text: `[${course?.title || "Learn"} - ${activeItem?.title || "Materi"}] ${promptText}`,
+        }),
+      });
+      const json = (await res.json()) as { cielMessage?: { body?: string }; error?: string };
+      const body =
+        json.cielMessage?.body ||
+        json.error ||
+        "Maaf, Ciel belum menerima respons. Coba sebentar lagi.";
+      setMiniMessages((prev) => [
+        ...prev,
+        { id: `c_${Date.now()}`, role: "ciel", text: body },
+      ]);
+    } catch {
+      setMiniMessages((prev) => [
+        ...prev,
+        {
+          id: `c_${Date.now()}`,
+          role: "ciel",
+          text: "Koneksi ke Mini-Ciel terputus. Cek jaringan lalu coba tanya ulang.",
+        },
+      ]);
+    } finally {
+      setMiniLoading(false);
+    }
+  }
+
   async function handleAskMiniCiel(e: React.FormEvent) {
     e.preventDefault();
-    if (!miniQ.trim()) return;
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        topic: "learn",
-        text: `[${course?.title} - ${activeItem?.title}] ${miniQ}`,
-      }),
-    });
-    const json = (await res.json()) as { cielMessage?: { body?: string } };
-    if (json.cielMessage?.body) setMiniReply(json.cielMessage.body);
+    const q = miniQ.trim();
+    if (!q) return;
     setMiniQ("");
+    await askMiniCiel(q, q);
   }
+
+  function handleCycleFontSize() {
+    setLessonFontSize((cur) => {
+      const idx = FONT_CYCLE.indexOf(cur);
+      return FONT_CYCLE[(idx + 1) % FONT_CYCLE.length];
+    });
+  }
+
+  const filteredCatalog = useMemo(() => {
+    const q = catalogSearch.trim().toLowerCase();
+    return catalogItems.filter((c) => {
+      if (!matchesCategoryFilter(c.category, activeCategory)) return false;
+      if (!q) return true;
+      return (
+        c.title.toLowerCase().includes(q) ||
+        c.subtitle.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q) ||
+        c.slug.toLowerCase().includes(q) ||
+        c.level.toLowerCase().includes(q)
+      );
+    });
+  }, [catalogItems, catalogSearch, activeCategory]);
 
   const flatItems = useMemo(
     () => (course ? course.tracks.flatMap((t) => t.items) : []),
@@ -311,6 +1855,19 @@ export function LearnStudioClient({
     currentIdx >= 0 && currentIdx < flatItems.length - 1
       ? flatItems[currentIdx + 1]
       : null;
+
+  const completedSet = useMemo(
+    () => new Set(completedModuleIds),
+    [completedModuleIds]
+  );
+
+  const completedCount = useMemo(() => {
+    if (flatItems.length === 0) return 0;
+    return flatItems.filter((item) => completedSet.has(item.id)).length;
+  }, [flatItems, completedSet]);
+
+  const progressPct =
+    flatItems.length > 0 ? Math.round((completedCount / flatItems.length) * 100) : 0;
 
   let parsedQuiz: LearnQuizData | null = null;
   let parsedLab: {
@@ -334,68 +1891,325 @@ export function LearnStudioClient({
     }
   }
 
+  // Live quiz countdown timer (only runs after explicit user trigger)
+  useEffect(() => {
+    if (!quizStarted || !parsedQuiz || quizResult || quizRemainingSec <= 0) return;
+    const id = window.setInterval(() => {
+      setQuizRemainingSec((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [quizStarted, parsedQuiz, quizResult, quizRemainingSec]);
+
   async function handleSubmitQuiz() {
-    if (!course || !activeItem || !parsedQuiz) return;
-    const res = await fetch("/api/learn", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "submit_quiz",
-        courseSlug: course.slug,
-        moduleId: activeItem.id,
-        quizFile: activeItem.file,
-        answers,
-      }),
-    });
-    const json = (await res.json()) as {
-      scorePct: number;
-      passed: boolean;
-      passingScore: number;
-    };
-    setQuizResult(json);
-    setAttempts((prev) => [
-      {
-        id: `qa_${Date.now()}`,
-        quizId: parsedQuiz!.id,
-        scorePct: json.scorePct,
-        passed: json.passed,
-        createdAt: new Date().toISOString(),
-      },
-      ...prev,
-    ]);
+    if (!course || !activeItem || !parsedQuiz || submittingQuiz) return;
+    if (quizResult) {
+      // Retake quiz
+      setQuizResult(null);
+      setQuizError("");
+      setAnswers(Array(parsedQuiz.questions.length).fill(-1));
+      setActiveQuizIdx(0);
+      setQuizRemainingSec(parsedQuiz.durationSeconds || 300);
+      setQuizStarted(true);
+      return;
+    }
+    setSubmittingQuiz(true);
+    setQuizError("");
+    try {
+      const res = await fetch("/api/learn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "submit_quiz",
+          courseSlug: course.slug,
+          moduleId: activeItem.id,
+          quizFile: activeItem.file,
+          quizData: parsedQuiz,
+          answers,
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`Gagal mengirim kuis (${res.status})`);
+      }
+      const json = (await res.json()) as {
+        scorePct: number;
+        passed: boolean;
+        passingScore: number;
+      };
+      setQuizResult(json);
+      if (json.passed && activeItem) {
+        if (isDemoModeRef.current) {
+          if (!demoModuleOverridesRef.current[course.slug]) {
+            demoModuleOverridesRef.current[course.slug] = {};
+          }
+          demoModuleOverridesRef.current[course.slug][activeItem.id] = true;
+        }
+        setCompletedModuleIds((prev) => {
+          const next = prev.includes(activeItem.id) ? prev : [...prev, activeItem.id];
+          setCompletedByCourse((mapPrev) => {
+            const updated = { ...mapPrev, [course.slug]: next };
+            try {
+              window.localStorage.setItem("ciel_learn_completed_v1", JSON.stringify(updated));
+            } catch {
+              // ignore storage error
+            }
+            return updated;
+          });
+          return next;
+        });
+      }
+      setAttempts((prev) => [
+        {
+          id: `qa_${Date.now()}`,
+          quizId: parsedQuiz!.id,
+          scorePct: json.scorePct,
+          passed: json.passed,
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+      showCielToast({
+        message: json.passed
+          ? `Lulus kuis! Skor kamu ${json.scorePct}%`
+          : `Skor ${json.scorePct}%. Review sebentar lalu coba lagi!`,
+        tone: json.passed ? "sage" : "amber",
+      });
+    } catch (err) {
+      setQuizError(
+        err instanceof Error ? err.message : "Gagal mengirim jawaban kuis."
+      );
+    } finally {
+      setSubmittingQuiz(false);
+    }
   }
 
-  // LEVEL 1: CATALOG (FigCraft 18_Learn_Catalog 2-Column Parity + Multi-Page Catatan Launcher)
-  if (!activeSlug || !course) {
+  async function handleToggleModuleComplete() {
+    if (!course || !activeItem || togglingComplete) return;
+    const isDone = completedSet.has(activeItem.id);
+    const nextCompleted = !isDone;
+    setTogglingComplete(true);
+    try {
+      const res = await fetch("/api/learn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "complete_module",
+          courseSlug: course.slug,
+          moduleId: activeItem.id,
+          completed: nextCompleted,
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const json = (await res.json()) as {
+        ok?: boolean;
+        isDemo?: boolean;
+        completed?: boolean;
+      };
+      const resolvedCompleted =
+        typeof json.completed === "boolean" ? json.completed : nextCompleted;
+      if (json.isDemo) {
+        isDemoModeRef.current = true;
+        if (!demoModuleOverridesRef.current[course.slug]) {
+          demoModuleOverridesRef.current[course.slug] = {};
+        }
+        demoModuleOverridesRef.current[course.slug][activeItem.id] =
+          resolvedCompleted;
+      } else {
+        delete demoModuleOverridesRef.current[course.slug];
+      }
+      setCompletedModuleIds((prev) => {
+        const next = new Set(prev);
+        if (resolvedCompleted) next.add(activeItem.id);
+        else next.delete(activeItem.id);
+        const list = Array.from(next);
+        setCompletedByCourse((mapPrev) => {
+          const updated = { ...mapPrev, [course.slug]: list };
+          try {
+            window.localStorage.setItem("ciel_learn_completed_v1", JSON.stringify(updated));
+          } catch {
+            // ignore storage error
+          }
+          return updated;
+        });
+        return list;
+      });
+      showCielToast(
+        resolvedCompleted
+          ? `Bab "${activeItem.title}" ditandai selesai!`
+          : `Status "${activeItem.title}" dikembalikan.`
+      );
+    } catch {
+      // Preserve current completion state if request fails
+    } finally {
+      setTogglingComplete(false);
+    }
+  }
+
+  const latestCielReply = useMemo(() => {
+    const rev = [...miniMessages].reverse().find((m) => m.role === "ciel");
+    return rev?.text || "";
+  }, [miniMessages]);
+
+  function persistExternalCourses(next: ExternalCourseEntry[]) {
+    setExternalCourses(next);
+    try {
+      window.localStorage.setItem("ciel_external_courses_v1", JSON.stringify(next));
+    } catch {
+      // ignore storage error
+    }
+  }
+
+  function updateExternalProgress(id: string, nextPct: number) {
+    const clamped = Math.max(0, Math.min(100, nextPct));
+    persistExternalCourses(
+      externalCourses.map((c) => {
+        if (c.id !== id) return c;
+        const priority =
+          clamped >= 100
+            ? "done"
+            : c.priority === "done"
+            ? "next"
+            : c.priority;
+        return { ...c, progressPct: clamped, priority };
+      })
+    );
+  }
+
+  function handleAddExternalCourse(e: React.FormEvent) {
+    e.preventDefault();
+    if (!extTitle.trim()) return;
+    const created: ExternalCourseEntry = {
+      id: `ext_${Date.now().toString(36)}`,
+      title: extTitle.trim(),
+      platform: extPlatformInput,
+      category: extCategoryInput.trim() || "Skill",
+      url: extUrlInput.trim() || "https://www.dicoding.com",
+      progressPct: 0,
+      priority: "next",
+      note: "Ditambahkan manual",
+    };
+    persistExternalCourses([created, ...externalCourses]);
+    setExtTitle("");
+    setExtUrlInput("");
+    setExtAdding(false);
+    setExtStage("active");
+    showCielToast({ message: `Course "${created.title}" masuk daftar!`, tone: "sage" });
+  }
+
+  // LEVEL 1: CATALOG (18_Learn_Catalog.png)
+  if (!activeSlug) {
+    const featured = filteredCatalog[0] || null;
+    const featuredProg = featured ? getCourseProgress(featured, completedByCourse) : null;
+    const filteredExternal = externalCourses.filter((c) => {
+      const stageMatch =
+        extStage === "active"
+          ? c.priority === "focus" || c.priority === "next"
+          : extStage === "optional"
+          ? c.priority === "optional"
+          : c.priority === "done";
+      const platMatch = extPlatform === "Semua" || c.platform === extPlatform;
+      const q = catalogSearch.trim().toLowerCase();
+      const searchMatch =
+        !q ||
+        c.title.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q) ||
+        c.platform.toLowerCase().includes(q);
+      return stageMatch && platMatch && searchMatch;
+    });
+    const activeExtCount = externalCourses.filter(
+      (c) => c.priority === "focus" || c.priority === "next"
+    ).length;
+    const optionalExtCount = externalCourses.filter((c) => c.priority === "optional").length;
+    const doneExtCount = externalCourses.filter((c) => c.priority === "done").length;
+
     return (
       <CielShell>
-        <header className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        {/* Header */}
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">Ciel Learn Studio</h1>
+            <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
+              Ciel Learn Library
+            </h1>
             <p className="text-xs text-[var(--text-muted)]">
-              Kurikulum markdown dari repo <span className="font-mono">ciel-learn</span> + Saku Catatan multi-halaman bergaya Notion.
+              Multi-course GitHub <span className="font-mono">ciel-learn</span> · Urut due date terdekat · Saku Catatan .md
             </p>
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-xs font-mono">
-              Urut Due Date Terdekat
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
+              <span>Urut: Due Date Terdekat</span>
             </span>
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={catalogSearch}
+                onChange={(e) => setCatalogSearch(e.target.value)}
+                placeholder="Cari kelas atau modul..."
+                aria-label="Cari kelas atau modul"
+                className="w-44 sm:w-52 rounded-full bg-[var(--surface)] border border-[var(--border-default)] pl-8 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--amber)]"
+              />
+            </div>
+
             <button
               type="button"
               onClick={() => setCatalogNotesOpen((v) => !v)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer border ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer border transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
                 catalogNotesOpen
-                  ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)]"
-                  : "bg-[var(--surface)] border-[var(--amber-border)] text-[var(--amber)]"
+                  ? "bg-[var(--amber-tint)] text-[var(--amber)] border-[var(--amber-border)]"
+                  : "bg-[var(--surface)] border-[var(--border-default)] text-[var(--text-primary)] hover:border-[var(--amber-border)]"
               }`}
             >
-              {catalogNotesOpen ? "Tutup Buku Catatan" : `Buku Catatan (${notes.length})`}
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>
+                {catalogNotesOpen ? "Tutup Catatan" : `Buku Catatan (${notes.length})`}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setGenModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>+ Generate Kursus AI</span>
             </button>
           </div>
         </header>
 
+        {/* Category Filter Pills */}
+        <div
+          role="tablist"
+          aria-label="Filter kategori kursus"
+          className="mb-4 flex flex-wrap items-center gap-2"
+        >
+          {CATEGORY_FILTERS.map((cat) => {
+            const active = activeCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveCategory(cat)}
+                className={`px-3 py-1 rounded-full text-xs cursor-pointer transition-colors border focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                  active
+                    ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-bold"
+                    : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Collapsible Notion Notes Drawer */}
         {catalogNotesOpen ? (
-          <div className="mb-6">
+          <div className="mb-3.5">
             <NotionNotesDrawer
               notes={notes}
               activeNoteId={activeNote.id}
@@ -407,7 +2221,7 @@ export function LearnStudioClient({
               contentMd={activeNote.contentMd}
               onChangeContent={(md) => updateActiveNote({ contentMd: md })}
               panelMode={notesMode}
-              onChangePanelMode={setNotesMode}
+              onChangePanelMode={updateNotesMode}
               size={notesSize}
               onChangeSize={setNotesSize}
               onSave={() => handleSaveActiveNote()}
@@ -419,395 +2233,1132 @@ export function LearnStudioClient({
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left Course Grid */}
-          <div className="lg:col-span-8">
-            {initialCatalog.length === 0 ? (
-              <EmptyState
-                title="Belum ada kursus di ciel-learn"
-                description="Tambahkan manifest kursus di D:\PERSONAL PROJECT\ciel-learn untuk mulai belajar terstruktur."
-              />
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {initialCatalog.map((c) => (
+        {/* Empty State or Featured + 3-Col Grid */}
+        {filteredCatalog.length === 0 ? (
+          <EmptyState
+            title={
+              catalogItems.length === 0
+                ? "Belum ada kursus di ciel-learn"
+                : "Tidak ada kelas yang cocok"
+            }
+            description={
+              catalogItems.length === 0
+                ? "Tambahkan manifest kursus di D:\\PERSONAL PROJECT\\ciel-learn atau klik + Generate Kursus AI."
+                : "Coba ubah kata kunci pencarian atau pilih filter kategori Semua."
+            }
+            actionLabel={catalogItems.length === 0 ? "+ Generate Kursus AI" : "Reset Filter"}
+            onAction={() => {
+              if (catalogItems.length === 0) {
+                setGenModalOpen(true);
+              } else {
+                setCatalogSearch("");
+                setActiveCategory("Semua");
+              }
+            }}
+          />
+        ) : (
+          <>
+            {/* Hero Featured Course Card */}
+            {featured && featuredProg ? (
+              <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 sm:p-5 mb-5 flex flex-col md:flex-row items-center gap-4 sm:gap-5 shadow-[var(--shadow-card)]">
+                <div className="w-full md:w-36 h-20 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] shrink-0 overflow-hidden flex items-center justify-center">
+                  <HeroOrbitalThumbnail />
+                </div>
+
+                <div className="flex-1 min-w-0 w-full space-y-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
+                    <span>DUE TERDEKAT · {featured.dueDate}</span>
+                  </span>
+
+                  <h2 className="text-base font-bold text-[var(--text-primary)] truncate">
+                    {featured.title}
+                  </h2>
+
+                  <p className="text-xs text-[var(--text-secondary)] line-clamp-1">
+                    {featured.subtitle}
+                  </p>
+
+                  <div className="flex items-center gap-3 pt-0.5">
+                    <div className="flex-1 h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--amber)] transition-all"
+                        style={{ width: `${featuredProg.pct}%` }}
+                      />
+                    </div>
+                    <span className="text-[11px] font-mono tabular-nums text-[var(--amber)] shrink-0">
+                      {featuredProg.done}/{featuredProg.total} ({featuredProg.pct}%)
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveSlug(featured.slug)}
+                  className="shrink-0 w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
+                >
+                  <span>Lanjut Baca</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </section>
+            ) : null}
+
+            {/* 3-Column Course Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              {filteredCatalog.map((c) => {
+                const prog = getCourseProgress(c, completedByCourse);
+                const catLabel = formatCategoryLabel(c.category);
+                return (
                   <button
                     key={c.slug}
                     type="button"
                     onClick={() => setActiveSlug(c.slug)}
-                    className="text-left rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 hover:border-[var(--amber)] transition-colors flex flex-col justify-between gap-4 cursor-pointer shadow-[var(--shadow-card)]"
+                    className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] overflow-hidden text-left cursor-pointer transition-colors shadow-[var(--shadow-card)] flex flex-col focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
                   >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)]">
-                          {c.category} · {c.level}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)]">
-                          Due: {c.dueDate}
-                        </span>
-                      </div>
-                      <h2 className="text-lg font-bold leading-snug">{c.title}</h2>
-                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                        {c.subtitle}
-                      </p>
+                    <div className="h-28 w-full relative bg-[var(--inset)] border-b border-[var(--border-subtle)] overflow-hidden">
+                      <CourseCoverVisual course={c} />
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border border-[var(--border-default)] text-[10px] font-medium text-[var(--text-primary)]">
+                        {catLabel}
+                      </span>
+                      <span
+                        className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border text-[10px] font-mono ${
+                          c.voiceDrillNextPhase
+                            ? "border-[var(--border-default)] text-[var(--text-secondary)]"
+                            : "border-[var(--amber-border)] text-[var(--amber)]"
+                        }`}
+                      >
+                        {c.voiceDrillNextPhase ? "Next Phase" : `Due: ${c.dueDate}`}
+                      </span>
                     </div>
 
-                    <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
-                      <div className="w-full h-1.5 rounded-full bg-[var(--inset)] overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-[var(--amber)]"
-                          style={{ width: c.voiceDrillNextPhase ? "15%" : "35%" }}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-mono text-[var(--text-muted)]">
-                          {c.modulesCount} modul aktif
-                        </span>
-                        {c.voiceDrillNextPhase ? (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[var(--text-secondary)] font-semibold text-[10px]">
-                            Voice · Next Phase
+                    <div className="p-4 sm:p-5 space-y-2.5 flex-1 w-full flex flex-col justify-between">
+                      <h3 className="text-sm font-bold line-clamp-1 text-[var(--text-primary)]">
+                        {c.title}
+                      </h3>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                          <span>
+                            {prog.done} / {prog.total}{" "}
+                            {c.voiceDrillNextPhase ? "Sesi · Voice" : "Materi"}
                           </span>
-                        ) : (
-                          <span className="font-semibold text-[var(--amber)]">
-                            Lanjut Belajar -&gt;
-                          </span>
-                        )}
+                          <span>{prog.pct}%</span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[var(--amber)]"
+                            style={{ width: `${prog.pct}%` }}
+                          />
+                        </div>
                       </div>
                     </div>
                   </button>
-                ))}
-              </div>
-            )}
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {/* External Courses Directory (Dicoding · Udemy · AWS / Gratis) */}
+        <section className="mt-6 rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4 shadow-[var(--shadow-card)]">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-[var(--text-primary)]">
+                Peta Kursus Eksternal (Dicoding · Udemy · AWS Gratis)
+              </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                Disusun bertahap agar tidak overwhelmed: kerjakan 1–2 track fokus dulu, sisanya diparkir rapi.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExtAdding((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 text-[var(--amber)]" />
+              <span>{extAdding ? "Tutup Form" : "Tambah Course"}</span>
+            </button>
           </div>
 
-          {/* Right Due Dates + Multi-Page Notes Summary */}
-          <aside className="lg:col-span-4 space-y-4">
-            <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 space-y-3 shadow-[var(--shadow-card)]">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold">Due Dates</h2>
-                <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                  Target terdekat
-                </span>
-              </div>
-              <div className="space-y-2">
-                {initialCatalog.slice(0, 4).map((c) => {
-                  const dayNum = c.dueDate.slice(-2) || "15";
-                  return (
-                    <button
-                      key={c.slug}
-                      type="button"
-                      onClick={() => setActiveSlug(c.slug)}
-                      className="w-full text-left flex items-center gap-3 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] hover:border-[var(--amber-border)] px-3 py-2.5 cursor-pointer"
-                    >
-                      <span className="w-9 h-9 rounded-xl bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                        {dayNum}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold truncate">{c.title}</div>
-                        <div className="text-[10px] font-mono text-[var(--text-muted)]">
-                          {c.dueDate} · {c.modulesCount} modul
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+          <div className="rounded-xl bg-[var(--amber-tint)]/55 border border-[var(--amber-border)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] leading-relaxed">
+            <strong className="font-bold text-[var(--amber)]">Urutan Anti-Overwhelmed: </strong>
+            Fokus selesaikan <strong>Next.js &amp; React (19%)</strong> +{" "}
+            <strong>Dicoding Back-End JS</strong> + <strong>AI Mastery</strong> lebih dulu. Course
+            dasar HTML/CSS/JS di Udemy cukup di-skip (kamu sudah lulus di Dicoding!), dan{" "}
+            <strong>Android Kotlin</strong> diparkir sampai jalur Web/Backend solid.
+          </div>
 
-            <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 space-y-3 shadow-[var(--shadow-card)]">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold">Catatan Tersimpan</h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCatalogNotesOpen(true);
-                    handleCreateNewNote();
-                  }}
-                  className="text-xs font-semibold text-[var(--amber)] cursor-pointer"
+          {extAdding ? (
+            <form
+              onSubmit={handleAddExternalCourse}
+              className="rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
+            >
+              <div className="sm:col-span-5 space-y-1">
+                <label className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Judul Course
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={extTitle}
+                  onChange={(e) => setExtTitle(e.target.value)}
+                  placeholder="Contoh: AWS Solutions Architect Free"
+                  className="w-full rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+                />
+              </div>
+              <div className="sm:col-span-2 space-y-1">
+                <label className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Platform
+                </label>
+                <select
+                  value={extPlatformInput}
+                  onChange={(e) => setExtPlatformInput(e.target.value as ExternalCoursePlatform)}
+                  className="w-full rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                 >
-                  + Halaman Baru
+                  <option value="Dicoding">Dicoding</option>
+                  <option value="Udemy">Udemy</option>
+                  <option value="AWS / Gratis">AWS / Gratis</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2 space-y-1">
+                <label className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Kategori
+                </label>
+                <input
+                  type="text"
+                  value={extCategoryInput}
+                  onChange={(e) => setExtCategoryInput(e.target.value)}
+                  placeholder="Cloud / Backend"
+                  className="w-full rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+                />
+              </div>
+              <div className="sm:col-span-3 flex gap-2">
+                <input
+                  type="url"
+                  value={extUrlInput}
+                  onChange={(e) => setExtUrlInput(e.target.value)}
+                  placeholder="https://..."
+                  className="flex-1 min-w-0 rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+                />
+                <button
+                  type="submit"
+                  className="px-3.5 py-1.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer shrink-0"
+                >
+                  Simpan
                 </button>
               </div>
-              {notes.length === 0 ? (
-                <EmptyState
-                  compact
-                  title="Belum ada halaman catatan"
-                  description="Buat halaman catatan bergaya Notion untuk materi belajar, kerjaan, atau proyek."
-                  actionLabel="+ Buat Catatan"
-                  onAction={() => {
-                    setCatalogNotesOpen(true);
-                    handleCreateNewNote();
-                  }}
-                />
-              ) : (
-                <div className="space-y-1.5">
-                  {notes.slice(0, 5).map((n) => (
-                    <button
-                      key={n.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveNoteId(n.id);
-                        setCatalogNotesOpen(true);
-                      }}
-                      className="w-full text-left rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] hover:border-[var(--amber-border)] px-3 py-2 text-xs flex items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <span className="truncate font-semibold">{n.title}</span>
-                      <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
-                        {n.courseSlug}
+            </form>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "active", label: `Fokus & Antrean (${activeExtCount})` },
+                  { id: "optional", label: `Parkir / Opsional (${optionalExtCount})` },
+                  { id: "done", label: `Sudah Lulus (${doneExtCount})` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setExtStage(tab.id)}
+                  className={`px-3 py-1 rounded-full text-xs cursor-pointer border transition-colors ${
+                    extStage === tab.id
+                      ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-bold"
+                      : "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(["Semua", "Dicoding", "Udemy", "AWS / Gratis"] as const).map((plat) => (
+                <button
+                  key={plat}
+                  type="button"
+                  onClick={() => setExtPlatform(plat)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] cursor-pointer border transition-colors ${
+                    extPlatform === plat
+                      ? "bg-[var(--elevated)] border-[var(--amber-border)] text-[var(--amber)] font-semibold"
+                      : "bg-transparent border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {plat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredExternal.length === 0 ? (
+            <EmptyState
+              compact
+              title="Belum ada kursus di filter ini"
+              description="Ganti tab status atau platform untuk melihat daftar kursus lainnya."
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {filteredExternal.map((ext) => (
+                <div
+                  key={ext.id}
+                  className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3.5 flex flex-col justify-between gap-2.5"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--text-primary)]">
+                          {ext.platform}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-[10px] text-[var(--text-muted)]">
+                          {ext.category}
+                        </span>
+                        {ext.priority === "focus" ? (
+                          <span className="px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-semibold text-[var(--amber)]">
+                            Fokus Aktif
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className="text-[11px] font-mono font-bold tabular-nums text-[var(--amber)] shrink-0">
+                        {ext.progressPct}%
                       </span>
-                    </button>
-                  ))}
+                    </div>
+
+                    <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] leading-snug">
+                      {ext.title}
+                    </h3>
+                    {ext.note ? (
+                      <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                        {ext.note}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          ext.progressPct >= 100 ? "bg-[var(--sage)]" : "bg-[var(--amber)]"
+                        }`}
+                        style={{ width: `${ext.progressPct}%` }}
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        {ext.progressPct < 100 ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => updateExternalProgress(ext.id, ext.progressPct + 10)}
+                              className="px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[10px] font-mono font-semibold text-[var(--text-primary)] cursor-pointer"
+                            >
+                              +10%
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateExternalProgress(ext.id, 100)}
+                              className="px-2.5 py-1 rounded-full bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[10px] font-semibold text-[var(--sage)] cursor-pointer"
+                            >
+                              Lulus ✓
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-[var(--sage)]">
+                            {ext.durationLabel ? `${ext.durationLabel} · Lulus` : "Selesai ✓"}
+                          </span>
+                        )}
+                      </div>
+
+                      <a
+                        href={ext.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--amber)] hover:underline"
+                      >
+                        <span>Buka</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
                 </div>
-              )}
-            </section>
-          </aside>
-        </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* + Generate Kursus AI Modal */}
+        {genModalOpen ? (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+            onClick={() => !generatingCourse && setGenModalOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="gen-modal-title"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-[1.35rem] bg-[var(--surface)] border border-[var(--amber-border)] p-4 md:p-5 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 id="gen-modal-title" className="text-base font-bold text-[var(--text-primary)]">
+                    Buat Kursus Otomatis dengan AI
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Otomatis membuat 3 modul materi lengkap, diagram, video player, &amp; kuis evaluasi 4 soal.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={generatingCourse}
+                  onClick={() => setGenModalOpen(false)}
+                  aria-label="Tutup modal"
+                  className="p-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleGenerateCourse} className="space-y-3">
+                <div className="space-y-1">
+                  <label htmlFor="gen-topic" className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                    Topik Kursus
+                  </label>
+                  <input
+                    id="gen-topic"
+                    type="text"
+                    required
+                    value={genTopic}
+                    onChange={(e) => setGenTopic(e.target.value)}
+                    placeholder="Contoh: Next.js App Router & Caching, System Design Redis"
+                    className="w-full rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--amber)]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="space-y-1">
+                    <label htmlFor="gen-cat" className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                      Kategori
+                    </label>
+                    <select
+                      id="gen-cat"
+                      value={genCategory}
+                      onChange={(e) => setGenCategory(e.target.value)}
+                      className="w-full rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-2.5 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
+                    >
+                      <option value="Frontend">Frontend</option>
+                      <option value="Backend & SQL">Backend &amp; SQL</option>
+                      <option value="System Design">System Design</option>
+                      <option value="English Speaking">English Speaking</option>
+                      <option value="Bedah Repo">Bedah Repo</option>
+                      <option value="Custom">Custom</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label htmlFor="gen-level" className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                      Level
+                    </label>
+                    <select
+                      id="gen-level"
+                      value={genLevel}
+                      onChange={(e) => setGenLevel(e.target.value)}
+                      className="w-full rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-2.5 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
+                    >
+                      <option value="Pemula">Pemula</option>
+                      <option value="Menengah">Menengah</option>
+                      <option value="Mahir">Mahir</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label htmlFor="gen-due" className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                      Target Selesai
+                    </label>
+                    <input
+                      id="gen-due"
+                      type="date"
+                      value={genDueDate}
+                      onChange={(e) => setGenDueDate(e.target.value)}
+                      className="w-full rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-2.5 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="gen-video" className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                    Link Video YouTube Referensi (Opsional)
+                  </label>
+                  <input
+                    id="gen-video"
+                    type="url"
+                    value={genVideoUrl}
+                    onChange={(e) => setGenVideoUrl(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    className="w-full rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--amber)]"
+                  />
+                </div>
+
+                {genError ? (
+                  <p className="text-xs text-[var(--coral)]">{genError}</p>
+                ) : null}
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={generatingCourse}
+                    onClick={() => setGenModalOpen(false)}
+                    className="px-3.5 py-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold text-[var(--text-secondary)] cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={generatingCourse || !genTopic.trim()}
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {generatingCourse ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Menyusun Materi...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Buat Kursus Sekarang</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+
+              <details className="pt-2 border-t border-[var(--border-subtle)] text-xs">
+                <summary className="cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium">
+                  Opsi Lanjutan: Salin Prompt Antigravity Manual
+                </summary>
+                <div className="mt-2 space-y-2">
+                  <pre className="rounded-xl bg-[var(--inset)] border border-[var(--border-default)] p-2.5 text-[11px] font-mono text-[var(--text-secondary)] whitespace-pre-wrap select-all">
+                    {COURSE_ARCHITECT_PROMPT}
+                  </pre>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(COURSE_ARCHITECT_PROMPT);
+                      setCopiedPrompt(true);
+                      setTimeout(() => setCopiedPrompt(false), 1800);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer"
+                  >
+                    {copiedPrompt ? <Check className="w-3 h-3 text-[var(--sage)]" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedPrompt ? "Tersalin" : "Copy Prompt"}</span>
+                  </button>
+                </div>
+              </details>
+            </div>
+          </div>
+        ) : null}
       </CielShell>
     );
   }
 
-  // LEVEL 2: FOCUS CLASSROOM + NOTION MULTI-PAGE NOTES (KANAN / BAWAH / LEBAR / PENUH)
-  const rightDocked = notesOpen && notesMode === "right" && notesSize !== "full";
-  const syllabusSpan = rightDocked && notesSize === "wide" ? "lg:col-span-2" : "lg:col-span-3";
-  const centerSpan = rightDocked
-    ? notesSize === "wide"
-      ? "lg:col-span-4"
-      : "lg:col-span-5"
-    : "lg:col-span-9";
-  const rightNotesSpan = notesSize === "wide" ? "lg:col-span-6" : "lg:col-span-4";
-
-  return (
-    <CielShell>
-      {/* Classroom Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--border-subtle)]">
-        <div className="flex items-center gap-3">
+  // LEVEL 2: LOADING / ERROR FALLBACK BEFORE COURSE LOADS
+  if (!course) {
+    return (
+      <CielShell>
+        <div className="mb-3 px-3 py-2 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {
               setActiveSlug("");
-              setCourse(null);
+              setCourseError("");
             }}
-            className="px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border-default)] text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] hover:text-[var(--amber)] cursor-pointer"
           >
-            &lt;- Katalog
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Kembali ke Katalog</span>
           </button>
-          <div>
-            <h1 className="text-lg font-bold">{course.title}</h1>
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">
-              Due: {course.dueDate} · {activeItem?.id} {activeItem?.title}
-            </div>
-          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {courseError ? (
+          <div className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--coral-border)] p-4 flex flex-col items-center text-center gap-2.5">
+            <AlertCircle className="w-6 h-6 text-[var(--coral)]" />
+            <div className="text-sm font-bold text-[var(--text-primary)]">
+              Gagal memuat kelas
+            </div>
+            <p className="text-xs text-[var(--text-muted)] max-w-md">{courseError}</p>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => loadCourse(activeSlug)}
+                className="px-4 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
+              >
+                Coba Lagi
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSlug("")}
+                className="px-4 py-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold cursor-pointer"
+              >
+                Katalog
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+            <div className="lg:col-span-3 rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3 space-y-2.5">
+              <div className="h-4 w-28 rounded bg-[var(--inset)]" />
+              <div className="h-8 w-full rounded-xl bg-[var(--inset)]" />
+              <div className="h-24 w-full rounded-xl bg-[var(--inset)]" />
+            </div>
+            <div className="lg:col-span-9 rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                <Loader2 className="w-4 h-4 animate-spin text-[var(--amber)]" />
+                <span>Memuat materi kelas...</span>
+              </div>
+              <div className="h-28 w-full rounded-2xl bg-[var(--inset)]" />
+              <div className="h-36 w-full rounded-2xl bg-[var(--inset)]" />
+            </div>
+          </div>
+        )}
+      </CielShell>
+    );
+  }
+
+  // LEVEL 2: CLASSROOM (Sticky Edge Pullable Drawer)
+  const syllabusSpan = syllabusOpen ? "lg:col-span-3" : "lg:hidden";
+  const centerSpan = syllabusOpen ? "lg:col-span-9" : "lg:col-span-12";
+  const normalizedSyllabusQuery = syllabusQuery.trim().toLowerCase();
+  const classroomInsetStyle: React.CSSProperties | undefined =
+    notesSize === "full" || drawerMetrics.sizePx <= 0
+      ? undefined
+      : drawerMetrics.side === "right"
+      ? { paddingRight: `${drawerMetrics.sizePx + 18}px` }
+      : { paddingBottom: `${drawerMetrics.sizePx + 22}px` };
+
+  return (
+    <CielShell>
+      <div style={classroomInsetStyle} className="transition-[padding] duration-150 motion-reduce:transition-none">
+        {/* Classroom Top Bar */}
+        <header className="mb-3.5 md:mb-4 px-3.5 py-2.5 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0 max-w-full sm:max-w-[65%]">
+            {!syllabusOpen ? (
+              <button
+                type="button"
+                onClick={() => toggleSyllabusOpen(true)}
+                title="Buka daftar bab"
+                aria-label="Buka daftar bab"
+                aria-expanded={false}
+                className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer transition-colors active:scale-[0.97] shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+              >
+                <PanelLeftOpen className="w-3.5 h-3.5 text-[var(--amber)]" />
+                <span>Daftar Bab</span>
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSlug("");
+                setCourse(null);
+                setCourseError("");
+              }}
+              className="inline-flex items-center gap-2 text-xs md:text-sm font-bold text-[var(--text-primary)] hover:text-[var(--amber)] cursor-pointer transition-colors min-w-0 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{course.title}</span>
+              {activeItem ? (
+                <span className="md:hidden text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                  · {activeItem.id}
+                </span>
+              ) : null}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {/* Mobile quick progress pill */}
+            <span className="md:hidden px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-mono tabular-nums text-[var(--amber)] font-semibold">
+              {completedCount}/{flatItems.length}
+            </span>
+
           <button
             type="button"
-            onClick={() => {
-              setNotesOpen(true);
-              setNotesMode("right");
-              handleSaveActiveNote("right");
-            }}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer border ${
-              notesOpen && notesMode === "right"
-                ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)]"
-                : "bg-[var(--surface)] border-[var(--border-default)]"
-            }`}
+            onClick={handleExportMd}
+            title="Export Catatan (.md)"
+            aria-label="Export Catatan Markdown"
+            className="hidden md:inline-flex items-center justify-center p-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
           >
-            Mode: Kanan
+            <Download className="w-3.5 h-3.5" />
           </button>
+
+          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[11px] font-mono font-semibold">
+            <Flame className="w-3 h-3" />
+            <span>7</span>
+          </span>
+
           <button
             type="button"
-            onClick={() => {
-              setNotesOpen(true);
-              setNotesMode("bottom");
-              handleSaveActiveNote("bottom");
-            }}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer border ${
-              notesOpen && notesMode === "bottom"
-                ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)]"
-                : "bg-[var(--surface)] border-[var(--border-default)]"
-            }`}
+            onClick={handleCycleFontSize}
+            title={`Ukuran font materi: ${lessonFontSize.toUpperCase()}`}
+            aria-label={`Ubah ukuran font materi, saat ini ${lessonFontSize}`}
+            className="px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
           >
-            Mode: Bawah
-          </button>
-          <button
-            type="button"
-            onClick={() => setNotesOpen((v) => !v)}
-            className="px-3 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-xs font-semibold cursor-pointer"
-          >
-            {notesOpen ? "Sembunyikan Catatan" : `Buka Catatan (${notes.length})`}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMiniOpen((v) => !v)}
-            className="px-3 py-1.5 rounded-full bg-[var(--inset)] border border-[var(--amber-border)] text-[var(--amber)] text-xs font-bold cursor-pointer"
-          >
-            Mini-Ciel
+            Aa
           </button>
         </div>
       </header>
 
+      {/* Mobile progress bar (35_Mobile_Learn_Article.png) */}
+      <div className="md:hidden w-full h-1 rounded-full bg-[var(--track-bg)] mb-2.5 overflow-hidden">
+        <div
+          className="h-full rounded-full bg-[var(--amber)] transition-all"
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+
       {/* Main Split Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left Collapsible Syllabus Tree */}
-        <aside
-          className={`${syllabusSpan} rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3`}
-        >
-          {course.tracks.map((track) => {
-            const collapsed = Boolean(collapsedTracks[track.id]);
-            return (
-              <div key={track.id} className="space-y-1.5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+        {/* Left Collapsible Syllabus Sidebar */}
+        <aside className={`${syllabusSpan} space-y-2.5`}>
+          <button
+            type="button"
+            onClick={() => setMobileSyllabusOpen((v) => !v)}
+            className="lg:hidden w-full rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between text-xs font-semibold cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <ListTree className="w-3.5 h-3.5 text-[var(--amber)]" />
+              <span>Daftar Modul ({completedCount}/{flatItems.length})</span>
+            </span>
+            {mobileSyllabusOpen ? (
+              <ChevronDown className="w-4 h-4 text-[var(--text-muted)]" />
+            ) : (
+              <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" />
+            )}
+          </button>
+
+          <div
+            className={`${
+              mobileSyllabusOpen ? "block" : "hidden"
+            } lg:block rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3.5 shadow-[var(--shadow-card)]`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[var(--text-primary)]">
+                Daftar Modul
+              </span>
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    setCollapsedTracks((prev) => ({
-                      ...prev,
-                      [track.id]: !prev[track.id],
-                    }))
-                  }
-                  className="w-full flex items-center justify-between text-xs font-bold text-[var(--text-secondary)] px-2 py-1 rounded-lg hover:bg-[var(--inset)] cursor-pointer"
+                  title="Buka atau tutup semua bab"
+                  aria-label="Buka atau tutup semua bab"
+                  onClick={() => {
+                    const anyExpanded = course.tracks.some((t) => !collapsedTracks[t.id]);
+                    const next: Record<string, boolean> = {};
+                    course.tracks.forEach((t) => {
+                      next[t.id] = anyExpanded;
+                    });
+                    setCollapsedTracks(next);
+                  }}
+                  className="p-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--inset)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--amber-border)] cursor-pointer transition-colors active:scale-[0.97]"
                 >
-                  <span className="truncate">{track.title}</span>
-                  <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                    {collapsed ? "+" : "−"}
-                  </span>
+                  <ListTree className="w-3.5 h-3.5" />
                 </button>
-                {!collapsed
-                  ? track.items.map((item) => {
-                      const selected = activeItem?.id === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => loadCourse(course.slug, item.file, item.id)}
-                          className={`w-full text-left rounded-xl px-3 py-2 text-xs cursor-pointer flex items-center justify-between gap-2 ${
-                            selected
-                              ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
-                              : "hover:bg-[var(--inset)] text-[var(--text-secondary)]"
-                          }`}
-                        >
-                          <span className="truncate">
-                            {item.id} {item.title}
-                          </span>
-                          <span className="text-[10px] font-mono opacity-80 shrink-0">
-                            {item.type}
-                          </span>
-                        </button>
-                      );
-                    })
-                  : null}
+                <button
+                  type="button"
+                  title="Tutup daftar bab"
+                  aria-label="Tutup daftar bab"
+                  aria-expanded={syllabusOpen}
+                  onClick={() => toggleSyllabusOpen(false)}
+                  className="hidden lg:inline-flex p-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--inset)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--amber-border)] cursor-pointer transition-colors active:scale-[0.97]"
+                >
+                  <PanelLeftClose className="w-3.5 h-3.5" />
+                </button>
               </div>
-            );
-          })}
+            </div>
 
-          <div className="pt-2 border-t border-[var(--border-subtle)]">
-            <button
-              type="button"
-              onClick={() => setNotesOpen(true)}
-              className="w-full py-2 px-3 rounded-xl bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-xs font-semibold cursor-pointer"
-            >
-              Saku Catatan ({notes.length})
-            </button>
+            {/* Syllabus Search (Ctrl+/) */}
+            <div className="relative">
+              <input
+                ref={syllabusSearchRef}
+                type="search"
+                value={syllabusQuery}
+                onChange={(e) => setSyllabusQuery(e.target.value)}
+                placeholder="Cari materi"
+                aria-label="Cari materi di silabus"
+                className="w-full rounded-full bg-[var(--inset)] border border-[var(--border-default)] pl-3 pr-14 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--amber)]"
+              />
+              <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--text-muted)]">
+                Ctrl+/
+              </kbd>
+            </div>
+
+            {/* Progress bar + idx/total */}
+            <div className="space-y-1">
+              <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[var(--amber)] transition-all"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                <span className="text-[var(--text-muted)]">
+                  {completedCount} / {flatItems.length} Materi
+                </span>
+                <span className="text-[var(--amber)] font-semibold">{progressPct}%</span>
+              </div>
+            </div>
+
+            {/* Collapsible Tracks */}
+            <div className="space-y-3 max-h-[54vh] overflow-y-auto pr-0.5">
+              {course.tracks.map((track) => {
+                const visibleItems = normalizedSyllabusQuery
+                  ? track.items.filter(
+                      (it) =>
+                        it.title.toLowerCase().includes(normalizedSyllabusQuery) ||
+                        it.id.toLowerCase().includes(normalizedSyllabusQuery) ||
+                        it.type.toLowerCase().includes(normalizedSyllabusQuery)
+                    )
+                  : track.items;
+
+                if (normalizedSyllabusQuery && visibleItems.length === 0) {
+                  return null;
+                }
+
+                const collapsed = normalizedSyllabusQuery
+                  ? false
+                  : Boolean(collapsedTracks[track.id]);
+                const trackDone = track.items.filter((it) =>
+                  completedSet.has(it.id)
+                ).length;
+
+                return (
+                  <div key={track.id} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCollapsedTracks((prev) => ({
+                          ...prev,
+                          [track.id]: !prev[track.id],
+                        }))
+                      }
+                      className="w-full flex items-start justify-between gap-1.5 text-left px-1.5 py-1 rounded-lg hover:bg-[var(--inset)] cursor-pointer"
+                    >
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        {collapsed ? (
+                          <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                        )}
+                        <span className="min-w-0">
+                          <span className="block text-xs font-bold text-[var(--text-primary)] truncate">
+                            {track.title}
+                          </span>
+                          <span className="block text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+                            {trackDone}/{track.items.length} Materi
+                          </span>
+                        </span>
+                      </span>
+                    </button>
+
+                    {!collapsed ? (
+                      <div className="space-y-1.5 pl-1">
+                        {visibleItems.map((item) => {
+                          const selected = activeItem?.id === item.id;
+                          const isCompleted = completedSet.has(item.id);
+
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                loadCourse(course.slug, item.file, item.id);
+                                setMobileSyllabusOpen(false);
+                              }}
+                              className={`w-full text-left rounded-xl px-3 py-2.5 text-xs cursor-pointer flex items-center gap-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                                selected
+                                  ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                                  : "hover:bg-[var(--inset)] text-[var(--text-secondary)]"
+                              }`}
+                            >
+                              {selected ? (
+                                isCompleted ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                ) : (
+                                  <Circle className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                                )
+                              ) : isCompleted ? (
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--sage)] shrink-0" />
+                              ) : (
+                                <Circle className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                              )}
+
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate">{item.title}</span>
+                                <span
+                                  className={`block text-[10px] font-mono ${
+                                    selected
+                                      ? "opacity-80"
+                                      : "text-[var(--text-muted)]"
+                                  }`}
+                                >
+                                  {item.id} · {item.type}
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+
+              {normalizedSyllabusQuery &&
+              course.tracks.every(
+                (t) =>
+                  !t.items.some(
+                    (it) =>
+                      it.title.toLowerCase().includes(normalizedSyllabusQuery) ||
+                      it.id.toLowerCase().includes(normalizedSyllabusQuery)
+                  )
+              ) ? (
+                <div className="text-center py-4 text-[11px] text-[var(--text-muted)]">
+                  Materi tidak ditemukan.
+                </div>
+              ) : null}
+            </div>
           </div>
         </aside>
 
-        {/* Center Content + Optional Bottom Drawer */}
+        {/* Center Article + Optional Bottom Notes Drawer */}
         <div className={`${centerSpan} space-y-4`}>
-          <article className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-4">
-            {activeItem?.diagram ? (
-              <div className="rounded-2xl bg-[var(--amber-tint)] border border-[var(--amber-border)] p-4">
-                <div className="text-xs font-bold text-center mb-3 text-[var(--text-primary)]">
-                  {activeItem.diagram.title}
+          <article className="min-h-[380px] rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-5 sm:p-6 md:p-8 space-y-6 shadow-[var(--shadow-card)]">
+            {loadingCourse ? (
+              <div className="space-y-3 py-4">
+                <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                  <Loader2 className="w-4 h-4 animate-spin text-[var(--amber)]" />
+                  <span>Menyiapkan seluruh materi, video, &amp; kuis kursus...</span>
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-3">
-                  {activeItem.diagram.nodes.map((node, idx) => (
-                    <React.Fragment key={node.id}>
-                      <span className="px-3.5 py-2 rounded-xl bg-[var(--surface)] border border-[var(--border-default)] text-xs font-bold">
-                        {node.label}
-                      </span>
-                      {idx < activeItem.diagram!.nodes.length - 1 ? (
-                        <span className="text-[var(--text-muted)] text-xs font-mono">
-                          -&gt;
+                <div className="h-6 w-2/3 rounded bg-[var(--inset)] animate-pulse" />
+                <div className="h-44 w-full rounded-2xl bg-[var(--inset)] animate-pulse" />
+                <div className="h-24 w-full rounded-2xl bg-[var(--inset)] animate-pulse" />
+              </div>
+            ) : courseError ? (
+              <div className="rounded-2xl bg-[var(--coral-tint)] border border-[var(--coral-border)] p-3.5 flex items-center justify-between gap-3">
+                <div className="text-xs text-[var(--coral)]">{courseError}</div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    loadCourse(course.slug, activeItem?.file, activeItem?.id)
+                  }
+                  className="px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-xs font-semibold cursor-pointer"
+                >
+                  Coba Lagi
+                </button>
+              </div>
+            ) : parsedQuiz ? (
+              /* QUIZ VIEW (22_Learn_Quiz_Aturan_Riwayat.png) */
+              <div className="space-y-5">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h1 className="text-base md:text-lg font-bold text-[var(--text-primary)]">
+                      Aturan &amp; Simulasi Kuis
+                    </h1>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--text-muted)]">
+                      {parsedQuiz.title}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Syarat nilai kelulusan: {parsedQuiz.passingScore}% · Durasi ujian:{" "}
+                    {Math.max(1, Math.round((parsedQuiz.durationSeconds || 300) / 60))} menit · Cooldown ulang:{" "}
+                    {Math.max(1, Math.round((parsedQuiz.cooldownSeconds || 60) / 60))} menit.
+                  </p>
+                </div>
+
+                {/* Rekomendasi Perangkat callout */}
+                <div className="border-l-2 border-[var(--amber)] pl-3.5 pr-3 py-2 bg-[var(--amber-tint)]/35 rounded-r-xl space-y-0.5">
+                  <div className="text-xs font-bold text-[var(--text-primary)]">
+                    Rekomendasi Perangkat:
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                    Semua soal interaktif dan cuplikan kode sudah dioptimalkan untuk layar desktop maupun Mobile PWA.
+                  </p>
+                </div>
+
+                {/* Quiz Readiness Trigger Card OR Active Question Card */}
+                {!quizStarted && !quizResult ? (
+                  <div className="rounded-2xl bg-[var(--inset)] border border-[var(--amber-border)] p-5 md:p-6 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="space-y-1">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[10px] font-mono uppercase font-semibold">
+                          Siap Ujian
                         </span>
-                      ) : null}
-                    </React.Fragment>
-                  ))}
-                </div>
-              </div>
-            ) : null}
+                        <h2 className="text-sm md:text-base font-bold text-[var(--text-primary)]">
+                          {parsedQuiz.title}
+                        </h2>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-xs font-mono text-[var(--text-secondary)]">
+                        <Clock className="w-3.5 h-3.5 text-[var(--amber)]" />
+                        <span>
+                          {parsedQuiz.questions.length} Soal ·{" "}
+                          {Math.max(1, Math.round((parsedQuiz.durationSeconds || 300) / 60))} Menit
+                        </span>
+                      </span>
+                    </div>
 
-            {activeItem?.timestamps?.length ? (
-              <div className="flex flex-wrap gap-2">
-                {activeItem.timestamps.map((ts) => (
-                  <span
-                    key={ts.time}
-                    className="px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-mono"
-                  >
-                    {ts.time} · {ts.label}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-
-            {parsedQuiz ? (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-bold">{parsedQuiz.title}</h2>
-                  <span className="text-xs font-mono text-[var(--amber)]">
-                    Lulus &gt;= {parsedQuiz.passingScore}%
-                  </span>
-                </div>
-                {parsedQuiz.questions.map((q, qIdx) => (
-                  <div
-                    key={q.id}
-                    className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-4 space-y-2.5"
-                  >
-                    <p className="text-sm font-semibold">
-                      {qIdx + 1}. {q.prompt}
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      Timer ujian baru berjalan setelah kamu menekan tombol{" "}
+                      <strong className="text-[var(--text-primary)]">Mulai Kuis</strong> di bawah.
+                      Target skor kelulusan minimum adalah{" "}
+                      <strong className="text-[var(--sage)]">{parsedQuiz.passingScore}%</strong>.
                     </p>
-                    <div className="space-y-1.5">
-                      {q.options.map((opt, oIdx) => (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() => {
-                            const next = [...answers];
-                            next[qIdx] = oIdx;
-                            setAnswers(next);
-                          }}
-                          className={`w-full text-left px-3.5 py-2 rounded-xl border text-xs cursor-pointer ${
-                            answers[qIdx] === oIdx
-                              ? "bg-[var(--amber-tint)] border-[var(--amber)] font-semibold"
-                              : "bg-[var(--surface)] border-[var(--border-subtle)]"
-                          }`}
-                        >
-                          {opt}
-                        </button>
-                      ))}
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAnswers(Array(parsedQuiz!.questions.length).fill(-1));
+                          setActiveQuizIdx(0);
+                          setQuizRemainingSec(parsedQuiz!.durationSeconds || 300);
+                          setQuizError("");
+                          setQuizStarted(true);
+                        }}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 shadow-sm focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span>Mulai Kuis Sekarang</span>
+                      </button>
                     </div>
                   </div>
-                ))}
-                <div className="flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={handleSubmitQuiz}
-                    className="px-5 py-2.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
-                  >
-                    Kirim Jawaban Kuis
-                  </button>
-                  {quizResult ? (
-                    <span
-                      className={`text-sm font-bold ${
-                        quizResult.passed ? "text-[var(--sage)]" : "text-[var(--coral)]"
-                      }`}
-                    >
-                      Skor: {quizResult.scorePct}% ({quizResult.passed ? "Lulus" : "Ulangi"})
-                    </span>
-                  ) : null}
-                </div>
+                ) : parsedQuiz.questions[activeQuizIdx] ? (
+                  <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">
+                        SOAL {activeQuizIdx + 1} DARI {parsedQuiz.questions.length}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[11px] font-mono tabular-nums font-semibold">
+                        <Clock className="w-3 h-3" />
+                        <span>Sisa {formatTimer(quizRemainingSec)}</span>
+                      </span>
+                    </div>
 
-                {/* Quiz Riwayat */}
-                <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
-                  <div className="text-xs font-bold">Riwayat Percobaan</div>
+                    <p className="text-sm font-bold text-[var(--text-primary)] leading-snug">
+                      {parsedQuiz.questions[activeQuizIdx].prompt}
+                    </p>
+
+                    <div className="space-y-2">
+                      {parsedQuiz.questions[activeQuizIdx].options.map((opt, oIdx) => {
+                        const isSelected = answers[activeQuizIdx] === oIdx;
+                        const isCorrect =
+                          quizResult &&
+                          parsedQuiz!.questions[activeQuizIdx].correctIndex === oIdx;
+                        const isWrongSelected =
+                          quizResult && isSelected && !isCorrect;
+
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            disabled={Boolean(quizResult)}
+                            onClick={() => {
+                              setAnswers((prev) => {
+                                const next = [...prev];
+                                next[activeQuizIdx] = oIdx;
+                                return next;
+                              });
+                            }}
+                            className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs cursor-pointer transition-colors disabled:cursor-default focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                              isCorrect
+                                ? "bg-[var(--sage-tint)] border-[var(--sage)] text-[var(--sage)] font-semibold"
+                                : isWrongSelected
+                                ? "bg-[var(--coral-tint)] border-[var(--coral)] text-[var(--coral)] font-semibold"
+                                : isSelected
+                                ? "bg-[var(--amber-tint)] border-[var(--amber)] text-[var(--text-primary)] font-semibold"
+                                : "bg-[var(--surface)] border-[var(--border-subtle)] hover:border-[var(--border-default)] text-[var(--text-secondary)]"
+                            }`}
+                          >
+                            <span className="font-mono font-bold mr-2">
+                              {String.fromCharCode(65 + oIdx)}.
+                            </span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {quizResult ? (
+                      <div className="rounded-xl bg-[var(--surface)] border border-[var(--border-default)] p-2.5 text-xs text-[var(--text-secondary)] leading-relaxed">
+                        <span className="font-bold text-[var(--text-primary)]">
+                          Pembahasan:{" "}
+                        </span>
+                        {parsedQuiz.questions[activeQuizIdx].explanation}
+                      </div>
+                    ) : null}
+
+                    {quizError ? (
+                      <div className="text-xs text-[var(--coral)]">{quizError}</div>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="flex items-center gap-1">
+                        {parsedQuiz.questions.map((qItem, idx) => {
+                          const answered = answers[idx] !== undefined && answers[idx] >= 0;
+                          const isCurrent = idx === activeQuizIdx;
+                          return (
+                            <button
+                              key={qItem.id}
+                              type="button"
+                              onClick={() => setActiveQuizIdx(idx)}
+                              aria-label={`Soal ${idx + 1}`}
+                              className={`w-7 h-7 rounded-lg text-[11px] font-mono tabular-nums cursor-pointer border transition-colors ${
+                                isCurrent
+                                  ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-bold"
+                                  : answered
+                                  ? "bg-[var(--amber-tint)] text-[var(--amber)] border-[var(--amber-border)]"
+                                  : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border-subtle)]"
+                              }`}
+                            >
+                              {idx + 1}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {quizResult ? (
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-xs font-bold tabular-nums border ${
+                              quizResult.passed
+                                ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                                : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+                            }`}
+                          >
+                            Skor: {quizResult.scorePct}% ({quizResult.passed ? "Lulus" : "Ulang"})
+                          </span>
+                        ) : null}
+
+                        <button
+                          type="button"
+                          onClick={handleSubmitQuiz}
+                          disabled={submittingQuiz}
+                          className="px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                        >
+                          {submittingQuiz
+                            ? "Mengirim..."
+                            : quizResult
+                            ? "Ambil Ulang Kuis"
+                            : "Kirim Jawaban"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Tabular Riwayat */}
+                <div className="space-y-2 pt-1">
+                  <h2 className="text-base font-bold text-[var(--text-primary)]">
+                    Riwayat
+                  </h2>
                   {attempts.length === 0 ? (
                     <EmptyState
                       compact
@@ -815,38 +3366,76 @@ export function LearnStudioClient({
                       description="Kirim jawaban pertama di atas untuk mencatat skor lulus dan histori."
                     />
                   ) : (
-                    <div className="space-y-1.5 text-xs font-mono">
-                      {attempts.slice(0, 4).map((at) => (
-                        <div
-                          key={at.id}
-                          className="flex items-center justify-between rounded-xl bg-[var(--inset)] px-3 py-2 border border-[var(--border-subtle)]"
-                        >
-                          <span className="text-[var(--text-muted)]">
-                            {at.createdAt.slice(0, 16).replace("T", " ")}
-                          </span>
-                          <span>{at.scorePct}%</span>
-                          <span
-                            className={
-                              at.passed ? "text-[var(--sage)] font-bold" : "text-[var(--coral)]"
-                            }
-                          >
-                            {at.passed ? "Lulus" : "Ulang"}
-                          </span>
-                        </div>
-                      ))}
+                    <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] overflow-x-auto">
+                      <table className="w-full text-left text-xs tabular-nums">
+                        <thead>
+                          <tr className="border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
+                            <th className="py-2.5 px-3.5 font-medium">Tanggal</th>
+                            <th className="py-2.5 px-3 font-medium">Persentase</th>
+                            <th className="py-2.5 px-3 font-medium">Status</th>
+                            <th className="py-2.5 px-3.5 font-medium text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border-subtle)]">
+                          {attempts.slice(0, 6).map((at) => (
+                            <tr key={at.id} className="hover:bg-[var(--surface)]/50">
+                              <td className="py-2.5 px-3.5 text-[var(--text-secondary)] whitespace-nowrap">
+                                {formatAttemptDate(at.createdAt)}
+                              </td>
+                              <td className="py-2.5 px-3 font-bold text-[var(--text-primary)]">
+                                {at.scorePct}%
+                              </td>
+                              <td className="py-2.5 px-3">
+                                <span
+                                  className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                    at.passed
+                                      ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                                      : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+                                  }`}
+                                >
+                                  {at.passed ? "Lulus" : "Ulang"}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-3.5 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedAttempt(at)}
+                                  className="px-3 py-1 rounded-lg bg-[var(--elevated)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                                >
+                                  Lihat Detail
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   )}
                 </div>
               </div>
             ) : parsedLab ? (
-              <div className="space-y-4">
-                <h2 className="text-xl font-bold">{parsedLab.title}</h2>
-                <p className="text-sm text-[var(--text-secondary)]">{parsedLab.prompt}</p>
+              /* LAB VIEW */
+              <div className="space-y-4.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h1 className="text-base md:text-lg font-bold text-[var(--text-primary)]">
+                    {parsedLab.title}
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => setLabCode(parsedLab?.starterSql || "")}
+                    className="px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer hover:border-[var(--amber-border)]"
+                  >
+                    Reset Starter
+                  </button>
+                </div>
+                <p className="text-xs md:text-sm text-[var(--text-secondary)]">
+                  {parsedLab.prompt}
+                </p>
                 <textarea
                   rows={6}
                   value={labCode}
                   onChange={(e) => setLabCode(e.target.value)}
-                  className="w-full rounded-2xl bg-[var(--code-bg)] text-[#EBD282] border border-[var(--border-default)] p-4 font-mono text-xs"
+                  className="w-full rounded-2xl bg-[var(--code-bg)] text-[#EBD282] border border-[var(--border-default)] p-3 font-mono text-xs focus:outline-none focus:border-[var(--amber)]"
                 />
                 {parsedLab.expectedHints?.length ? (
                   <ul className="space-y-1 text-xs text-[var(--text-muted)] list-disc pl-4">
@@ -857,146 +3446,467 @@ export function LearnStudioClient({
                 ) : null}
               </div>
             ) : (
-              <MarkdownLesson markdown={rawContent} />
+              /* ARTICLE VIEW (19, 20, 21, 35) */
+              <div className="space-y-5 md:space-y-6">
+                {activeItem?.title ? (
+                  <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] text-balance">
+                    {activeItem.title}
+                  </h1>
+                ) : null}
+
+                {(() => {
+                  const primaryUrl =
+                    activeItem?.videoUrl ||
+                    activeItem?.timestamps?.find((t) => t.videoUrl)?.videoUrl;
+                  const embed = extractVideoEmbed(primaryUrl, videoStartSec);
+                  if (!embed) return null;
+                  const autoplayQ = videoSeekNonce > 0 && embed.provider === "youtube" ? "&autoplay=1" : "";
+                  return (
+                    <section className="rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] overflow-hidden">
+                      <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[11px]">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                          <Youtube className="w-3.5 h-3.5 text-[var(--coral)]" />
+                          <span>Video Pembelajaran</span>
+                          {videoStartSec > 0 ? (
+                            <span className="font-mono text-[var(--amber)]">
+                              · {formatTimer(videoStartSec)}
+                            </span>
+                          ) : null}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={embed.watchUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[10px] font-medium text-[var(--text-muted)] hover:text-[var(--amber)]"
+                          >
+                            Buka YouTube
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setVideoCollapsed((v) => !v)}
+                            className="text-[10px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                          >
+                            {videoCollapsed ? "Tampilkan" : "Lipat"}
+                          </button>
+                        </div>
+                      </div>
+                      {!videoCollapsed ? (
+                        <div className="aspect-video w-full bg-black">
+                          {embed.provider === "youtube" ? (
+                            <iframe
+                              key={`${embed.videoId}:${videoStartSec}:${videoSeekNonce}`}
+                              src={`${embed.embedUrl}${autoplayQ}`}
+                              title={activeItem?.title || "Video Materi"}
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              allowFullScreen
+                              className="w-full h-full border-0"
+                            />
+                          ) : (
+                            <video
+                              src={embed.embedUrl}
+                              controls
+                              className="w-full h-full"
+                            />
+                          )}
+                        </div>
+                      ) : null}
+                    </section>
+                  );
+                })()}
+
+                {activeItem?.diagram ? (
+                  <DiagramCard diagram={activeItem.diagram} />
+                ) : null}
+
+                {activeItem?.timestamps?.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {activeItem.timestamps.map((ts) => {
+                      const sec = parseClockToSeconds(ts.time);
+                      const hasPlayer = Boolean(ts.videoUrl || activeItem.videoUrl);
+                      return hasPlayer ? (
+                        <button
+                          key={ts.time}
+                          type="button"
+                          onClick={() => {
+                            setVideoCollapsed(false);
+                            setVideoStartSec(sec);
+                            setVideoSeekNonce((n) => n + 1);
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-left text-[11px] font-mono cursor-pointer transition-colors ${
+                            videoStartSec === sec && videoSeekNonce > 0
+                              ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] font-semibold"
+                              : "bg-[var(--inset)] border-[var(--border-default)] hover:border-[var(--amber-border)] text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          <Play className="w-2.5 h-2.5 text-[var(--amber)]" />
+                          <span>
+                            {ts.time} · {ts.label}
+                          </span>
+                        </button>
+                      ) : (
+                        <span
+                          key={ts.time}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)]"
+                        >
+                          <Clock className="w-3 h-3 text-[var(--amber)]" />
+                          <span>
+                            {ts.time} · {ts.label}
+                          </span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                <MarkdownLesson
+                  markdown={rawContent}
+                  fontSize={lessonFontSize}
+                  skipLeadingH1={Boolean(activeItem?.title)}
+                />
+
+                {course.voiceDrillNextPhase === true ? (
+                  <VoiceShadowingCard
+                    key={`${course.slug}:${activeItem?.id || "0"}`}
+                  />
+                ) : null}
+              </div>
             )}
 
-            {/* Lesson Bottom Prev / Catatan / Next Bar */}
-            <div className="pt-4 mt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
+            {/* Lesson Bottom Prev / Tandai Selesai / Catatan .md (mobile) / Next Bar */}
+            <div className="pt-5 mt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2.5">
               <button
                 type="button"
                 disabled={!prevItem}
                 onClick={() =>
                   prevItem && loadCourse(course.slug, prevItem.file, prevItem.id)
                 }
-                className="px-3.5 py-1.5 rounded-xl bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
               >
-                &lt;- {prevItem ? prevItem.title : "Awal"}
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Sebelumnya</span>
+                <span className="sm:hidden">Prev</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setNotesOpen((v) => !v)}
-                className="px-3.5 py-1.5 rounded-xl bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-xs font-semibold cursor-pointer"
-              >
-                {notesOpen ? "Catatan Aktif" : "Buka Catatan .md"}
-              </button>
+
+              <div className="flex items-center gap-1.5">
+                {activeItem ? (
+                  <button
+                    type="button"
+                    disabled={togglingComplete || loadingCourse}
+                    aria-pressed={completedSet.has(activeItem.id)}
+                    onClick={handleToggleModuleComplete}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                      completedSet.has(activeItem.id)
+                        ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                        : "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] hover:border-[var(--amber)]"
+                    }`}
+                  >
+                    {togglingComplete ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {completedSet.has(activeItem.id)
+                        ? "Sudah Selesai"
+                        : "Tandai Selesai"}
+                    </span>
+                  </button>
+                ) : null}
+              </div>
+
               <button
                 type="button"
                 disabled={!nextItem}
                 onClick={() =>
                   nextItem && loadCourse(course.slug, nextItem.file, nextItem.id)
                 }
-                className="px-3.5 py-1.5 rounded-xl bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
               >
-                {nextItem ? nextItem.title : "Selesai"} -&gt;
+                <span className="hidden sm:inline">Selanjutnya</span>
+                <span className="sm:hidden">Next</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </article>
-
-          {/* Saku Catatan Mode Bawah */}
-          {notesOpen && (notesMode === "bottom" || notesSize === "full") ? (
-            <NotionNotesDrawer
-              notes={notes}
-              activeNoteId={activeNote.id}
-              onSelectNote={setActiveNoteId}
-              onCreateNote={handleCreateNewNote}
-              onDeleteNote={handleDeleteNote}
-              title={activeNote.title}
-              onChangeTitle={(t) => updateActiveNote({ title: t })}
-              contentMd={activeNote.contentMd}
-              onChangeContent={(md) => updateActiveNote({ contentMd: md })}
-              panelMode={notesMode}
-              onChangePanelMode={(m) => {
-                setNotesMode(m);
-                handleSaveActiveNote(m);
-              }}
-              size={notesSize}
-              onChangeSize={setNotesSize}
-              onSave={() => handleSaveActiveNote()}
-              onExportMd={handleExportMd}
-              onClose={() => setNotesOpen(false)}
-              saving={savingNote}
-              savedHint={savedHint}
-            />
-          ) : null}
         </div>
-
-        {/* Saku Catatan Mode Kanan */}
-        {rightDocked ? (
-          <aside className={`${rightNotesSpan} sticky top-6`}>
-            <NotionNotesDrawer
-              notes={notes}
-              activeNoteId={activeNote.id}
-              onSelectNote={setActiveNoteId}
-              onCreateNote={handleCreateNewNote}
-              onDeleteNote={handleDeleteNote}
-              title={activeNote.title}
-              onChangeTitle={(t) => updateActiveNote({ title: t })}
-              contentMd={activeNote.contentMd}
-              onChangeContent={(md) => updateActiveNote({ contentMd: md })}
-              panelMode={notesMode}
-              onChangePanelMode={(m) => {
-                setNotesMode(m);
-                handleSaveActiveNote(m);
-              }}
-              size={notesSize}
-              onChangeSize={setNotesSize}
-              onSave={() => handleSaveActiveNote()}
-              onExportMd={handleExportMd}
-              onClose={() => setNotesOpen(false)}
-              saving={savingNote}
-              savedHint={savedHint}
-            />
-          </aside>
-        ) : null}
+      </div>
       </div>
 
-      {/* Floating Mini-Ciel Text-Only Tutor */}
+      {/* Persistent Pullable Sticky-Edge Saku Catatan Drawer (Zero Unmount, No Tutup Button) */}
+      <NotionNotesDrawer
+        key="learn-notes-drawer"
+        dockMode="sticky-edge"
+        onLayoutMetricsChange={setDrawerMetrics}
+        notes={notes}
+        activeNoteId={activeNote.id}
+        onSelectNote={setActiveNoteId}
+        onCreateNote={handleCreateNewNote}
+        onDeleteNote={handleDeleteNote}
+        title={activeNote.title}
+        onChangeTitle={(t) => updateActiveNote({ title: t })}
+        contentMd={activeNote.contentMd}
+        onChangeContent={(md) => updateActiveNote({ contentMd: md })}
+        panelMode={notesMode}
+        onChangePanelMode={updateNotesMode}
+        size={notesSize}
+        onChangeSize={setNotesSize}
+        onSave={() => handleSaveActiveNote()}
+        onExportMd={handleExportMd}
+        saving={savingNote}
+        savedHint={savedHint}
+      />
+
+      {/* Riwayat Attempt Detail Modal */}
+      {selectedAttempt ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          onClick={() => setSelectedAttempt(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="attempt-detail-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-[1.35rem] bg-[var(--surface)] border border-[var(--amber-border)] p-4 space-y-3 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 id="attempt-detail-title" className="text-base font-bold text-[var(--text-primary)]">
+                Detail Percobaan Kuis
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSelectedAttempt(null)}
+                aria-label="Tutup detail riwayat"
+                className="p-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-2 text-xs tabular-nums">
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--text-muted)]">Waktu</span>
+                <span className="font-mono text-[var(--text-primary)]">
+                  {formatAttemptDate(selectedAttempt.createdAt)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--text-muted)]">Skor</span>
+                <span className="font-bold text-[var(--text-primary)]">
+                  {selectedAttempt.scorePct}%
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--text-muted)]">Status</span>
+                <span
+                  className={
+                    selectedAttempt.passed
+                      ? "font-bold text-[var(--sage)]"
+                      : "font-bold text-[var(--coral)]"
+                  }
+                >
+                  {selectedAttempt.passed ? "Lulus" : "Ulangi"}
+                </span>
+              </div>
+              {parsedQuiz ? (
+                <div className="flex items-center justify-between">
+                  <span className="text-[var(--text-muted)]">Ambang Lulus</span>
+                  <span className="font-mono text-[var(--amber)]">
+                    {parsedQuiz.passingScore}%
+                  </span>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedAttempt(null)}
+                className="px-4 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Floating Draggable Mini-Ciel Tutor Popover */}
       {miniOpen ? (
-        <aside className="fixed bottom-20 md:bottom-6 right-6 w-80 md:w-96 rounded-3xl bg-[var(--surface)] border border-[var(--amber-border)] p-4 shadow-2xl z-50 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold">Mini-Ciel Tutor (Teks-First)</span>
+        <aside
+          aria-label="Mini-Ciel Tutor"
+          style={
+            fabPos && typeof window !== "undefined"
+              ? {
+                  left: Math.max(
+                    12,
+                    Math.min(
+                      window.innerWidth - 360,
+                      fabPos.x > window.innerWidth / 2 ? fabPos.x - 300 : fabPos.x
+                    )
+                  ),
+                  top:
+                    fabPos.y > window.innerHeight / 2
+                      ? Math.max(12, fabPos.y - 360)
+                      : Math.min(window.innerHeight - 360, fabPos.y + 78),
+                }
+              : {
+                  right:
+                    drawerMetrics.side === "right" ? drawerMetrics.sizePx + 24 : 20,
+                  bottom:
+                    drawerMetrics.side === "bottom" ? drawerMetrics.sizePx + 96 : 96,
+                }
+          }
+          className="fixed w-[calc(100vw-1.5rem)] sm:w-80 md:w-96 rounded-[1.35rem] bg-[var(--surface)] border border-[var(--amber-border)] p-3.5 shadow-2xl z-50 space-y-2.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src="/assets/ciel-avatar.png"
+                alt="Mini-Ciel"
+                className="w-8 h-8 rounded-full object-cover border border-[var(--amber)] shrink-0"
+              />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                  Mini-Ciel Tutor{activeItem ? ` · Bab ${activeItem.id}` : ""}
+                </div>
+                <div className="text-[10px] text-[var(--text-muted)]">
+                  Mode Penjelas · Gemini Free
+                </div>
+              </div>
+            </div>
             <button
               type="button"
               onClick={() => setMiniOpen(false)}
-              className="text-xs text-[var(--text-muted)] cursor-pointer"
+              aria-label="Tutup Mini-Ciel"
+              className="p-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
             >
-              Tutup
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="rounded-2xl bg-[var(--inset)] p-3 text-xs leading-relaxed">
-            {miniReply}
+
+          <div className="max-h-48 overflow-y-auto space-y-2 pr-0.5 flex flex-col">
+            {miniMessages.map((msg) => (
+              <div
+                key={msg.id}
+                className={
+                  msg.role === "user"
+                    ? "self-end max-w-[85%] rounded-2xl bg-[var(--elevated)] border border-[var(--border-subtle)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+                    : "self-start max-w-[95%] rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)] leading-relaxed"
+                }
+              >
+                {msg.text}
+              </div>
+            ))}
+            {miniLoading ? (
+              <div className="self-start inline-flex items-center gap-1.5 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-1.5 text-xs text-[var(--text-muted)]">
+                <Loader2 className="w-3 h-3 animate-spin text-[var(--amber)]" />
+                <span>Ciel sedang berpikir...</span>
+              </div>
+            ) : null}
           </div>
-          <div className="flex justify-end">
+
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              disabled={miniLoading}
+              onClick={() =>
+                askMiniCiel(
+                  "Berikan 1 soal latihan singkat tentang materi ini dengan 3 opsi pilihan atau pertanyaan refleksi singkat.",
+                  "Kasih 1 soal latihan bab ini"
+                )
+              }
+              className="px-2.5 py-1.5 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
+            >
+              Kasih 1 Soal Latihan
+            </button>
+            <button
+              type="button"
+              disabled={!latestCielReply}
               onClick={() => {
                 updateActiveNote({
-                  contentMd: `${activeNote.contentMd.trimEnd()}\n\n### Penjelasan Ciel\n${miniReply}\n`,
+                  contentMd: `${activeNote.contentMd.trimEnd()}\n\n### Penjelasan Mini-Ciel (${activeItem?.id || "Bab"})\n${latestCielReply}\n`,
                 });
-                setNotesOpen(true);
+                window.dispatchEvent(new CustomEvent("ciel-notes-expand"));
               }}
-              className="px-3 py-1 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[11px] font-semibold cursor-pointer"
+              className="px-2.5 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold cursor-pointer disabled:opacity-50"
             >
               + Tempel ke Catatan
             </button>
           </div>
-          <form onSubmit={handleAskMiniCiel} className="flex gap-2">
+
+          <form
+            onSubmit={handleAskMiniCiel}
+            className="flex items-center gap-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] focus-within:border-[var(--amber)] p-1 pl-3"
+          >
             <input
               type="text"
               value={miniQ}
               onChange={(e) => setMiniQ(e.target.value)}
-              placeholder="Tanya Ciel soal bab ini..."
-              className="flex-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] px-3 py-1.5 text-xs"
+              placeholder="Tanya Ciel soal kode ini..."
+              className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none min-w-0"
             />
             <button
               type="submit"
-              className="px-3 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
+              disabled={miniLoading || !miniQ.trim()}
+              className="px-3.5 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               Tanya
             </button>
           </form>
         </aside>
       ) : null}
+
+      {/* Draggable Floating Tanya Ciel Button */}
+      <button
+        ref={fabButtonRef}
+        type="button"
+        style={
+          fabPos
+            ? { left: fabPos.x, top: fabPos.y }
+            : {
+                right:
+                  drawerMetrics.side === "right" ? drawerMetrics.sizePx + 24 : 20,
+                bottom:
+                  drawerMetrics.side === "bottom" ? drawerMetrics.sizePx + 20 : 24,
+              }
+        }
+        onPointerDown={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          fabDragRef.current = {
+            active: true,
+            moved: false,
+            startX: e.clientX,
+            startY: e.clientY,
+            originX: rect.left,
+            originY: rect.top,
+          };
+        }}
+        onClick={() => {
+          if (fabDragRef.current.moved) {
+            fabDragRef.current.moved = false;
+            return;
+          }
+          setMiniOpen((v) => !v);
+        }}
+        title="Klik untuk Tanya Ciel · Drag untuk memindahkan posisi"
+        aria-label={miniOpen ? "Tutup Tanya Ciel" : "Buka Tanya Ciel"}
+        aria-expanded={miniOpen}
+        className="fixed z-45 flex flex-col items-center gap-1 group cursor-grab active:cursor-grabbing select-none touch-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
+      >
+        <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--amber-border)] text-[10px] font-semibold text-[var(--amber)] shadow-sm">
+          {miniOpen ? "Aktif" : "Tanya Ciel"}
+        </span>
+        <span className="w-12 h-12 rounded-full overflow-hidden border-2 border-[var(--amber)] bg-[var(--surface)] shadow-lg transition-transform group-hover:scale-105 motion-reduce:transition-none">
+          <img
+            src="/assets/ciel-avatar.png"
+            alt="Tanya Ciel"
+            draggable={false}
+            className="w-full h-full object-cover"
+          />
+        </span>
+      </button>
     </CielShell>
   );
 }

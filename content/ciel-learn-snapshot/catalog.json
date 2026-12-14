@@ -39,6 +39,19 @@
       "tracksCount": 1,
       "modulesCount": 1,
       "reportedTotalModules": 24
+    },
+    {
+      "slug": "ai-mastery-nol-ke-mahir",
+      "title": "AI Mastery: Dari Nol Hingga Otomatisasi",
+      "subtitle": "Fondasi LLM & Harness, 4 Layer Ekosistem AI, Prompt & Context Engineering, Artifacts, Projects, MCP, hingga Studi Kasus Bisnis.",
+      "category": "System",
+      "level": "Dasar",
+      "dueDate": "2026-12-13",
+      "estimatedHours": 8,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 6,
+      "modulesCount": 23,
+      "reportedTotalModules": 23
     }
   ]
 }

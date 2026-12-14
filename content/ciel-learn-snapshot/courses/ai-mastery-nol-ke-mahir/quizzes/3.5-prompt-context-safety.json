@@ -1,0 +1,57 @@
+{
+  "id": "3.5",
+  "title": "Kuis Prompting, Context & Keamanan",
+  "passingScore": 75,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Mengapa memberi 1 contoh output yang bagus (atau file referensi .md) sering menghasilkan jawaban jauh lebih baik daripada sekadar menulis 'Kamu adalah expert'?",
+      "options": [
+        "Karena AI hanya bisa membaca file berekstensi .md",
+        "Karena AI tidak perlu menebak standar kualitas dan gaya yang kita maksud; ia mendapat referensi konkret untuk diadaptasi",
+        "Karena kata 'expert' membuat kuota token langsung habis",
+        "Karena contoh konkret menonaktifkan filter keamanan AI"
+      ],
+      "correctIndex": 1,
+      "explanation": "Konteks dan contoh konkret menghilangkan ambiguitas sehingga AI tidak menebak-nebak gaya, struktur, maupun standar hasil yang diinginkan."
+    },
+    {
+      "id": "q2",
+      "prompt": "Saat kamu bingung data apa saja yang perlu dimasukkan untuk tugas besar (misal rencana konten 30 hari), trik tercepat apa yang dianjurkan?",
+      "options": [
+        "Memaksa AI menebak dengan prompt 3 kata",
+        "Mengulang prompt yang sama di 5 tab berbeda",
+        "Meminta AI bertanya balik lebih dulu hal-hal yang perlu ia ketahui sebelum mengeksekusi tugas",
+        "Mengunggah seluruh file PDF kantor yang tidak disaring"
+      ],
+      "correctIndex": 2,
+      "explanation": "Menyuruh AI mengajukan pertanyaan klarifikasi lebih dulu membuat AI menggali konteks yang tepat sebelum menyusun rencana akhir."
+    },
+    {
+      "id": "q3",
+      "prompt": "Manakah tindakan yang PALING BERISIKO dari sisi privasi saat memakai AI cloud publik?",
+      "options": [
+        "Meminta AI merangkum artikel berita publik",
+        "Mengunggah foto struk belanja tanpa nama",
+        "Mengirimkan file berisi data KTP, nomor rekening, dan password nasabah",
+        "Menggunakan Mode Incognito untuk berdiskusi ide nama produk"
+      ],
+      "correctIndex": 2,
+      "explanation": "Data sensitif seperti KTP, PIN, OTP, password, rekening, dan identitas pribadi pelanggan tidak boleh dikirim ke AI cloud publik."
+    },
+    {
+      "id": "q4",
+      "prompt": "Dari pilihan berikut, strategi mana yang paling efektif untuk menghemat kuota token di Claude?",
+      "options": [
+        "Menumpuk semua tugas berbeda (laporan, coding, caption IG) di satu chat panjang yang sama",
+        "Mengajukan 5 pertanyaan terpisah satu per satu dalam 5 giliran chat",
+        "Membuat sesi chat baru untuk tugas baru, menggabungkan pertanyaan terkait sekaligus, dan menyaring file lampiran seperlunya",
+        "Selalu menyalakan mode Research dan model Fable untuk terjemahan ringan"
+      ],
+      "correctIndex": 2,
+      "explanation": "Setiap balasan di chat lama mengirim ulang seluruh histori percakapan; sesi baru per tugas dan penyaringan lampiran menjaga konsumsi token tetap hemat."
+    }
+  ]
+}

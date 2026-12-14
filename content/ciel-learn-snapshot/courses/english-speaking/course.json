@@ -14,7 +14,20 @@
           "type": "article",
           "durationMin": 8,
           "dueDate": "2026-12-16",
-          "file": "modules/1.1-daily-standup-phrases.md"
+          "file": "modules/1.1-daily-standup-phrases.md",
+          "videoUrl": "https://www.youtube.com/watch?v=MsxcpZr1LpM",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Real Daily Standup Meeting Listening Practice",
+              "videoUrl": "https://www.youtube.com/watch?v=MsxcpZr1LpM&t=0s"
+            },
+            {
+              "time": "01:10",
+              "label": "Menyampaikan progress & blocker secara ringkas",
+              "videoUrl": "https://www.youtube.com/watch?v=MsxcpZr1LpM&t=70s"
+            }
+          ]
         }
       ]
     }

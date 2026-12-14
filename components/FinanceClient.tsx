@@ -1,614 +1,702 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  BarChart3,
+  History,
+  Home,
+  PiggyBank,
+  Plus,
+  RefreshCw,
+  Send,
+  Settings2,
+  Wallet,
+} from "lucide-react";
 import { CielShell } from "./CielShell";
-import { EmptyState } from "./EmptyState";
-import { IntentDonut, PaceRing } from "./PaceRing";
-import type { FinanceOverview } from "@/lib/finance";
+import { showCielToast } from "./CielToast";
+import { AgentBadge, FinanceModal } from "./finance/FinanceUi";
+import { BerandaTab } from "./finance/BerandaTab";
+import { TabunganTab, type TabunganSubTab } from "./finance/TabunganTab";
+import { LaporanTab, RiwayatTab } from "./finance/RiwayatLaporanTabs";
+import { AturTab } from "./finance/AturTab";
+import {
+  buildFinanceOverview,
+  fromWib,
+  parseFinanceQuickText,
+  type DiabloDebt,
+  type DiabloTransaction,
+  type DiabloWallet,
+  type FinanceOverview,
+} from "@/lib/finance";
 
 interface FinanceClientProps {
   initialOverview: FinanceOverview;
   initialTheme: string;
 }
 
-type FinanceTab = "beranda" | "riwayat" | "tabungan" | "laporan" | "atur";
+type FinanceTab = "beranda" | "tabungan" | "riwayat" | "laporan" | "atur";
 
-export function FinanceClient({
-  initialOverview,
-  initialTheme,
-}: FinanceClientProps) {
+const NAV_TABS: Array<{
+  id: FinanceTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: "beranda", label: "Beranda", icon: Home },
+  { id: "tabungan", label: "Tabungan", icon: PiggyBank },
+  { id: "riwayat", label: "Riwayat", icon: History },
+  { id: "laporan", label: "Laporan", icon: BarChart3 },
+  { id: "atur", label: "Atur", icon: Settings2 },
+];
+
+export function FinanceClient({ initialOverview, initialTheme }: FinanceClientProps) {
   const [ov, setOv] = useState<FinanceOverview>(initialOverview);
   const [tab, setTab] = useState<FinanceTab>("beranda");
-  const [search, setSearch] = useState("");
-  const [intentFilter, setIntentFilter] = useState<string>("ALL");
-  const [walletFilter, setWalletFilter] = useState<string>("ALL");
-  const [quickTx, setQuickTx] = useState("");
-  const [txNotice, setTxNotice] = useState("");
+  const [tabunganSubTab, setTabunganSubTab] = useState<TabunganSubTab>("dompet");
+  const [riwayatWalletFilter, setRiwayatWalletFilter] = useState("ALL");
+  const [riwayatPeriodFilter, setRiwayatPeriodFilter] = useState("");
+  const [laporanPeriodKey, setLaporanPeriodKey] = useState("");
 
-  async function handleQuickTx(e: React.FormEvent) {
-    e.preventDefault();
-    if (!quickTx.trim()) return;
-    const res = await fetch("/api/finance", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: quickTx.trim() }),
-    });
-    const json = (await res.json()) as { reply?: string };
-    setTxNotice(json.reply || "Transaksi dicatat.");
-    setQuickTx("");
-    if (!ov.isDemo) {
-      const fresh = await fetch("/api/finance").then((r) => r.json());
-      setOv(fresh as FinanceOverview);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const tabParam = sp.get("tab") as FinanceTab | null;
+    const subParam = sp.get("subTab") as TabunganSubTab | null;
+    const periodParam = sp.get("period") || "";
+    if (tabParam && ["beranda", "tabungan", "riwayat", "laporan", "atur"].includes(tabParam)) {
+      setTab(tabParam);
+    }
+    if (subParam && ["dompet", "gajian", "tagihan", "cicilan", "wishlist"].includes(subParam)) {
+      setTabunganSubTab(subParam);
+    }
+    if (periodParam) {
+      setLaporanPeriodKey(periodParam);
+      setRiwayatPeriodFilter(periodParam);
+    }
+  }, []);
+
+  const [notice, setNotice] = useState("");
+  const [busyActionId, setBusyActionId] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
+  // Quick Log Modal
+  const [quickModalOpen, setQuickModalOpen] = useState(false);
+  const [quickText, setQuickText] = useState("");
+  const [quickWalletId, setQuickWalletId] = useState("");
+  const [quickError, setQuickError] = useState("");
+  const [quickSubmitting, setQuickSubmitting] = useState(false);
+  const lastSyncRef = useRef<number>(0);
+
+  const reloadLive = useCallback(async (quiet = false) => {
+    if (ov.isDemo) return;
+    if (!quiet) setSyncing(true);
+    try {
+      const res = await fetch("/api/finance", { cache: "no-store" });
+      if (res.ok) {
+        const fresh = (await res.json()) as FinanceOverview;
+        setOv(fresh);
+        lastSyncRef.current = Date.now();
+      }
+    } catch {
+      // ignore transient offline errors
+    } finally {
+      if (!quiet) setSyncing(false);
+    }
+  }, [ov.isDemo]);
+
+  // Auto-sync when switching focus back to Ciel so transactions added via Diablo bot/web appear automatically
+  useEffect(() => {
+    if (ov.isDemo) return;
+    lastSyncRef.current = Date.now();
+    function maybeSync() {
+      if (document.visibilityState === "hidden") return;
+      if (Date.now() - lastSyncRef.current < 12000) return;
+      void reloadLive(true);
+    }
+    window.addEventListener("focus", maybeSync);
+    document.addEventListener("visibilitychange", maybeSync);
+    return () => {
+      window.removeEventListener("focus", maybeSync);
+      document.removeEventListener("visibilitychange", maybeSync);
+    };
+  }, [ov.isDemo, reloadLive]);
+
+  function handleNavigate(
+    targetTab: FinanceTab,
+    opts?: { walletId?: string; periodKey?: string; subTab?: string; anchorId?: string }
+  ) {
+    setTab(targetTab);
+    if (targetTab === "riwayat") {
+      if (opts?.walletId !== undefined) setRiwayatWalletFilter(opts.walletId);
+      if (opts?.periodKey !== undefined) setRiwayatPeriodFilter(opts.periodKey);
+    }
+    if (targetTab === "laporan" && opts?.periodKey !== undefined) {
+      setLaporanPeriodKey(opts.periodKey);
+    }
+    if (targetTab === "tabungan" && opts?.subTab) {
+      setTabunganSubTab(opts.subTab as TabunganSubTab);
+    }
+    if (opts?.anchorId) {
+      window.setTimeout(() => {
+        document.getElementById(opts.anchorId!)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
     }
   }
 
-  const filteredTx = ov.transactions.filter((t) => {
-    if (intentFilter !== "ALL" && t.intent !== intentFilter) return false;
-    if (walletFilter !== "ALL" && t.walletId !== walletFilter && t.walletName !== walletFilter)
-      return false;
-    if (
-      search.trim() &&
-      !`${t.item} ${t.category} ${t.notes}`
-        .toLowerCase()
-        .includes(search.trim().toLowerCase())
-    ) {
-      return false;
-    }
-    return true;
-  });
+  function applyDemoMutation(payload: Record<string, unknown>) {
+    const action = String(payload.action || "");
+    const nextProf: Record<string, unknown> = {
+      ownerName: ov.ownerName,
+      monthlyIncome: ov.monthlyIncome,
+      paydayDate: ov.paydayDate,
+      wallets: ov.wallets.map((w) => ({ ...w })),
+      fixedCosts: ov.fixedCosts.map((c) => ({ ...c })),
+      debts: ov.debts.map((d) => ({ ...d })),
+      savingsPots: ov.savingsPots.map((p) => ({ ...p })),
+      installments: ov.installments.map((it) => ({ ...it })),
+      wishlists: ov.wishlists.map((w) => ({ ...w })),
+      paydayPlan: ov.paydayPlan.map((p) => ({ ...p })),
+      paydayChecklist: { ...ov.paydayChecklist, doneIds: [...(ov.paydayChecklist.doneIds || [])] },
+      agent: { ...ov.agent },
+    };
+    let nextTxs = [...ov.transactions];
+    const wallets = nextProf.wallets as DiabloWallet[];
 
-  const needPct = ov.intents.totalExpense
-    ? Math.round((ov.intents.need / ov.intents.totalExpense) * 100)
-    : 0;
-  const wantPct = ov.intents.totalExpense
-    ? Math.round((ov.intents.want / ov.intents.totalExpense) * 100)
-    : 0;
-  const assetPct = ov.intents.totalExpense
-    ? Math.round((ov.intents.asset / ov.intents.totalExpense) * 100)
-    : 0;
-  const giftPct = Math.max(0, 100 - needPct - wantPct - assetPct);
+    if (action === "toggle_intent") {
+      const ORDER: DiabloTransaction["intent"][] = ["NEED", "WANT", "GIFT", "ASSET"];
+      nextTxs = nextTxs.map((t) => {
+        if (t.id !== payload.txId || t.type === "income") return t;
+        const idx = ORDER.indexOf(t.intent);
+        return { ...t, intent: ORDER[(idx + 1) % ORDER.length] };
+      });
+    } else if (action === "change_wallet") {
+      const targetW = wallets.find((w) => w.id === payload.walletId);
+      const tx = nextTxs.find((t) => t.id === payload.txId);
+      if (tx && targetW && tx.walletId !== targetW.id) {
+        const amt = Number(tx.amount) || 0;
+        const isInc = tx.type === "income";
+        nextProf.wallets = wallets.map((w) => {
+          if (w.id === tx.walletId) return { ...w, balance: w.balance + (isInc ? -amt : amt) };
+          if (w.id === targetW.id) return { ...w, balance: w.balance + (isInc ? amt : -amt) };
+          return w;
+        });
+        nextTxs = nextTxs.map((t) =>
+          t.id === tx.id ? { ...t, walletId: targetW.id, walletName: targetW.name, paymentMethod: targetW.name } : t
+        );
+      }
+    } else if (action === "delete_tx" || action === "delete_transaction") {
+      const tx = nextTxs.find((t) => t.id === payload.txId);
+      if (tx) {
+        const delta = tx.type === "income" ? -tx.amount : tx.amount;
+        nextProf.wallets = wallets.map((w) => (w.id === tx.walletId ? { ...w, balance: w.balance + delta } : w));
+        nextTxs = nextTxs.filter((t) => t.id !== tx.id);
+      }
+    } else if (action === "move_tx_date") {
+      const date = typeof payload.date === "string" ? payload.date : "";
+      const time = typeof payload.time === "string" ? payload.time : "12:00";
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        const [y, m, d] = date.split("-").map(Number);
+        const [hh, mm] = /^\d{1,2}:\d{2}$/.test(time) ? time.split(":").map(Number) : [12, 0];
+        const nextIso = fromWib(y, m - 1, d, Math.min(23, Math.max(0, hh)), Math.min(59, Math.max(0, mm))).toISOString();
+        nextTxs = nextTxs.map((t) => (t.id === payload.txId ? { ...t, createdAt: nextIso, timeKnown: true } : t));
+      }
+    } else if (action === "record_mid_audit") {
+      nextProf.lastAuditAt = new Date().toISOString();
+    } else if (action === "transfer_wallet") {
+      const amt = Number(payload.amount) || 0;
+      nextProf.wallets = wallets.map((w) => {
+        if (w.id === payload.fromWalletId) return { ...w, balance: w.balance - amt };
+        if (w.id === payload.toWalletId) return { ...w, balance: w.balance + amt };
+        return w;
+      });
+    } else if (action === "audit_apply") {
+      const map = new Map(((payload.items as Array<{ walletId: string; actual: number }>) || []).map((i) => [i.walletId, i.actual]));
+      nextProf.wallets = wallets.map((w) => (map.has(w.id) ? { ...w, balance: map.get(w.id)! } : w));
+    } else if (action === "update_pots") {
+      nextProf.savingsPots = payload.pots;
+    } else if (action === "add_to_pot") {
+      const amt = Number(payload.amount) || 0;
+      nextProf.savingsPots = ov.savingsPots.map((p) => (p.id === payload.potId ? { ...p, saved: p.saved + amt } : p));
+    } else if (action === "add_debt") {
+      const entry: DiabloDebt = {
+        id: `debt_${Date.now()}`,
+        type: payload.type === "piutang" ? "piutang" : "utang",
+        person: String(payload.person || "Anonim"),
+        amount: payload.amount ? Number(payload.amount) : null,
+        note: String(payload.note || ""),
+        status: "open",
+        createdAt: new Date().toISOString(),
+      };
+      nextProf.debts = [entry, ...ov.debts];
+    } else if (action === "settle_debt") {
+      nextProf.debts = ov.debts.map((d) =>
+        d.id === payload.debtId ? { ...d, status: "paid", paidAt: new Date().toISOString() } : d
+      );
+    } else if (action === "delete_debt") {
+      nextProf.debts = ov.debts.filter((d) => d.id !== payload.debtId);
+    } else if (action === "adjust_debt") {
+      const d = Number(payload.delta) || 0;
+      nextProf.debts = ov.debts.map((it) =>
+        it.id === payload.debtId ? { ...it, amount: Math.max(0, (Number(it.amount) || 0) + d) } : it
+      );
+    } else if (action === "update_profile") {
+      const patch = (payload.profile || {}) as Record<string, unknown>;
+      Object.assign(nextProf, patch);
+    } else if (action === "save_payday_plan") {
+      nextProf.paydayPlan = payload.items;
+    }
+
+    setOv(
+      buildFinanceOverview({
+        isDemo: true,
+        profile: nextProf,
+        transactions: nextTxs,
+        now: new Date(ov.referenceIso),
+      })
+    );
+  }
+
+  async function executeMutation(
+    actionKey: string,
+    payload: Record<string, unknown>,
+    demoMsg: string
+  ): Promise<boolean> {
+    setBusyActionId(actionKey);
+    try {
+      if (ov.isDemo) {
+        applyDemoMutation(payload);
+        const msg = `Demo: ${demoMsg}`;
+        setNotice(msg);
+        showCielToast(msg);
+        return true;
+      }
+      const res = await fetch("/api/finance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        isDemo?: boolean;
+        reply?: string;
+        overview?: FinanceOverview;
+        error?: string;
+      };
+      if (res.ok && json.overview) {
+        setOv(json.overview);
+        const msg = json.reply || demoMsg;
+        setNotice(msg);
+        showCielToast({ message: msg, tone: json.ok === false ? "amber" : "sage" });
+        return json.ok !== false;
+      }
+      if (res.status === 401) {
+        applyDemoMutation(payload);
+        const msg = `Demo: ${demoMsg}`;
+        setNotice(msg);
+        showCielToast(msg);
+        return true;
+      }
+      const errMsg = json.error || json.reply || "Gagal memperbarui data.";
+      setNotice(errMsg);
+      showCielToast({ message: errMsg, tone: "coral" });
+      return false;
+    } catch {
+      const errMsg = "Koneksi gagal. Coba lagi.";
+      setNotice(errMsg);
+      showCielToast({ message: errMsg, tone: "coral" });
+      return false;
+    } finally {
+      setBusyActionId(null);
+    }
+  }
+
+  async function handleQuickSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const clean = quickText.trim();
+    if (!clean || quickSubmitting) return;
+    setQuickSubmitting(true);
+    setQuickError("");
+
+    const applyDemoTx = () => {
+      const parsed = parseFinanceQuickText(clean, ov.wallets, quickWalletId);
+      if (!parsed) {
+        setQuickError("Nominal tidak terbaca (contoh: 'kopi 22k via ShopeePay').");
+        return false;
+      }
+      const newTx: DiabloTransaction = {
+        id: `demo_${Date.now()}`,
+        type: parsed.type,
+        amount: parsed.amount,
+        item: parsed.item,
+        category: parsed.category,
+        intent: parsed.intent,
+        walletId: parsed.walletId,
+        walletName: parsed.walletName,
+        paymentMethod: parsed.walletName,
+        notes: "",
+        source: "web",
+        timeKnown: true,
+        createdAt: new Date().toISOString(),
+      };
+      const nextWallets = ov.wallets.map((w) => {
+        if (w.id !== parsed.walletId) return w;
+        return { ...w, balance: w.balance + (parsed.type === "income" ? parsed.amount : -parsed.amount) };
+      });
+      setOv(
+        buildFinanceOverview({
+          isDemo: true,
+          profile: {
+            ownerName: ov.ownerName,
+            monthlyIncome: ov.monthlyIncome,
+            paydayDate: ov.paydayDate,
+            wallets: nextWallets,
+            fixedCosts: ov.fixedCosts,
+            debts: ov.debts,
+            savingsPots: ov.savingsPots,
+            installments: ov.installments,
+            wishlists: ov.wishlists,
+            paydayPlan: ov.paydayPlan,
+            paydayChecklist: ov.paydayChecklist,
+            agent: ov.agent,
+          },
+          transactions: [newTx, ...ov.transactions],
+          now: new Date(ov.referenceIso),
+        })
+      );
+      const msg = `Demo: ${parsed.item} (${parsed.walletName}) dicatat.`;
+      setNotice(msg);
+      showCielToast(msg);
+      return true;
+    };
+
+    try {
+      if (ov.isDemo) {
+        if (applyDemoTx()) {
+          setQuickText("");
+          setQuickWalletId("");
+          setQuickModalOpen(false);
+        }
+        return;
+      }
+
+      const res = await fetch("/api/finance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "log_transaction",
+          text: clean,
+          ...(quickWalletId ? { walletId: quickWalletId } : {}),
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        reply?: string;
+        anomaly?: unknown;
+        overview?: FinanceOverview;
+        error?: string;
+      };
+      if (res.ok && json.overview) {
+        if (json.ok === false) {
+          setQuickError(json.reply || "Nominal tidak terdeteksi.");
+          return;
+        }
+        setOv(json.overview);
+        const msg = json.reply || "Transaksi dicatat.";
+        setNotice(msg);
+        showCielToast({ message: msg, tone: json.anomaly ? "amber" : "sage" });
+        setQuickText("");
+        setQuickWalletId("");
+        setQuickModalOpen(false);
+        return;
+      }
+      if (res.status === 401 && applyDemoTx()) {
+        setQuickText("");
+        setQuickWalletId("");
+        setQuickModalOpen(false);
+        return;
+      }
+      setQuickError(json.error || json.reply || "Gagal mencatat transaksi.");
+    } catch {
+      setQuickError("Koneksi gagal. Periksa jaringan lalu coba lagi.");
+    } finally {
+      setQuickSubmitting(false);
+    }
+  }
+
+  const activeUnlockedWallets = (ov.wallets || []).filter((w) => !w.locked);
 
   return (
-    <CielShell isDemo={ov.isDemo} initialTheme={initialTheme}>
-      {/* Sub-Nav Parity with Diablo 5 Routes */}
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div>
-          <h1 className="text-2xl font-bold">Diablo Finance · 5-Route Parity</h1>
-          <p className="text-xs text-[var(--text-muted)]">
-            {ov.cycleLabel} · Integrasi live DB `public.*` (smooth Mimikyu tonal)
-          </p>
-        </div>
-
-        <nav
-          aria-label="Subnavigasi Finance"
-          className="flex flex-wrap gap-1 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] p-1"
-        >
-          {(
-            [
-              { id: "beranda", label: "Beranda" },
-              { id: "riwayat", label: "Riwayat" },
-              { id: "tabungan", label: "Tabungan" },
-              { id: "laporan", label: "Laporan" },
-              { id: "atur", label: "Atur" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
-                tab === item.id
-                  ? "bg-[var(--amber)] text-[var(--amber-ink)]"
-                  : "text-[var(--text-secondary)]"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-      </header>
-
-      {/* Quick Transaction Input Bar */}
-      <form
-        onSubmit={handleQuickTx}
-        className="mb-5 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 flex flex-wrap gap-2 items-center"
-      >
-        <input
-          type="text"
-          value={quickTx}
-          onChange={(e) => setQuickTx(e.target.value)}
-          placeholder="Catat kas cepat ke #finance / Diablo (mis: Kopi susu 22k pakai ShopeePay)..."
-          className="flex-1 min-w-[220px] rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-3.5 py-2 text-xs"
-        />
-        <button
-          type="submit"
-          className="px-4 py-2 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
-        >
-          + Catat Kas
-        </button>
-        {txNotice ? (
-          <span className="text-xs text-[var(--amber)] w-full pt-1">{txNotice}</span>
-        ) : null}
-      </form>
-
-      {/* TAB 1: BERANDA */}
-      {tab === "beranda" ? (
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <section className="lg:col-span-7 rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-xs text-[var(--text-muted)]">
-                    Boleh Dipakai Hari Ini
-                  </div>
-                  <div className="text-3xl font-bold tabular-nums mt-1">
-                    Rp {ov.safeToSpendDaily.toLocaleString("id-ID")}
-                  </div>
+    <CielShell initialTheme={initialTheme} isDemo={ov.isDemo}>
+      <div className="w-full pt-1 pb-24 md:pb-6 space-y-4">
+        {/* Finance Top Header (Diablo layout with Mimikyu palette) */}
+        <header className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] px-3.5 py-2.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <AgentBadge name={ov.agent.name} />
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[var(--text-primary)] leading-tight truncate">
+                  {ov.agent.name} Finance
                 </div>
-                <PaceRing
-                  ratio={ov.usedPct / 100}
-                  size={100}
-                  valueLabel={`${ov.usedPct}%`}
-                  subLabel="terpakai"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-3 text-xs font-mono pt-1">
-                <div className="p-3 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)]">
-                  <div className="text-[var(--text-muted)]">Jatah Normal</div>
-                  <div className="font-bold mt-1">
-                    Rp {ov.dailyQuota.toLocaleString("id-ID")}/hr
-                  </div>
-                </div>
-                <div className="p-3 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)]">
-                  <div className="text-[var(--text-muted)]">Keluar Hari Ini</div>
-                  <div className="font-bold mt-1">
-                    Rp {ov.spentToday.toLocaleString("id-ID")}
-                  </div>
-                </div>
-                <div className="p-3 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)]">
-                  <div className="text-[var(--text-muted)]">Sisa Siklus</div>
-                  <div className="font-bold mt-1">
-                    Rp {ov.remainingCycle.toLocaleString("id-ID")}
-                  </div>
+                <div className="text-[11px] text-[var(--text-muted)] truncate">
+                  {ov.ownerName} · {ov.cycle?.rangeLabel || ov.cycleLabel}
                 </div>
               </div>
+            </div>
 
-              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3.5 text-xs text-[var(--text-secondary)]">
-                <strong>Ciel:</strong> {ov.agentReply}
-              </div>
-            </section>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickError("");
+                  setQuickModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-semibold cursor-pointer hover:opacity-90"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Catat</span>
+              </button>
 
-            {/* Aset Bersih & Tagihan */}
-            <section className="lg:col-span-5 rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold">Aset Bersih &amp; Utang</h2>
-                <span className="text-xs font-mono text-[var(--text-muted)]">
-                  Likuid: Rp {ov.liquidNet.toLocaleString("id-ID")}
+              {!ov.isDemo ? (
+                <button
+                  type="button"
+                  onClick={() => reloadLive(false)}
+                  title="Sinkronkan ulang dari Neon DB"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--sage)] cursor-pointer hover:border-[var(--border-default)]"
+                >
+                  <RefreshCw className={`w-3 h-3 ${syncing ? "animate-spin" : ""}`} aria-hidden="true" />
+                  <span className="hidden sm:inline">Live Sync</span>
+                </button>
+              ) : (
+                <span className="px-2.5 py-1 rounded-xl bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[11px] font-semibold text-[var(--amber)]">
+                  Demo
                 </span>
-              </div>
-              <div className="text-2xl font-bold tabular-nums">
-                Rp {ov.netAssets.toLocaleString("id-ID")}
-              </div>
-              <div className="space-y-1.5 text-xs">
-                <div className="font-semibold text-[var(--text-secondary)]">
-                  Pengingat Utang &amp; Piutang
-                </div>
-                {ov.debts.filter((d) => d.status !== "paid").length === 0 ? (
-                  <EmptyState
-                    compact
-                    title="Belum ada utang/piutang aktif"
-                    description="Semua catatan pinjaman lunas atau belum ada entri."
-                  />
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {ov.debts
-                      .filter((d) => d.status !== "paid")
-                      .map((d) => (
-                        <span
-                          key={d.id}
-                          className={`px-2.5 py-1 rounded-full font-mono border ${
-                            d.type === "piutang"
-                              ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
-                              : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
-                          }`}
-                        >
-                          {d.type === "piutang" ? "+" : "-"}
-                          {d.person}: Rp {(d.amount || 0).toLocaleString("id-ID")}
-                        </span>
-                      ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
-                <div className="text-xs font-semibold text-[var(--text-secondary)]">
-                  Tagihan Terdekat
-                </div>
-                {ov.fixedCosts.length === 0 ? (
-                  <EmptyState
-                    compact
-                    title="Belum ada tagihan tetap"
-                    description="Atur tagihan rutin di tab Atur agar alokasi harian akurat."
-                  />
-                ) : (
-                  ov.fixedCosts.slice(0, 3).map((fc) => (
-                    <div
-                      key={fc.id}
-                      className="flex items-center justify-between gap-2 text-xs rounded-xl bg-[var(--inset)] px-3 py-2"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-7 h-7 rounded-lg bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] font-mono text-[11px] font-bold flex items-center justify-center shrink-0">
-                          {fc.dueDay || "-"}
-                        </span>
-                        <span className="truncate font-medium">{fc.name}</span>
-                      </div>
-                      <span className="font-mono font-semibold shrink-0">
-                        Rp {fc.amount.toLocaleString("id-ID")}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </section>
+              )}
+            </div>
           </div>
 
-          {/* Sumber Dana Cards */}
-          <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">
-                Sumber Dana · Likuid Bersih Rp {ov.liquidNet.toLocaleString("id-ID")}
-              </h2>
-            </div>
-            {ov.wallets.length === 0 ? (
-              <EmptyState
-                compact
-                title="Dompet belum terdaftar"
-                description="Tambahkan rekening atau e-wallet di Diablo agar saldo likuid terbaca live."
-              />
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {ov.wallets.map((w) => (
-                  <div
-                    key={w.id}
-                    className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-4 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold truncate">{w.name}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono uppercase">
-                        {w.role}
-                      </span>
-                    </div>
-                    <div
-                      className={`text-lg font-bold font-mono tabular-nums ${
-                        w.balance < 0 ? "text-[var(--coral)]" : ""
-                      }`}
-                    >
-                      {w.balance < 0 ? "-" : ""}Rp{" "}
-                      {Math.abs(w.balance).toLocaleString("id-ID")}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-      ) : null}
-
-      {/* TAB 2: RIWAYAT */}
-      {tab === "riwayat" ? (
-        <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-4">
-          <div className="flex flex-wrap gap-2 items-center justify-between">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari item, kategori, catatan..."
-              className="flex-1 min-w-[220px] rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-3.5 py-2 text-xs"
-            />
-            <div className="flex flex-wrap gap-1.5">
-              {["ALL", "INCOME", "NEED", "WANT", "GIFT", "ASSET"].map((intent) => (
+          <nav
+            aria-label="Navigasi Finance"
+            className="flex items-center gap-1 overflow-x-auto pt-1 border-t border-[var(--border-subtle)]"
+          >
+            {NAV_TABS.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
                 <button
-                  key={intent}
+                  key={item.id}
                   type="button"
-                  onClick={() => setIntentFilter(intent)}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
-                    intentFilter === intent
-                      ? "bg-[var(--amber)] text-[var(--amber-ink)]"
-                      : "bg-[var(--inset)] border border-[var(--border-subtle)]"
+                  onClick={() => handleNavigate(item.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition cursor-pointer ${
+                    active
+                      ? "bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent"
                   }`}
                 >
-                  {intent}
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{item.label}</span>
                 </button>
-              ))}
-            </div>
-            <select
-              value={walletFilter}
-              onChange={(e) => setWalletFilter(e.target.value)}
-              className="rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-3 py-2 text-xs"
+              );
+            })}
+          </nav>
+        </header>
+
+        {notice && (
+          <div className="px-3.5 py-2 rounded-xl bg-[var(--amber-tint)] border border-[var(--amber-border)] text-xs text-[var(--text-primary)] flex items-center justify-between gap-2">
+            <span>{notice}</span>
+            <button
+              type="button"
+              onClick={() => setNotice("")}
+              className="text-[11px] font-semibold text-[var(--amber)] hover:underline shrink-0 cursor-pointer"
             >
-              <option value="ALL">Semua Dompet</option>
-              {ov.wallets.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name}
-                </option>
-              ))}
-            </select>
+              Tutup
+            </button>
+          </div>
+        )}
+
+        {tab === "beranda" && (
+          <BerandaTab
+            ov={ov}
+            busyActionId={busyActionId}
+            onNavigate={handleNavigate}
+            onOpenQuickLog={(wId) => {
+              setQuickWalletId(wId || "");
+              setQuickError("");
+              setQuickModalOpen(true);
+            }}
+            onToggleIntent={(txId) =>
+              void executeMutation(txId, { action: "toggle_intent", txId }, "Status transaksi diubah.")
+            }
+            onDeleteTx={(txId) => {
+              if (!confirm("Hapus transaksi ini? Saldo dompet terkait akan disesuaikan otomatis.")) return;
+              void executeMutation(txId, { action: "delete_tx", txId }, "Transaksi dihapus.");
+            }}
+          />
+        )}
+
+        {tab === "tabungan" && (
+          <TabunganTab
+            ov={ov}
+            subTab={tabunganSubTab}
+            onSubTabChange={setTabunganSubTab}
+            busy={busyActionId === "tabungan"}
+            onNavigate={handleNavigate}
+            onMutate={(payload, demoMsg) => executeMutation("tabungan", payload, demoMsg)}
+          />
+        )}
+
+        {tab === "riwayat" && (
+          <RiwayatTab
+            ov={ov}
+            filterWallet={riwayatWalletFilter}
+            filterPeriod={riwayatPeriodFilter}
+            onFilterWalletChange={setRiwayatWalletFilter}
+            onFilterPeriodChange={setRiwayatPeriodFilter}
+            busyTxId={busyActionId}
+            onNavigate={handleNavigate}
+            onOpenQuickLog={(wId) => {
+              setQuickWalletId(wId || "");
+              setQuickError("");
+              setQuickModalOpen(true);
+            }}
+            onToggleIntent={(txId) =>
+              void executeMutation(txId, { action: "toggle_intent", txId }, "Status transaksi diubah.")
+            }
+            onChangeWallet={(txId, walletId) =>
+              void executeMutation(txId, { action: "change_wallet", txId, walletId }, "Sumber dana transaksi dipindah.")
+            }
+            onDeleteTx={(txId) => {
+              if (!confirm("Hapus catatan transaksi ini? Saldo dompet terkait akan disesuaikan otomatis.")) return;
+              void executeMutation(txId, { action: "delete_tx", txId }, "Transaksi dihapus.");
+            }}
+            onMoveDate={(txId, date, time) => {
+              void executeMutation(
+                `move_${txId}`,
+                { action: "move_tx_date", txId, date, time },
+                "Waktu transaksi dipindah."
+              );
+            }}
+          />
+        )}
+
+        {tab === "laporan" && (
+          <LaporanTab
+            ov={ov}
+            initialPeriodKey={laporanPeriodKey}
+            onNavigate={handleNavigate}
+            onDeleteTx={(txId) => {
+              if (!confirm("Hapus transaksi duplikat ini? Saldo dompet terkait akan disesuaikan otomatis.")) return;
+              void executeMutation(txId, { action: "delete_tx", txId }, "Duplikat dihapus.");
+            }}
+            onRecordMidAudit={() => {
+              void executeMutation("record_mid_audit", { action: "record_mid_audit" }, "Snapshot Mid-Month Audit tersimpan.");
+            }}
+          />
+        )}
+
+        {tab === "atur" && (
+          <AturTab
+            ov={ov}
+            busy={busyActionId === "atur"}
+            onSaveProfile={(patch) =>
+              executeMutation("atur", { action: "update_profile", profile: patch }, "Pengaturan pundi-pundi dan agen disimpan.")
+            }
+          />
+        )}
+      </div>
+
+      {/* Quick Log Modal (Ctrl+Enter + Wallet Picker) */}
+      <FinanceModal
+        isOpen={quickModalOpen}
+        onClose={() => {
+          setQuickModalOpen(false);
+          setQuickError("");
+        }}
+        title="Catat Transaksi Cepat"
+        subtitle={`Tulis bebas seperti chat ke ${ov.agent.name}. Otomatis bedakan masuk, keluar, dan kategori.`}
+      >
+        {quickError && (
+          <div className="p-2.5 rounded-xl bg-[var(--coral-tint)] border border-[var(--coral-border)] text-[var(--coral)] text-xs">
+            {quickError}
+          </div>
+        )}
+        <form onSubmit={handleQuickSubmit} className="space-y-3.5">
+          <div>
+            <label htmlFor="quick-log-input" className="block text-xs text-[var(--text-muted)] mb-1">
+              Nominal dan keterangan
+            </label>
+            <textarea
+              id="quick-log-input"
+              autoFocus
+              rows={3}
+              value={quickText}
+              onChange={(e) => setQuickText(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                  e.preventDefault();
+                  void handleQuickSubmit(e);
+                }
+              }}
+              placeholder={"Contoh keluar: makan siang 25k pakai ShopeePay\nContoh masuk: refund talangan 150rb masuk BNI"}
+              className="w-full px-3 py-2 bg-[var(--inset)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] text-sm focus:outline-none focus:border-[var(--amber)] resize-none"
+            />
+            <p className="text-[11px] text-[var(--text-muted)] mt-1">Tekan Ctrl+Enter untuk simpan cepat.</p>
           </div>
 
-          <div className="space-y-2">
-            {filteredTx.length === 0 ? (
-              <EmptyState
-                compact
-                title="Tidak ada transaksi cocok"
-                description="Catat transaksi baru di bar cepat di atas atau ubah filter dompet/intent."
-              />
-            ) : (
-              filteredTx.map((t) => (
-                <div
-                  key={t.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-4 py-3 text-xs"
+          {activeUnlockedWallets.length > 0 && (
+            <div>
+              <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] mb-1.5">
+                <Wallet className="w-3.5 h-3.5 text-[var(--amber)]" aria-hidden="true" />
+                <span>Sumber / Tujuan Dana</span>
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setQuickWalletId("")}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
+                    quickWalletId === ""
+                      ? "bg-[var(--amber-tint)] text-[var(--amber)] border-[var(--amber-border)]"
+                      : "bg-[var(--inset)] text-[var(--text-muted)] border-[var(--border-subtle)]"
+                  }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono">
-                      {t.intent}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="font-semibold truncate">{t.item}</div>
-                      <div className="text-[11px] text-[var(--text-muted)]">
-                        {t.category} · {t.walletName || t.paymentMethod} · {t.source}
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    className={`font-mono font-bold tabular-nums ${
-                      t.type === "income" ? "text-[var(--sage)]" : ""
+                  Auto / Default
+                </button>
+                {activeUnlockedWallets.map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => setQuickWalletId(w.id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
+                      quickWalletId === w.id
+                        ? "bg-[var(--amber-tint)] text-[var(--amber)] border-[var(--amber-border)]"
+                        : "bg-[var(--inset)] text-[var(--text-muted)] border-[var(--border-subtle)]"
                     }`}
                   >
-                    {t.type === "income" ? "+" : "-"}Rp{" "}
-                    {t.amount.toLocaleString("id-ID")}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
-      ) : null}
-
-      {/* TAB 3: TABUNGAN, UTANG, CICILAN, WISHLIST */}
-      {tab === "tabungan" ? (
-        <div className="space-y-5">
-          <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-4">
-            <h2 className="text-base font-bold">Pos Tabungan (Savings Pots)</h2>
-            {ov.savingsPots.length === 0 ? (
-              <EmptyState
-                compact
-                title="Belum ada Pos Tabungan"
-                description="Buat pos tabungan dana darurat, gadget, atau tujuan di Diablo."
-              />
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {ov.savingsPots.map((pot) => {
-                  const ratio = pot.target > 0 ? pot.saved / pot.target : 0;
-                  return (
-                    <div
-                      key={pot.id}
-                      className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-4 flex items-center gap-4"
-                    >
-                      <PaceRing
-                        ratio={ratio}
-                        size={76}
-                        valueLabel={`${Math.round(ratio * 100)}%`}
-                      />
-                      <div className="min-w-0 text-xs space-y-1">
-                        <div className="font-bold truncate">{pot.name}</div>
-                        <div className="font-mono text-[var(--text-secondary)]">
-                          Rp {pot.saved.toLocaleString("id-ID")} / Rp{" "}
-                          {pot.target.toLocaleString("id-ID")}
-                        </div>
-                        <div className="text-[11px] text-[var(--text-muted)]">
-                          +Rp {pot.monthly.toLocaleString("id-ID")}/bln
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-3">
-              <h2 className="text-base font-bold">Cicilan Berjangka</h2>
-              {ov.installments.length === 0 ? (
-                <EmptyState
-                  compact
-                  title="Belum ada cicilan berjangka"
-                  description="Semua cicilan bersih atau belum ditambahkan."
-                />
-              ) : (
-                ov.installments.map((inst) => (
-                  <div
-                    key={inst.id}
-                    className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-4 space-y-2 text-xs"
-                  >
-                    <div className="flex justify-between font-bold">
-                      <span>{inst.person}</span>
-                      <span className="font-mono text-[var(--amber)]">
-                        Tgl {inst.dueDay}
-                      </span>
-                    </div>
-                    <div className="font-mono text-[var(--text-secondary)]">
-                      Terbayar Rp {inst.paidAmount.toLocaleString("id-ID")} / Rp{" "}
-                      {inst.totalAmount.toLocaleString("id-ID")} ({inst.paidCount}/
-                      {inst.totalMonths} bln)
-                    </div>
-                  </div>
-                ))
-              )}
-            </section>
-
-            <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-3">
-              <h2 className="text-base font-bold">Wishlist Belanja</h2>
-              {ov.wishlists.length === 0 ? (
-                <EmptyState
-                  compact
-                  title="Wishlist masih kosong"
-                  description="Tambahkan target barang di Diablo agar progres tabungannya terpantau."
-                />
-              ) : (
-                ov.wishlists.map((w) => {
-                const pct = w.price > 0 ? Math.min(100, Math.round((w.saved / w.price) * 100)) : 0;
-                return (
-                  <div
-                    key={w.id}
-                    className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3.5 space-y-1.5 text-xs"
-                  >
-                    <div className="flex justify-between font-semibold">
-                      <span>{w.name}</span>
-                      <span className="font-mono">{pct}%</span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                      <div
-                        className="h-full bg-[var(--amber)]"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })
-              )}
-            </section>
-          </div>
-        </div>
-      ) : null}
-
-      {/* TAB 4: LAPORAN (Strict 5-Slot Dini Hari..Malam + IntentDonut + CSV) */}
-      {tab === "laporan" ? (
-        <div className="space-y-5">
-          <div className="flex justify-end">
-            <a
-              href="/api/finance?format=csv"
-              className="px-4 py-2 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold"
-            >
-              Download Sheet (.csv)
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <section className="lg:col-span-5 rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-4">
-              <h2 className="text-base font-bold">Komposisi Pengeluaran (Intent)</h2>
-              <div className="flex justify-center py-1">
-                <IntentDonut
-                  size={136}
-                  centerLabel={`${needPct}%`}
-                  centerSub="NEED"
-                  segments={[
-                    { label: "NEED", value: ov.intents.need, tone: "var(--tone-1)" },
-                    { label: "WANT", value: ov.intents.want, tone: "var(--tone-2)" },
-                    { label: "ASSET", value: ov.intents.asset, tone: "var(--tone-3)" },
-                    { label: "GIFT", value: ov.intents.gift, tone: "var(--tone-4)" },
-                  ]}
-                />
-              </div>
-              <div className="space-y-2 text-xs font-mono">
-                {[
-                  { label: "NEED (Pokok)", val: ov.intents.need, pct: needPct, tone: "var(--tone-1)" },
-                  { label: "WANT (Jajan)", val: ov.intents.want, pct: wantPct, tone: "var(--tone-2)" },
-                  { label: "ASSET (Invest/Alat)", val: ov.intents.asset, pct: assetPct, tone: "var(--tone-3)" },
-                  { label: "GIFT (Berbagi)", val: ov.intents.gift, pct: giftPct, tone: "var(--tone-4)" },
-                ].map((row) => (
-                  <div
-                    key={row.label}
-                    className="flex justify-between items-center rounded-xl bg-[var(--inset)] px-3 py-2.5"
-                  >
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: row.tone }}
-                      />
-                      {row.label}
-                    </span>
-                    <span>
-                      {row.pct}% · Rp {row.val.toLocaleString("id-ID")}
-                    </span>
-                  </div>
+                    {w.name}
+                  </button>
                 ))}
               </div>
-            </section>
-
-            <section className="lg:col-span-7 rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-4">
-              <h2 className="text-base font-bold">Pola Jam Belanja (5 Slot)</h2>
-              <div className="grid grid-cols-5 gap-3 items-end h-44 pt-4">
-                {ov.shoppingSlots.map((slot) => (
-                  <div
-                    key={slot.key}
-                    className="flex flex-col items-center gap-2 h-full justify-end"
-                  >
-                    <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                      {slot.percent}%
-                    </span>
-                    <div
-                      className="w-full max-w-[44px] rounded-t-xl bg-[var(--amber)]"
-                      style={{ height: `${Math.max(12, slot.percent * 2)}px` }}
-                    />
-                    <span className="text-[11px] text-center font-medium">
-                      {slot.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="pt-2 border-t border-[var(--border-subtle)] grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                {ov.variableRoutines.map((vr) => (
-                  <div
-                    key={vr.key}
-                    className="rounded-xl bg-[var(--inset)] px-3 py-2 border border-[var(--border-subtle)]"
-                  >
-                    <div className="text-[11px] text-[var(--text-muted)]">{vr.label}</div>
-                    <div className="font-mono font-bold mt-0.5">
-                      Rp {vr.spent.toLocaleString("id-ID")}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
-        </div>
-      ) : null}
-
-      {/* TAB 5: ATUR */}
-      {tab === "atur" ? (
-        <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-4">
-          <h2 className="text-base font-bold">Tagihan Tetap &amp; Sinking Fund</h2>
-          {ov.fixedCosts.length === 0 ? (
-            <EmptyState
-              compact
-              title="Belum ada tagihan tetap"
-              description="Tagihan rutin dari Diablo akan tampil otomatis di sini."
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              {ov.fixedCosts.map((fc) => (
-                <div
-                  key={fc.id}
-                  className="flex items-center justify-between rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-4 py-3"
-                >
-                  <div>
-                    <div className="font-semibold">{fc.name}</div>
-                    <div className="text-[11px] text-[var(--text-muted)]">
-                      Tgl {fc.dueDay || "-"} · Siklus {fc.cycleMonths} bln
-                    </div>
-                  </div>
-                  <span className="font-mono font-bold">
-                    Rp {fc.amount.toLocaleString("id-ID")}
-                  </span>
-                </div>
-              ))}
             </div>
           )}
-        </section>
-      ) : null}
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setQuickModalOpen(false)}
+              disabled={quickSubmitting}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={quickSubmitting || !quickText.trim()}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-semibold disabled:opacity-50 cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{quickSubmitting ? "Mencatat..." : "Simpan Catatan"}</span>
+            </button>
+          </div>
+        </form>
+      </FinanceModal>
     </CielShell>
   );
 }

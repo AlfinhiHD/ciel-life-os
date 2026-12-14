@@ -263,3 +263,32 @@ export function estimateAdaptiveTdee(params: {
   const adjustment = Math.round((params.weightDeltaKg * 7700) / params.daysObserved);
   return Math.max(1200, Math.min(4500, Math.round(params.avgDailyIntakeKcal - adjustment)));
 }
+
+/** Deterministic daily life score (0..100) from nutrition, smoking, prayers, habits, sleep & tasks. */
+export function computeDailyScore(params: {
+  caloriesIn: number;
+  baselineTdee: number;
+  proteinG: number;
+  proteinTargetG: number;
+  smokingToday: number;
+  smokingQuota: number;
+  prayersDone: number;
+  babCleanDays: number;
+  scrollCleanDays: number;
+  sleepMinutes: number;
+  focusTasksDone: number;
+}): number {
+  let score = 35;
+  if (params.caloriesIn > 0 && params.caloriesIn <= params.baselineTdee + 150) {
+    score += 15;
+  }
+  const proteinRatio = Math.min(1, params.proteinG / Math.max(1, params.proteinTargetG));
+  score += Math.round(proteinRatio * 15);
+  if (params.smokingToday <= params.smokingQuota) score += 10;
+  score += Math.min(10, params.prayersDone * 2);
+  score += Math.min(8, Math.round(((params.babCleanDays + params.scrollCleanDays) / 14) * 8));
+  if (params.sleepMinutes >= 420) score += 5;
+  else if (params.sleepMinutes >= 360) score += 3;
+  score += Math.min(2, params.focusTasksDone);
+  return Math.max(0, Math.min(100, Math.round(score)));
+}

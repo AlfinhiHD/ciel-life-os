@@ -1,0 +1,57 @@
+{
+  "id": "2.5",
+  "title": "Kuis Fundamental & Lanskap AI",
+  "passingScore": 75,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Dalam analogi arsitektur AI modern, apa perbedaan utama antara LLM dan Harness?",
+      "options": [
+        "LLM adalah tampilan website-nya, sedangkan Harness adalah server GPU-nya",
+        "LLM adalah 'otak' pemroses bahasa dan penalaran, sedangkan Harness adalah pembungkus berisi tools, instruksi, dan antarmuka agar otak bisa bekerja",
+        "LLM hanya bisa berjalan di komputer lokal, sedangkan Harness hanya di cloud",
+        "Tidak ada perbedaan; keduanya adalah nama lain untuk chatbot"
+      ],
+      "correctIndex": 1,
+      "explanation": "LLM berperan sebagai otak prediksi kata dan penalaran, sedangkan Harness menyediakan alat (tools), SOP, dan interface sehingga keduanya membentuk AI Agent."
+    },
+    {
+      "id": "q2",
+      "prompt": "Menurut peta 4 Layer Ekosistem AI, di layer mana produk seperti aplikasi pencatat keuangan AI atau CS bot klinik berada?",
+      "options": [
+        "Layer 0 — Infrastruktur GPU",
+        "Layer 1 — Foundation Models",
+        "Layer 2 — General Consumer Chat Interface",
+        "Layer 3 — AI Solutions (Vertical SaaS untuk masalah spesifik)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Layer 3 membungkus kecerdasan model dan tools menjadi solusi software spesifik untuk satu masalah bisnis atau kehidupan nyata."
+    },
+    {
+      "id": "q3",
+      "prompt": "Kapan penggunaan Open Model secara lokal (Local AI) lebih diunggulkan dibanding Closed Model berbasis cloud?",
+      "options": [
+        "Ketika memproses data sangat rahasia tanpa koneksi internet dan ingin bebas biaya langganan (selama hardware memadai)",
+        "Ketika laptop memiliki RAM kecil dan ingin jawaban sekelas model flagship raksasa",
+        "Ketika ingin membuat gambar langsung dari server pihak ketiga",
+        "Ketika tidak ingin mengunduh file model sama sekali"
+      ],
+      "correctIndex": 0,
+      "explanation": "Open model lokal menjaga data tetap berada 100% di perangkat sendiri dan bebas biaya langganan, namun membutuhkan hardware (GPU/RAM) yang cukup."
+    },
+    {
+      "id": "q4",
+      "prompt": "Kamu ingin menerjemahkan 10 kalimat sederhana dengan cepat dan hemat kuota di Claude. Model mana yang paling tepat dipilih?",
+      "options": [
+        "Fable dengan Effort Extra High",
+        "Opus dengan mode Deep Research",
+        "Haiku karena paling cepat dan hemat untuk tugas ringan",
+        "Semua model memiliki konsumsi kuota dan kecepatan yang persis sama"
+      ],
+      "correctIndex": 2,
+      "explanation": "Haiku dirancang untuk respons cepat dan hemat biaya pada tugas ringan seperti terjemahan atau tanya jawab singkat; Opus/Fable disiapkan untuk tugas kompleks."
+    }
+  ]
+}

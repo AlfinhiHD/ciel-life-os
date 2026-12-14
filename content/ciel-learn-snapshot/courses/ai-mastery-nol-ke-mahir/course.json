@@ -1,0 +1,682 @@
+{
+  "slug": "ai-mastery-nol-ke-mahir",
+  "title": "AI Mastery: Dari Nol Hingga Otomatisasi",
+  "dueDate": "2026-12-13",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-1",
+      "title": "Persiapan Belajar",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "Peta Belajar & 4 Tangga Kemahiran AI",
+          "type": "article",
+          "durationMin": 8,
+          "dueDate": "2026-12-12",
+          "file": "modules/1.1-peta-belajar-4-tangga-ai.md",
+          "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Belajar AI dari Nol Sampai Pro",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=0s"
+            },
+            {
+              "time": "01:13",
+              "label": "Empat Tangga Kemahiran AI",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=73s"
+            }
+          ],
+          "diagram": {
+            "title": "4 Tangga Kemahiran AI (Raymond Chin)",
+            "nodes": [
+              { "id": "fund", "label": "1. AI Fundamentals", "tone": "info" },
+              { "id": "tools", "label": "2. AI Tools Mastery", "tone": "primary" },
+              { "id": "builder", "label": "3. AI Builder", "tone": "amber" },
+              { "id": "orch", "label": "4. AI Orchestrator", "tone": "sage" }
+            ],
+            "edges": [
+              ["fund", "tools"],
+              ["tools", "builder"],
+              ["builder", "orch"]
+            ]
+          }
+        },
+        {
+          "id": "1.2",
+          "title": "Glosarium & Referensi Kurikulum",
+          "type": "article",
+          "durationMin": 6,
+          "dueDate": "2026-12-12",
+          "file": "modules/1.2-glosarium-dan-referensi.md",
+          "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Fokus Belajar yang Berguna (Skip 90%)",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=0s"
+            },
+            {
+              "time": "00:47",
+              "label": "Gambaran Landscape AI Modern",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=47s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "Fundamental & Lanskap Model AI",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "Mengenal LLM, Harness, dan AI Agent",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-12",
+          "file": "modules/2.1-llm-harness-dan-agent.md",
+          "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+          "timestamps": [
+            {
+              "time": "01:25",
+              "label": "LLM sebagai Otak Prediksi Kata",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=85s"
+            },
+            {
+              "time": "02:19",
+              "label": "Harness = Badan, Tools & Instructions",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=139s"
+            },
+            {
+              "time": "07:26",
+              "label": "Analogi Otak + HP = AI Agent",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=446s"
+            }
+          ],
+          "diagram": {
+            "title": "Anatomi AI Agent",
+            "nodes": [
+              { "id": "llm", "label": "LLM (Otak Model)", "tone": "info" },
+              { "id": "harness", "label": "Harness (Tools + SOP)", "tone": "primary" },
+              { "id": "agent", "label": "AI Agent Eksekusi", "tone": "sage" }
+            ],
+            "edges": [
+              ["llm", "harness"],
+              ["harness", "agent"]
+            ]
+          }
+        },
+        {
+          "id": "2.2",
+          "title": "Lanskap 4 Layer Ekosistem AI",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-12",
+          "file": "modules/2.2-lanskap-4-layer-ai.md",
+          "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+          "timestamps": [
+            {
+              "time": "00:47",
+              "label": "Layer 0 (Infra) & Layer 1 (Foundation Model)",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=47s"
+            },
+            {
+              "time": "01:44",
+              "label": "Layer 2 (Interface & Harness Produk)",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=104s"
+            },
+            {
+              "time": "03:27",
+              "label": "Layer 3 (AI Solutions / Vertical SaaS)",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=207s"
+            }
+          ],
+          "diagram": {
+            "title": "4 Layer Industri AI (Garry Audie)",
+            "nodes": [
+              { "id": "l01", "label": "Layer 0-1: GPU & Model", "tone": "info" },
+              { "id": "l2", "label": "Layer 2: ChatGPT / Claude / Code", "tone": "primary" },
+              { "id": "l3", "label": "Layer 3: AI Solutions & SaaS", "tone": "sage" }
+            ],
+            "edges": [
+              ["l01", "l2"],
+              ["l2", "l3"]
+            ]
+          }
+        },
+        {
+          "id": "2.3",
+          "title": "Closed Model vs Open Model & AI Lokal",
+          "type": "article",
+          "durationMin": 10,
+          "dueDate": "2026-12-12",
+          "file": "modules/2.3-closed-vs-open-model-lokal.md",
+          "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+          "timestamps": [
+            {
+              "time": "04:17",
+              "label": "Closed Model vs Open Model (DeepSeek, Qwen)",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=257s"
+            },
+            {
+              "time": "05:30",
+              "label": "Menjalankan AI Lokal di Laptop Sendiri",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=330s"
+            },
+            {
+              "time": "25:15",
+              "label": "Trade-off Privasi Lokal vs Model Flagship Cloud",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=1515s"
+            }
+          ]
+        },
+        {
+          "id": "2.4",
+          "title": "Memilih Model Tepat: AI Trinity & Tier Claude",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-12",
+          "file": "modules/2.4-ai-trinity-dan-tier-claude.md",
+          "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+          "timestamps": [
+            {
+              "time": "04:02",
+              "label": "Kenapa Fokus ke AI Trinity (ChatGPT, Claude, Gemini)",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=242s"
+            },
+            {
+              "time": "05:11",
+              "label": "3 Prinsip Memilih Tool & Paket Berbayar",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=311s"
+            },
+            {
+              "time": "06:54",
+              "label": "Wajib Pilih Model Terpintar (Bukan Default Murah)",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=414s"
+            }
+          ]
+        },
+        {
+          "id": "2.5",
+          "title": "Kuis Fundamental & Lanskap AI",
+          "type": "quiz",
+          "durationMin": 5,
+          "dueDate": "2026-12-12",
+          "file": "quizzes/2.5-fundamental-ai.json"
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "Prompting, Context & Keamanan AI",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "Context Management: Kenapa Konteks Mengalahkan Prompt Panjang",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-13",
+          "file": "modules/3.1-context-management.md",
+          "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+          "timestamps": [
+            {
+              "time": "07:24",
+              "label": "Konteks Lebih Penting dari Trik Persona",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=444s"
+            },
+            {
+              "time": "08:30",
+              "label": "Memberi Contoh Output Konkret",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=510s"
+            },
+            {
+              "time": "11:48",
+              "label": "Format Markdown/JSON vs PDF untuk AI",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=708s"
+            }
+          ],
+          "diagram": {
+            "title": "Anatomi Kualitas Output AI",
+            "nodes": [
+              { "id": "task", "label": "Instruksi Tugas Jelas", "tone": "info" },
+              { "id": "ctx", "label": "Konteks & Contoh .md", "tone": "primary" },
+              { "id": "out", "label": "Output Akurat & Sesuai Gaya", "tone": "sage" }
+            ],
+            "edges": [
+              ["task", "ctx"],
+              ["ctx", "out"]
+            ]
+          }
+        },
+        {
+          "id": "3.2",
+          "title": "Rumus 5 Bahan Prompt, Iterasi & Teknik Bertanya Balik",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2026-12-13",
+          "file": "modules/3.2-rumus-5-bahan-prompt-dan-iterasi.md",
+          "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "timestamps": [
+            {
+              "time": "28:30",
+              "label": "3 Penyebab Jawaban AI Melenceng",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=1710s"
+            },
+            {
+              "time": "32:07",
+              "label": "Rumus 5 Bahan Prompt & Contoh Nyata",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=1927s"
+            },
+            {
+              "time": "41:12",
+              "label": "Iterasi Bertahap & Trik Suruh AI Bertanya Dulu",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=2472s"
+            },
+            {
+              "time": "46:44",
+              "label": "Template Prompt Siap Pakai",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=2804s"
+            }
+          ]
+        },
+        {
+          "id": "3.3",
+          "title": "Batasan AI: Halusinasi, Privasi Data, & Hemat Kuota",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-13",
+          "file": "modules/3.3-batasan-ai-privasi-hemat-kuota.md",
+          "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "timestamps": [
+            {
+              "time": "49:34",
+              "label": "Apa Itu Halusinasi & Cek Sumber",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=2974s"
+            },
+            {
+              "time": "53:04",
+              "label": "Larangan Data Sensitif & Mode Incognito",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=3184s"
+            },
+            {
+              "time": "57:11",
+              "label": "Batas Kuota 5 Jam vs Mingguan",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=3431s"
+            },
+            {
+              "time": "59:00",
+              "label": "5 Strategi Menghemat Token Harian",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=3540s"
+            }
+          ]
+        },
+        {
+          "id": "3.4",
+          "title": "Lab Praktik: Refactor Prompt 1 Baris Menjadi 5 Bahan",
+          "type": "lab",
+          "durationMin": 10,
+          "dueDate": "2026-12-13",
+          "file": "labs/3.4-prompt-audit-lab.json"
+        },
+        {
+          "id": "3.5",
+          "title": "Kuis Prompting, Context & Keamanan",
+          "type": "quiz",
+          "durationMin": 5,
+          "dueDate": "2026-12-13",
+          "file": "quizzes/3.5-prompt-context-safety.json"
+        }
+      ]
+    },
+    {
+      "id": "track-4",
+      "title": "Ekosistem Fitur AI Modern",
+      "items": [
+        {
+          "id": "4.1",
+          "title": "Upload File, Gambar Struk, Web Search & Deep Research",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-13",
+          "file": "modules/4.1-upload-file-web-search-research.md",
+          "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "timestamps": [
+            {
+              "time": "01:04:49",
+              "label": "Upload PDF, Excel, CSV & Foto Struk",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=3889s"
+            },
+            {
+              "time": "01:17:11",
+              "label": "Web Search Real-Time & Allow Websites",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=4631s"
+            },
+            {
+              "time": "01:22:02",
+              "label": "Mode Deep Research (Pro) & Verifikasi Sumber",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=4922s"
+            }
+          ]
+        },
+        {
+          "id": "4.2",
+          "title": "Artifacts: Dokumen, Slide, Dashboard CSV & Mini App",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-13",
+          "file": "modules/4.2-artifacts-slide-dashboard-miniapp.md",
+          "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "timestamps": [
+            {
+              "time": "01:30:02",
+              "label": "Mengenal Artifacts & Mengaktifkannya",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=5402s"
+            },
+            {
+              "time": "01:33:47",
+              "label": "Membuat & Mengekspor Slide Presentasi",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=5627s"
+            },
+            {
+              "time": "01:38:30",
+              "label": "Dashboard Penjualan dari CSV",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=5910s"
+            },
+            {
+              "time": "01:41:53",
+              "label": "Membuat Mini Web App Tanpa Coding",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=6113s"
+            }
+          ],
+          "diagram": {
+            "title": "Pipeline Claude Artifacts",
+            "nodes": [
+              { "id": "in", "label": "Prompt + File CSV", "tone": "info" },
+              { "id": "art", "label": "Artifacts Engine", "tone": "primary" },
+              { "id": "out", "label": "Docs · Slides · Mini App", "tone": "sage" }
+            ],
+            "edges": [
+              ["in", "art"],
+              ["art", "out"]
+            ]
+          }
+        },
+        {
+          "id": "4.3",
+          "title": "Skills, Projects & Memory: Konsistensi Tanpa Mengulang Prompt",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-13",
+          "file": "modules/4.3-skills-projects-dan-memory.md",
+          "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+          "timestamps": [
+            {
+              "time": "13:36",
+              "label": "Skills: Menyimpan SOP Tugas Berulang",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=816s"
+            },
+            {
+              "time": "15:37",
+              "label": "Projects: Folder Konteks & Skill Terisolasi",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=937s"
+            },
+            {
+              "time": "22:19",
+              "label": "Memory Management & Hindari Context Bloat",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=1339s"
+            }
+          ],
+          "diagram": {
+            "title": "Hierarki Penyimpanan Konteks AI",
+            "nodes": [
+              { "id": "skills", "label": "Skills (SOP Reusable)", "tone": "info" },
+              { "id": "proj", "label": "Projects (Konteks Terisolasi)", "tone": "primary" },
+              { "id": "mem", "label": "Memory (Global Lintas Sesi)", "tone": "amber" }
+            ],
+            "edges": [
+              ["skills", "proj"],
+              ["proj", "mem"]
+            ]
+          }
+        },
+        {
+          "id": "4.4",
+          "title": "MCP & Connectors: Jembatan AI ke Aplikasi Eksternal",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-13",
+          "file": "modules/4.4-mcp-dan-connectors.md",
+          "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+          "timestamps": [
+            {
+              "time": "17:37",
+              "label": "Apa Itu MCP & Connectors (Gmail, Drive, Ads)",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=1057s"
+            },
+            {
+              "time": "18:57",
+              "label": "Jembatan Dua Arah & Keamanan OAuth Terenkripsi",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=1137s"
+            }
+          ],
+          "diagram": {
+            "title": "Arsitektur Jembatan Dua Arah MCP",
+            "nodes": [
+              { "id": "ai", "label": "AI Agent (Claude/GPT)", "tone": "info" },
+              { "id": "mcp", "label": "MCP / Connectors", "tone": "primary" },
+              { "id": "ext", "label": "Gmail · Calendar · Drive", "tone": "sage" }
+            ],
+            "edges": [
+              ["ai", "mcp"],
+              ["mcp", "ext"]
+            ]
+          }
+        },
+        {
+          "id": "4.5",
+          "title": "Scheduled Tasks, Voice Mode & Aplikasi Desktop/Mobile",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-13",
+          "file": "modules/4.5-scheduled-tasks-dan-voice-mode.md",
+          "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "timestamps": [
+            {
+              "time": "02:03:18",
+              "label": "Aplikasi Mobile/Desktop & Voice Mode vs Dictate",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=7398s"
+            },
+            {
+              "time": "02:14:49",
+              "label": "Scheduled Tasks: Otomasi Harian/Mingguan",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=8089s"
+            },
+            {
+              "time": "02:23:57",
+              "label": "Buffer Jam, Run Now, Auto Approval & Pause",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=8637s"
+            }
+          ]
+        },
+        {
+          "id": "4.6",
+          "title": "Kuis Ekosistem & Fitur Lanjut AI",
+          "type": "quiz",
+          "durationMin": 5,
+          "dueDate": "2026-12-13",
+          "file": "quizzes/4.6-ekosistem-fitur-ai.json"
+        }
+      ]
+    },
+    {
+      "id": "track-5",
+      "title": "Studi Kasus Bisnis & Monetisasi AI",
+      "items": [
+        {
+          "id": "5.1",
+          "title": "Studi Kasus Toko Kue: Rapat, Tugas, Email, WA & Slide",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-13",
+          "file": "modules/5.1-studi-kasus-toko-kue.md",
+          "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "timestamps": [
+            {
+              "time": "01:49:30",
+              "label": "Setup Project Dapur Manis & Konteks Produk",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=6570s"
+            },
+            {
+              "time": "02:33:16",
+              "label": "Rekap Transkrip Rapat (Audio/Teks)",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=9196s"
+            },
+            {
+              "time": "02:35:48",
+              "label": "Tabel Tugas, Email Tim & WhatsApp Supplier",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=9348s"
+            },
+            {
+              "time": "02:39:42",
+              "label": "Ekspor Laporan Menjadi 5 Slide Presentasi",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=9582s"
+            }
+          ]
+        },
+        {
+          "id": "5.2",
+          "title": "Level 3 & 4: AI Builder, Orchestrator & 3 Jalur Monetisasi",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-13",
+          "file": "modules/5.2-ai-builder-orchestrator-dan-monetisasi.md",
+          "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+          "timestamps": [
+            {
+              "time": "12:10",
+              "label": "3 Jalur Monetisasi AI (GenAI, Vibe Coding, Workflow)",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=730s"
+            },
+            {
+              "time": "12:47",
+              "label": "Menghindari AI Slop dengan Taste & Knowledge",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=767s"
+            },
+            {
+              "time": "13:52",
+              "label": "Menjual Sistem Operasional & SaaS ke Bisnis",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=832s"
+            }
+          ],
+          "diagram": {
+            "title": "3 Jalur Monetisasi & AI Orchestrator",
+            "nodes": [
+              { "id": "genai", "label": "Generative AI Media", "tone": "info" },
+              { "id": "vibe", "label": "Vibe Coding Micro-Apps", "tone": "primary" },
+              { "id": "sys", "label": "Business Workflow & Orchestrator", "tone": "sage" }
+            ],
+            "edges": [
+              ["genai", "vibe"],
+              ["vibe", "sys"]
+            ]
+          }
+        },
+        {
+          "id": "5.3",
+          "title": "Studi Kasus Harness AI Coding: Hermes Agent vs OpenCode",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2026-12-14",
+          "file": "modules/5.3-studi-kasus-hermes-vs-opencode.md",
+          "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Personal Agent (Hermes) vs Coding Harness (OpenCode)",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=0s"
+            },
+            {
+              "time": "01:28",
+              "label": "Setup OpenCode & Koneksi DeepSeek V4.1 Flash",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=88s"
+            },
+            {
+              "time": "03:28",
+              "label": "Setup Hermes Agent di VPS 24 Jam via Telegram",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=208s"
+            },
+            {
+              "time": "11:03",
+              "label": "Workflow AI Coding 5 Tahap (PRD -> HTML -> Code -> Test)",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=663s"
+            },
+            {
+              "time": "21:18",
+              "label": "Review Pengalaman Hermes Telegram vs OpenCode CLI",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=1278s"
+            },
+            {
+              "time": "25:36",
+              "label": "Banding Hasil UI, Audit Codebase & Biaya Token",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=1536s"
+            },
+            {
+              "time": "34:26",
+              "label": "Kesimpulan: Kapan Pilih Hermes vs OpenCode",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=2066s"
+            }
+          ],
+          "diagram": {
+            "title": "1 Otak (DeepSeek V4.1 Flash) -> 2 Karakter Harness",
+            "nodes": [
+              { "id": "hermes", "label": "Hermes Agent (24/7 VPS · Telegram)", "tone": "info" },
+              { "id": "brain", "label": "DeepSeek V4.1 Flash (Max)", "tone": "primary" },
+              { "id": "opencode", "label": "OpenCode (IDE · E2E Test)", "tone": "sage" }
+            ],
+            "edges": [
+              ["brain", "hermes"],
+              ["brain", "opencode"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "track-6",
+      "title": "Penutup & Ujian Akhir",
+      "items": [
+        {
+          "id": "6.1",
+          "title": "Rangkuman 5 Kebiasaan Pro & Langkah Lanjutan",
+          "type": "article",
+          "durationMin": 8,
+          "dueDate": "2026-12-13",
+          "file": "modules/6.1-rangkuman-dan-langkah-lanjutan.md",
+          "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "timestamps": [
+            {
+              "time": "02:42:02",
+              "label": "5 Kebiasaan Wajib Pengguna AI Produktif",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=9722s"
+            },
+            {
+              "time": "02:44:33",
+              "label": "Dokumentasi Resmi & Pintu Masuk Claude Code",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=9873s"
+            }
+          ]
+        },
+        {
+          "id": "6.2",
+          "title": "Ujian Akhir: AI Mastery & Workflow Architecture",
+          "type": "quiz",
+          "durationMin": 7,
+          "dueDate": "2026-12-13",
+          "file": "quizzes/6.2-ujian-akhir-ai.json"
+        }
+      ]
+    }
+  ]
+}

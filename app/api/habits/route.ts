@@ -19,9 +19,15 @@ export async function POST(req: NextRequest) {
       | "craving"
       | "prayer"
       | "water_plus"
-      | "body_metric";
+      | "body_metric"
+      | "face_wash_night"
+      | "brush_teeth_night"
+      | "sleep_no_hp"
+      | "morning_workout";
     prayerName?: PrayerStatusItem["name"];
     checkedIn?: boolean;
+    completed?: boolean;
+    bedtimeHhmm?: string;
     triggerTag?: string;
     waterMl?: number;
     weightKg?: number;
@@ -61,6 +67,8 @@ export async function POST(req: NextRequest) {
   await recordHabitCheckin({
     userId: session.userId,
     action: body.kind,
+    completed: body.completed,
+    bedtimeHhmm: body.bedtimeHhmm,
     triggerTag: body.triggerTag,
     source: "web",
   });

@@ -15,6 +15,19 @@
           "durationMin": 10,
           "dueDate": "2026-12-14",
           "file": "modules/1.1-multi-schema-isolation.md",
+          "videoUrl": "https://www.youtube.com/watch?v=n2Fluyr3lbc",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Arsitektur PostgreSQL & Schema Isolation",
+              "videoUrl": "https://www.youtube.com/watch?v=n2Fluyr3lbc&t=0s"
+            },
+            {
+              "time": "01:15",
+              "label": "Indexing, Aggregasi & Parameterized Query",
+              "videoUrl": "https://www.youtube.com/watch?v=n2Fluyr3lbc&t=75s"
+            }
+          ],
           "diagram": {
             "title": "Single Neon DB · Multi-Schema Isolation",
             "nodes": [

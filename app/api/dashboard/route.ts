@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { DEMO_USER_ID, readSessionFromRequest } from "@/lib/auth";
 import { isNeonConfigured, queryRows } from "@/lib/db";
 import { calculateHealthTargets } from "@/lib/nutrition";
-import { getDashboardSnapshot } from "@/lib/store";
+import { getDashboardSnapshot, saveOnboardingHabits } from "@/lib/store";
 import type { HealthProfileInput } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
@@ -15,24 +15,35 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const session = readSessionFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   const body = (await req.json().catch(() => ({}))) as {
     action?: "update_theme" | "save_onboarding" | "log_food";
     timeTheme?: string;
     stageMood?: "caring" | "tsundere";
+    displayName?: string;
     profile?: Partial<HealthProfileInput>;
+    habits?: {
+      smokingQuota?: number;
+      babTargetDays?: number;
+      scrollLimitMin?: number;
+      sleepTargetTime?: string;
+    };
     byokGeminiKey?: string;
   };
 
-  if (session.isDemo || !isNeonConfigured()) {
-    return NextResponse.json({
+  if (!session || session.isDemo || !isNeonConfigured()) {
+    const res = NextResponse.json({
       ok: true,
       isDemo: true,
-      note: "Demo mode read-only: perubahan simulasi hanya tersimpan di tampilan.",
+      note: "Mode simulasi: tema & pengaturan tersimpan di browser.",
     });
+    if (body.action === "update_theme" && body.timeTheme) {
+      res.cookies.set("ciel_time_theme", body.timeTheme, {
+        path: "/",
+        maxAge: 31536000,
+        sameSite: "lax",
+      });
+    }
+    return res;
   }
 
   if (body.action === "update_theme") {
@@ -44,7 +55,15 @@ export async function POST(req: NextRequest) {
        WHERE user_id = $1`,
       [session.userId, body.timeTheme || null, body.stageMood || null]
     );
-    return NextResponse.json({ ok: true });
+    const res = NextResponse.json({ ok: true });
+    if (body.timeTheme) {
+      res.cookies.set("ciel_time_theme", body.timeTheme, {
+        path: "/",
+        maxAge: 31536000,
+        sameSite: "lax",
+      });
+    }
+    return res;
   }
 
   if (body.action === "save_onboarding" && body.profile) {
@@ -101,6 +120,14 @@ export async function POST(req: NextRequest) {
       `UPDATE life.users SET onboarding_done = TRUE, updated_at = NOW() WHERE user_id = $1`,
       [session.userId]
     );
+    await saveOnboardingHabits({
+      userId: session.userId,
+      displayName: body.displayName,
+      smokingQuota: body.habits?.smokingQuota,
+      babTargetDays: body.habits?.babTargetDays,
+      scrollLimitMin: body.habits?.scrollLimitMin,
+      sleepTargetTime: body.habits?.sleepTargetTime,
+    });
     return NextResponse.json({ ok: true, targets: t });
   }
 
