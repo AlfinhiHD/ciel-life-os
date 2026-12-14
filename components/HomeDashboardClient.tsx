@@ -6,8 +6,14 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
+  Eye,
+  EyeOff,
+  GripVertical,
   Plus,
+  RotateCcw,
   ScanLine,
   Trash2,
   Upload,
@@ -18,7 +24,16 @@ import { showCielToast } from "./CielToast";
 import { EmptyState } from "./EmptyState";
 import { MimikyuDatePicker } from "./MimikyuDatePicker";
 import { MiniRing, PaceRing } from "./PaceRing";
-import { getWibParts, resolveTimeTheme } from "@/lib/time-theme";
+import {
+  applyAndPersistStageMood,
+  applyAndPersistStageView,
+  readStoredLiveMotion,
+  readStoredStageMood,
+  readStoredStageView,
+  type StageMoodKey,
+  type StageViewKey,
+} from "@/lib/theme-client";
+import { getWibParts, reorderWidgetItems, resolveTimeTheme } from "@/lib/time-theme";
 import type {
   AgendaEventRecord,
   DashboardSnapshot,
@@ -42,7 +57,7 @@ const CAT_BADGE: Record<TaskCategory, string> = {
 const WIDGET_LABELS: Record<WidgetId, string> = {
   calories: "Calories Taken (TDEE + Strava)",
   learn: "Ciel Learn (Urut Due Date)",
-  finance: "Diablo Finance & Utang",
+  finance: "Ciel Finance & Utang",
   kanban: "Task & Kanban (Kantor/Project)",
   habits: "Habit Reset, Sholat & /craving",
   agenda: "Agenda & Deadline (Tag Bebas)",
@@ -261,6 +276,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const [mood, setMood] = useState<"caring" | "tsundere">(initialData.user.stageMood);
+  const [liveMotion, setLiveMotion] = useState(true);
   const [parallaxMode, setParallaxMode] = useState(false);
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
   const [chatInput, setChatInput] = useState("");
@@ -271,6 +287,10 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     normalizeWidgets(initialData.widgetLayout)
   );
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [dragLayoutMode, setDragLayoutMode] = useState(false);
+  const [draggedWidgetId, setDraggedWidgetId] = useState<WidgetId | null>(null);
+  const [dropTargetWidgetId, setDropTargetWidgetId] = useState<WidgetId | null>(null);
+  const touchDragSrcRef = useRef<WidgetId | null>(null);
   const [activePreset, setActivePreset] = useState<string>("cutting");
 
   const [addingAgenda, setAddingAgenda] = useState(false);
@@ -302,6 +322,11 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
   useEffect(() => {
     const saved = window.localStorage.getItem("ciel_time_theme");
     if (saved) setThemePref(saved);
+    setLiveMotion(readStoredLiveMotion(true));
+    setParallaxMode(readStoredStageView("scene") === "cutout");
+    if (initialData.isDemo) {
+      setMood(readStoredStageMood(initialData.user.stageMood));
+    }
 
     function onThemeChange(e: Event) {
       const next = (e as CustomEvent<string>).detail;
@@ -309,7 +334,18 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         setThemePref((cur) => (next !== cur ? next : cur));
       }
     }
+    function onMoodChange(e: Event) {
+      const next = (e as CustomEvent<StageMoodKey>).detail;
+      if (next) setMood(next);
+    }
+    function onStagePrefsChange(e: Event) {
+      const detail = (e as CustomEvent<{ liveMotion?: boolean; stageView?: StageViewKey }>).detail;
+      if (typeof detail?.liveMotion === "boolean") setLiveMotion(detail.liveMotion);
+      if (detail?.stageView) setParallaxMode(detail.stageView === "cutout");
+    }
     window.addEventListener("ciel-theme-change", onThemeChange);
+    window.addEventListener("ciel-mood-change", onMoodChange);
+    window.addEventListener("ciel-stage-prefs-change", onStagePrefsChange);
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(mq.matches);
@@ -329,11 +365,13 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
 
     return () => {
       window.removeEventListener("ciel-theme-change", onThemeChange);
+      window.removeEventListener("ciel-mood-change", onMoodChange);
+      window.removeEventListener("ciel-stage-prefs-change", onStagePrefsChange);
       mq.removeEventListener("change", onMq);
       clearInterval(timer);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
-  }, []);
+  }, [initialData.isDemo, initialData.user.stageMood]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -341,6 +379,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         setQuickModalOpen(false);
         setAddingAgenda(false);
         setCustomizeOpen(false);
+        setDragLayoutMode(false);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -368,21 +407,63 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     }
   }
 
-  function moveWidget(idx: number, dir: -1 | 1) {
+  async function moveWidget(idx: number, dir: -1 | 1, autoSave = false) {
     const target = idx + dir;
     if (target < 0 || target >= widgets.length) return;
     const next = [...widgets];
     const [picked] = next.splice(idx, 1);
     next.splice(target, 0, picked);
     setActivePreset("");
-    setWidgets(next);
+    if (autoSave) {
+      await persistWidgets(next);
+      flash("Urutan widget disimpan.");
+    } else {
+      setWidgets(next);
+    }
   }
 
-  function toggleWidgetVisible(id: WidgetId) {
+  async function toggleWidgetVisible(id: WidgetId, autoSave = false) {
     setActivePreset("");
-    setWidgets((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, visible: !it.visible } : it))
+    const next = widgets.map((it) =>
+      it.id === id ? { ...it, visible: !it.visible } : it
     );
+    if (autoSave) {
+      await persistWidgets(next);
+    } else {
+      setWidgets(next);
+    }
+  }
+
+  async function handleDropWidget(
+    fromId: WidgetId | null,
+    toId: WidgetId,
+    autoSave = false
+  ) {
+    setDraggedWidgetId(null);
+    setDropTargetWidgetId(null);
+    if (!fromId || fromId === toId) return;
+    const next = reorderWidgetItems(widgets, fromId, toId);
+    setActivePreset("");
+    if (autoSave) {
+      await persistWidgets(next);
+      flash("Urutan widget diperbarui.");
+    } else {
+      setWidgets(next);
+    }
+  }
+
+  function handleSelectMood(nextMood: StageMoodKey, mobileCopy = false) {
+    setMood(nextMood);
+    setChatReply(
+      nextMood === "caring"
+        ? mobileCopy
+          ? '"Beresin task Kantor dulu sebelum lanjut React 2.4 ya."'
+          : '"Santai tapi konsisten ya. Target hari ini tinggal kejar protein & task fokus!"'
+        : mobileCopy
+          ? '"Jangan jajan malam dulu — beresin task fokusmu!"'
+          : '"Jangan kebanyakan jajan malam lho — beresin Kanban Kantor dulu baru main!"'
+    );
+    void applyAndPersistStageMood(nextMood, { syncServer: true });
   }
 
   function handleSelectPreset(presetId: string) {
@@ -717,6 +798,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         <Link
           key={id}
           href="/health"
+          draggable={false}
           className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-card)] hover:border-[var(--border-default)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors flex flex-col justify-between"
         >
           <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -929,6 +1011,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         <Link
           key={id}
           href="/finance"
+          draggable={false}
           className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-card)] hover:border-[var(--border-default)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors flex flex-col justify-between"
         >
           <div>
@@ -1380,7 +1463,26 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           ) : null}
           <button
             type="button"
-            onClick={() => setCustomizeOpen((v) => !v)}
+            onClick={() => {
+              setDragLayoutMode((v) => !v);
+              setCustomizeOpen(false);
+            }}
+            aria-pressed={dragLayoutMode}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors ${
+              dragLayoutMode
+                ? "bg-[var(--amber)] border-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                : "bg-[var(--surface)] border-[var(--border-default)] hover:border-[var(--amber)] text-[var(--text-primary)]"
+            }`}
+          >
+            <GripVertical className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{dragLayoutMode ? "Selesai Geser" : "Geser Card"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDragLayoutMode(false);
+              setCustomizeOpen((v) => !v);
+            }}
             className="px-3 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber)] text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors"
           >
             Customize Widget +
@@ -1464,7 +1566,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           <div className="p-2.5 pb-0 flex-1 flex flex-col">
             <div
               onMouseMove={(e) => {
-                if (!parallaxMode || reducedMotion) return;
+                if (!parallaxMode || !liveMotion || reducedMotion) return;
                 const r = e.currentTarget.getBoundingClientRect();
                 const x = ((e.clientX - r.left) / r.width - 0.5) * 14;
                 const y = ((e.clientY - r.top) / r.height - 0.5) * 10;
@@ -1495,7 +1597,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                     style={{
                       transform: `translate(${mouseOffset.x}px, ${mouseOffset.y}px)`,
                     }}
-                    className="ciel-stage-breathe relative z-10 w-full h-full object-contain object-bottom pt-3 select-none transition-transform duration-150"
+                    className={`${liveMotion && !reducedMotion ? "ciel-stage-breathe " : ""}relative z-10 w-full h-full object-contain object-bottom pt-3 select-none transition-transform duration-150`}
                   />
                 </>
               ) : (
@@ -1503,7 +1605,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                   suppressHydrationWarning
                   src={phase.backdropSrc}
                   alt={`Ciel Stage ${phase.label}`}
-                  className="ciel-stage-breathe w-full h-full object-cover object-top select-none"
+                  className={`${liveMotion && !reducedMotion ? "ciel-stage-breathe " : ""}w-full h-full object-cover object-top select-none`}
                 />
               )}
 
@@ -1511,25 +1613,35 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
               <div className="absolute top-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2 rounded-full bg-black/55 backdrop-blur-md border border-white/15 p-1">
                 <button
                   type="button"
-                  onClick={() => setParallaxMode((v) => !v)}
+                  onClick={() => {
+                    const nextView = parallaxMode ? "scene" : "cutout";
+                    setParallaxMode(nextView === "cutout");
+                    applyAndPersistStageView(nextView);
+                  }}
+                  title="Ganti Scene Ruang / 2.5D Cutout (atur lengkap di /settings)"
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] text-white font-medium hover:bg-white/10 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
                 >
-                  <span className="w-2 h-2 rounded-full bg-[var(--sage)] shrink-0" />
-                  <span>{parallaxMode ? "2.5D Cutout: ON" : "Ciel · Live Motion ON"}</span>
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      liveMotion ? "bg-[var(--sage)]" : "bg-white/40"
+                    }`}
+                  />
+                  <span>
+                    {parallaxMode
+                      ? liveMotion
+                        ? "2.5D Cutout: ON"
+                        : "2.5D Cutout · Diam"
+                      : liveMotion
+                        ? "Ciel · Live Motion ON"
+                        : "Ciel · Motion OFF"}
+                  </span>
                 </button>
                 <div className="flex items-center rounded-full bg-black/40 p-0.5 gap-0.5">
                   {(["caring", "tsundere"] as const).map((m) => (
                     <button
                       key={m}
                       type="button"
-                      onClick={() => {
-                        setMood(m);
-                        setChatReply(
-                          m === "caring"
-                            ? '"Santai tapi konsisten ya. Target hari ini tinggal kejar protein & task fokus!"'
-                            : '"Jangan kebanyakan jajan malam lho — beresin Kanban Kantor dulu baru main!"'
-                        );
-                      }}
+                      onClick={() => handleSelectMood(m, false)}
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
                         mood === m
                           ? "bg-[var(--amber)] text-[var(--amber-ink)]"
@@ -1584,8 +1696,181 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         </section>
 
         {/* Right 2x3 Bento */}
-        <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {widgets.filter((w) => w.visible).map((w) => renderWidget(w.id))}
+        <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
+          {dragLayoutMode ? (
+            <div className="md:col-span-2 rounded-2xl bg-[var(--amber-tint)]/70 border border-[var(--amber-border)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs text-[var(--text-primary)] min-w-0">
+                <GripVertical className="w-4 h-4 text-[var(--amber)] shrink-0" />
+                <span className="font-semibold truncate">
+                  Seret &amp; lepas card langsung untuk tukar posisi (otomatis tersimpan)
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const reset = DEFAULT_WIDGETS.map((it) => ({ ...it }));
+                    setActivePreset("cutting");
+                    await persistWidgets(reset);
+                    flash("Layout widget di-reset ke default.");
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--amber)] cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Reset</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDragLayoutMode(false)}
+                  className="px-3 py-1 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold cursor-pointer hover:opacity-90"
+                >
+                  Selesai
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {(dragLayoutMode ? widgets : widgets.filter((w) => w.visible)).map(
+            (w, idx, arr) => {
+              const isDragged = draggedWidgetId === w.id;
+              const isDropTarget =
+                dropTargetWidgetId === w.id && draggedWidgetId && draggedWidgetId !== w.id;
+              return (
+                <div
+                  key={w.id}
+                  data-widget-drop={w.id}
+                  draggable={dragLayoutMode}
+                  onDragStart={(e) => {
+                    if (!dragLayoutMode) return;
+                    setDraggedWidgetId(w.id);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", w.id);
+                  }}
+                  onDragOver={(e) => {
+                    if (!dragLayoutMode) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    if (dropTargetWidgetId !== w.id) setDropTargetWidgetId(w.id);
+                  }}
+                  onDrop={(e) => {
+                    if (!dragLayoutMode) return;
+                    e.preventDefault();
+                    const srcId = (draggedWidgetId ||
+                      e.dataTransfer.getData("text/plain")) as WidgetId;
+                    void handleDropWidget(srcId, w.id, true);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedWidgetId(null);
+                    setDropTargetWidgetId(null);
+                  }}
+                  onTouchStart={() => {
+                    if (!dragLayoutMode) return;
+                    touchDragSrcRef.current = w.id;
+                    setDraggedWidgetId(w.id);
+                  }}
+                  onTouchMove={(e) => {
+                    if (!dragLayoutMode || !touchDragSrcRef.current) return;
+                    const touch = e.touches[0];
+                    if (!touch) return;
+                    const el = document
+                      .elementFromPoint(touch.clientX, touch.clientY)
+                      ?.closest<HTMLElement>("[data-widget-drop]");
+                    const targetId = el?.dataset.widgetDrop as WidgetId | undefined;
+                    if (targetId && targetId !== dropTargetWidgetId) {
+                      setDropTargetWidgetId(targetId);
+                    }
+                  }}
+                  onTouchEnd={() => {
+                    if (!dragLayoutMode) return;
+                    const src = touchDragSrcRef.current;
+                    const dest = dropTargetWidgetId;
+                    touchDragSrcRef.current = null;
+                    if (src && dest && src !== dest) {
+                      void handleDropWidget(src, dest, true);
+                    } else {
+                      setDraggedWidgetId(null);
+                      setDropTargetWidgetId(null);
+                    }
+                  }}
+                  className={`relative flex flex-col transition-all ${
+                    dragLayoutMode
+                      ? "rounded-[1.45rem] p-1.5 bg-[var(--inset)]/70 border-2 border-dashed cursor-grab active:cursor-grabbing"
+                      : "[&>*]:flex-1"
+                  } ${
+                    dragLayoutMode && isDropTarget
+                      ? "border-[var(--amber)] ring-2 ring-[var(--amber)] scale-[0.99]"
+                      : dragLayoutMode
+                        ? "border-[var(--border-default)] hover:border-[var(--amber-border)]"
+                        : ""
+                  } ${isDragged ? "opacity-45 scale-[0.98]" : ""} ${
+                    dragLayoutMode && !w.visible ? "opacity-60" : ""
+                  }`}
+                >
+                  {dragLayoutMode ? (
+                    <div className="mb-1.5 px-2 py-1 rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <GripVertical
+                          className="w-3.5 h-3.5 text-[var(--amber)] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="text-[11px] font-bold text-[var(--text-primary)] truncate">
+                          #{idx + 1} · {WIDGET_LABELS[w.id].split(" (")[0]}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => void moveWidget(idx, -1, true)}
+                          disabled={idx === 0}
+                          aria-label={`Geser ${WIDGET_LABELS[w.id]} ke posisi sebelumnya`}
+                          className="w-6 h-6 rounded-lg bg-[var(--inset)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] disabled:opacity-35 cursor-pointer"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void moveWidget(idx, 1, true)}
+                          disabled={idx === arr.length - 1}
+                          aria-label={`Geser ${WIDGET_LABELS[w.id]} ke posisi berikutnya`}
+                          className="w-6 h-6 rounded-lg bg-[var(--inset)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] disabled:opacity-35 cursor-pointer"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={w.visible}
+                          onClick={() => void toggleWidgetVisible(w.id, true)}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${
+                            w.visible
+                              ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                              : "bg-[var(--inset)] border border-[var(--border-default)] text-[var(--text-muted)]"
+                          }`}
+                        >
+                          {w.visible ? (
+                            <Eye className="w-3 h-3" />
+                          ) : (
+                            <EyeOff className="w-3 h-3" />
+                          )}
+                          <span>{w.visible ? "ON" : "OFF"}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div
+                    className={
+                      dragLayoutMode
+                        ? "pointer-events-none select-none flex-1 flex flex-col [&>*]:flex-1"
+                        : "h-full flex flex-col [&>*]:flex-1"
+                    }
+                  >
+                    {renderWidget(w.id)}
+                  </div>
+                </div>
+              );
+            }
+          )}
         </div>
       </div>
 
@@ -1597,7 +1882,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
             suppressHydrationWarning
             src={phase.backdropSrc}
             alt={`Ciel Stage ${phase.label}`}
-            className="ciel-stage-breathe w-full h-full object-cover object-top select-none"
+            className={`${liveMotion && !reducedMotion ? "ciel-stage-breathe " : ""}w-full h-full object-cover object-top select-none`}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
           <div className="absolute inset-x-2.5 bottom-2.5 rounded-2xl bg-black/65 backdrop-blur-md border border-white/10 p-3 space-y-2">
@@ -1608,14 +1893,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                   <button
                     key={m}
                     type="button"
-                    onClick={() => {
-                      setMood(m);
-                      setChatReply(
-                        m === "caring"
-                          ? '"Beresin task Kantor dulu sebelum lanjut React 2.4 ya."'
-                          : '"Jangan jajan malam dulu — beresin task fokusmu!"'
-                      );
-                    }}
+                    onClick={() => handleSelectMood(m, true)}
                     className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize cursor-pointer ${
                       mood === m
                         ? "bg-[var(--amber)] text-[var(--amber-ink)]"
@@ -1825,7 +2103,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                     Customize Widget
                   </h2>
                   <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                    Geser urutan atau aktif/matikan widget dashboard Home sesuai fokusmu.
+                    Seret &amp; lepas baris ini, atau pindah langsung di dashboard Home.
                   </p>
                 </div>
                 <button
@@ -1838,56 +2116,102 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                 </button>
               </div>
 
-              <div className="mt-3.5 space-y-2">
-                {widgets.map((w, idx) => (
-                  <div
-                    key={w.id}
-                    className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-semibold truncate text-[var(--text-primary)]">
-                        {WIDGET_LABELS[w.id]}
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomizeOpen(false);
+                  setDragLayoutMode(true);
+                }}
+                className="mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--amber-tint)] border border-[var(--amber-border)] text-xs font-bold text-[var(--amber)] hover:opacity-90 cursor-pointer"
+              >
+                <GripVertical className="w-3.5 h-3.5" />
+                <span>Seret Langsung di Dashboard</span>
+              </button>
+
+              <div className="mt-3 space-y-2">
+                {widgets.map((w, idx) => {
+                  const isDragged = draggedWidgetId === w.id;
+                  const isDropTarget =
+                    dropTargetWidgetId === w.id && draggedWidgetId && draggedWidgetId !== w.id;
+                  return (
+                    <div
+                      key={w.id}
+                      draggable
+                      onDragStart={(e) => {
+                        setDraggedWidgetId(w.id);
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", w.id);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                        if (dropTargetWidgetId !== w.id) setDropTargetWidgetId(w.id);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const src = (draggedWidgetId ||
+                          e.dataTransfer.getData("text/plain")) as WidgetId;
+                        void handleDropWidget(src, w.id, false);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedWidgetId(null);
+                        setDropTargetWidgetId(null);
+                      }}
+                      className={`flex items-center justify-between gap-2 rounded-2xl border p-2.5 cursor-grab active:cursor-grabbing transition-all ${
+                        isDropTarget
+                          ? "bg-[var(--amber-tint)]/35 border-[var(--amber)] ring-1 ring-[var(--amber)]"
+                          : "bg-[var(--inset)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
+                      } ${isDragged ? "opacity-45" : ""}`}
+                    >
+                      <GripVertical
+                        className="w-4 h-4 text-[var(--text-muted)] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold truncate text-[var(--text-primary)]">
+                          {WIDGET_LABELS[w.id]}
+                        </div>
+                        <div className="text-[10px] text-[var(--text-muted)]">
+                          {w.visible ? "Posisi tampil di Home" : "Disembunyikan"}
+                        </div>
                       </div>
-                      <div className="text-[10px] text-[var(--text-muted)]">
-                        {w.visible ? "Posisi tampil di Home" : "Disembunyikan"}
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => void moveWidget(idx, -1, false)}
+                          disabled={idx === 0}
+                          aria-label={`Geser ${WIDGET_LABELS[w.id]} naik`}
+                          className="w-6 h-6 rounded-lg bg-[var(--surface)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] disabled:opacity-35 cursor-pointer"
+                        >
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void moveWidget(idx, 1, false)}
+                          disabled={idx === widgets.length - 1}
+                          aria-label={`Geser ${WIDGET_LABELS[w.id]} turun`}
+                          className="w-6 h-6 rounded-lg bg-[var(--surface)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] disabled:opacity-35 cursor-pointer"
+                        >
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={w.visible}
+                          aria-label={`Toggle ${WIDGET_LABELS[w.id]}`}
+                          onClick={() => void toggleWidgetVisible(w.id, false)}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
+                            w.visible
+                              ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                              : "bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text-muted)]"
+                          }`}
+                        >
+                          {w.visible ? "ON" : "OFF"}
+                        </button>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => moveWidget(idx, -1)}
-                        disabled={idx === 0}
-                        aria-label={`Geser ${WIDGET_LABELS[w.id]} naik`}
-                        className="w-6 h-6 rounded-lg bg-[var(--surface)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] disabled:opacity-35 cursor-pointer"
-                      >
-                        <ChevronUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveWidget(idx, 1)}
-                        disabled={idx === widgets.length - 1}
-                        aria-label={`Geser ${WIDGET_LABELS[w.id]} turun`}
-                        className="w-6 h-6 rounded-lg bg-[var(--surface)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] disabled:opacity-35 cursor-pointer"
-                      >
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={w.visible}
-                        aria-label={`Toggle ${WIDGET_LABELS[w.id]}`}
-                        onClick={() => toggleWidgetVisible(w.id)}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
-                          w.visible
-                            ? "bg-[var(--amber)] text-[var(--amber-ink)]"
-                            : "bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text-muted)]"
-                        }`}
-                      >
-                        {w.visible ? "ON" : "OFF"}
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="mt-4">

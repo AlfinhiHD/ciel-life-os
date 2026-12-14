@@ -1,0 +1,69 @@
+{
+  "id": "2.3",
+  "title": "Kuis Fondasi & Setup Orca",
+  "passingScore": 75,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Apa yang membedakan model biaya dan pemilihan LLM di Orca dibanding IDE atau bot cloud komersial tertutup?",
+      "options": [
+        "Orca memaksa pengguna membayar langganan token bulanan khusus milik Stably AI",
+        "Orca hanya mendukung model open-source lokal dan tidak bisa memanggil Claude atau Codex",
+        "Orca bersifat open-source (MIT) dan memakai pola BYOS (Bring Your Own Subscription), sehingga membungkus CLI dan langganan model yang sudah kamu miliki tanpa markup",
+        "Orca otomatis memberikan kuota API gratis tanpa batas untuk semua pengguna"
+      ],
+      "correctIndex": 2,
+      "explanation": "Orca berfungsi sebagai kokpit/orkestrator (ADE) gratis dan open-source yang menjalankan binary CLI lokal menggunakan akun/langganan Claude, Codex, Gemini, atau Grok milikmu sendiri (BYOS)."
+    },
+    {
+      "id": "q2",
+      "prompt": "Bagaimana hierarki penempatan antara Project dan Workspace di dalam Orca?",
+      "options": [
+        "Satu Workspace berisi banyak Project dari repositori berbeda",
+        "Satu Project merujuk ke 1 repositori Git, dan di bawahnya bisa terdapat banyak Workspace yang masing-masing otomatis mendapat Git Worktree terpisah",
+        "Workspace dan Project adalah istilah yang sama dan selalu berbagi 1 folder kerja",
+        "Worktree hanya dibuat jika pengguna menulis script Docker sendiri"
+      ],
+      "correctIndex": 1,
+      "explanation": "Berbeda dengan beberapa tool lain, di Orca 1 Project = 1 repo Git, dan Workspace berada di bawah Project dengan isolasi Git Worktree otomatis per workspace."
+    },
+    {
+      "id": "q3",
+      "prompt": "Mengapa pengguna macOS disarankan menjalankan `brew install --cask stablyai/orca/orca` alih-alih `brew install orca`?",
+      "options": [
+        "Karena cask penuh otomatis menginstal Xcode sekaligus",
+        "Karena nama paket `orca` polos di Homebrew merujuk ke software lain milik Plotly, bukan Orca ADE dari Stably AI",
+        "Karena Homebrew hanya mengizinkan path tiga segmen untuk aplikasi AI",
+        "Karena tanpa cask penuh, aplikasi tidak mendukung Git"
+      ],
+      "correctIndex": 1,
+      "explanation": "Paket `orca` polos di Homebrew merupakan aplikasi lain (Plotly). Untuk menginstal Orca ADE resmi dari Stably AI di macOS, harus memakai full cask `stablyai/orca/orca`."
+    },
+    {
+      "id": "q4",
+      "prompt": "Di Windows, mengapa menyambungkan repositori WSL2 melalui Remote SSH Host ke dalam WSL2 lebih disarankan dibanding langsung membuka path `\\\\wsl.localhost\\...`?",
+      "options": [
+        "Karena membuka `\\\\wsl.localhost\\...` membuat Windows menghapus folder proyek",
+        "Karena via Remote SSH, file watching, Git, dan agen berjalan 100% native di Linux tanpa bottleneck bridge 9P Windows",
+        "Karena SSH tidak membutuhkan Git sama sekali",
+        "Karena Orca Desktop tidak memiliki installer Windows `.exe` atau `winget`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Mengakses WSL2 lewat `\\\\wsl.localhost\\...` melewati bridge 9P yang memperlambat file watching dan Git di repo besar; lewat SSH Host ke WSL2, eksekusi berjalan native di Linux sementara UI tetap tampil di Windows."
+    },
+    {
+      "id": "q5",
+      "prompt": "Saat kamu menyuruh Lead Agent membuka 4 tab worker dalam tata letak 2x2 Grid, ia justru hanya membuat 4 worktree tanpa membuka tab/panel baru. Langkah setup awal apa yang kemungkinan besar terlewat?",
+      "options": [
+        "Belum menginstal Orca Skill di `Settings -> General -> Install Orca Skill`",
+        "Belum mengaktifkan mode Light Theme di onboarding wizard",
+        "Belum mengganti nama branch utama dari main ke master",
+        "Belum menyalakan notifikasi suara di sistem operasi"
+      ],
+      "correctIndex": 0,
+      "explanation": "Tanpa menginstal Orca Skill ke agen target (mis. Claude atau Codex), agen tidak mengetahui perintah CLI internal Orca untuk membuka tab baru, mengatur split grid, dan memicu worker lain."
+    }
+  ]
+}

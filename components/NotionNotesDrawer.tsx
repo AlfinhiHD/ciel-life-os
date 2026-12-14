@@ -34,6 +34,7 @@ import {
   compressImageFileToDataUrl,
   extractVideoEmbed,
 } from "@/lib/media-embed";
+import { ScrollTabs } from "./ScrollTabs";
 import { showCielToast } from "@/components/CielToast";
 import { EmptyState } from "./EmptyState";
 
@@ -1218,13 +1219,13 @@ export function NotionNotesDrawer({
           </aside>
         ) : (
           /* Compact Horizontal Page Tabs */
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <ScrollTabs fadeColor="var(--surface)" className="gap-1.5">
             {notes.map((n) => (
               <button
                 key={n.id}
                 type="button"
                 onClick={() => onSelectNote(n.id)}
-                className={`px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap cursor-pointer border ${
+                className={`px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap shrink-0 cursor-pointer border ${
                   n.id === activeNoteId
                     ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] font-semibold"
                     : "bg-[var(--inset)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -1256,7 +1257,7 @@ export function NotionNotesDrawer({
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             ) : null}
-          </div>
+          </ScrollTabs>
         )}
 
         {/* Editor Column */}

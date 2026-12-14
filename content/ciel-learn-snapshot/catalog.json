@@ -52,6 +52,19 @@
       "tracksCount": 6,
       "modulesCount": 23,
       "reportedTotalModules": 23
+    },
+    {
+      "slug": "orca-ade-multi-agent",
+      "title": "Orca ADE: Multi-Agent Coding Workspace & Bots",
+      "subtitle": "Setup lengkap macOS/Windows/Linux, Git Worktree otomatis, Lead + Workers grid, Orca Mobile, hingga Orca Bots 24/7.",
+      "category": "System",
+      "level": "Menengah",
+      "dueDate": "2026-12-20",
+      "estimatedHours": 6,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 5,
+      "modulesCount": 13,
+      "reportedTotalModules": 13
     }
   ]
 }

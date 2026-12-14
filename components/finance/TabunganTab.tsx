@@ -25,6 +25,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { PaceRing } from "../PaceRing";
+import { ScrollTabs } from "../ScrollTabs";
 import { FinanceModal, formatRp } from "./FinanceUi";
 import {
   formatShortDate,
@@ -416,10 +417,12 @@ export function TabunganTab({
       </section>
 
       {/* 5-Tab Workspace Navigation Bar */}
-      <div
+      <ScrollTabs
         role="tablist"
-        aria-label="Bagian tabungan dan kewajiban"
-        className="flex flex-wrap items-center gap-1.5 bg-[var(--inset)] p-1.5 rounded-2xl border border-[var(--border-subtle)]"
+        ariaLabel="Bagian tabungan dan kewajiban"
+        fadeColor="var(--inset)"
+        wrapperClassName="bg-[var(--inset)] px-1.5 py-0.5 rounded-2xl border border-[var(--border-subtle)]"
+        className="gap-1.5"
       >
         {sectionTabs.map((t) => {
           const Icon = t.icon;
@@ -431,7 +434,7 @@ export function TabunganTab({
               role="tab"
               aria-selected={active}
               onClick={() => onSubTabChange(t.key)}
-              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
                 active
                   ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--amber-border)] shadow-xs"
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent"
@@ -453,7 +456,7 @@ export function TabunganTab({
             </button>
           );
         })}
-      </div>
+      </ScrollTabs>
 
       {/* TAB 1: DOMPET & POS */}
       {subTab === "dompet" && (

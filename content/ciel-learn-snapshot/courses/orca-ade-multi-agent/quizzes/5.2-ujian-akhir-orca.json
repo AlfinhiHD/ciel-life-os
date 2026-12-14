@@ -1,0 +1,69 @@
+{
+  "id": "5.2",
+  "title": "Ujian Akhir: Setup, Orkestrasi & Arsitektur Orca ADE",
+  "passingScore": 80,
+  "durationSeconds": 420,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Bagaimana mekanisme kerja **Orca Bot** saat tiket baru masuk di Linear atau Slack ketika laptopmu kebetulan sedang dalam kondisi *sleep*?",
+      "options": [
+        "Server Linear langsung membobol firewall router rumahmu untuk menyalakan laptop",
+        "Laptop melakukan koneksi *outbound* ke Orca cloud; jika mesin sedang tidur, permintaan ditampung di cloud maksimal hingga sekitar 24 jam sampai mesin bangun",
+        "Orca Bot otomatis mengeksekusi kode di server cloud XAI sebagai cadangan",
+        "Tiket otomatis dihapus secara permanen dalam 5 detik"
+      ],
+      "correctIndex": 1,
+      "explanation": "Komputer lokal menarik request lewat koneksi outbound ke Orca cloud tanpa membuka port masuk; saat mesin sleep, request ditunggu sampai sekitar 1 hari penuh hingga mesin kembali aktif."
+    },
+    {
+      "id": "q2",
+      "prompt": "Mengapa penggunaan **Resource Manager → Space → Review** dan **Keep-Awake (ikon kopi)** penting saat menjalankan banyak worker paralel?",
+      "options": [
+        "Resource Manager membersihkan worktree usang (beserta `node_modules` puluhan GB) agar SSD tidak penuh, sedangkan Keep-Awake mencegah OS tidur saat orkestrasi atau remote mobile berjalan",
+        "Keduanya dipakai untuk mengompilasi aplikasi iOS tanpa Xcode",
+        "Resource Manager digunakan untuk mengganti password akun GitHub",
+        "Keep-Awake membatasi jumlah worker maksimal hanya menjadi 1"
+      ],
+      "correctIndex": 0,
+      "explanation": "Banyak worktree paralel cepat menyita ruang SSD dan RAM; Resource Manager membantu audit disk/CPU, sementara Keep-Awake menjaga host tetap bangun agar sesi agen dan Orca Mobile tidak terputus."
+    },
+    {
+      "id": "q3",
+      "prompt": "Menurut panduan resmi **Computer Use** di Orca, kapan agen sebaiknya memakai skill `orca-computer-use`?",
+      "options": [
+        "Untuk setiap tugas membaca file teks atau menjalankan `git status`",
+        "Selalu sebagai pilihan pertama sebelum mencoba perintah terminal",
+        "Hanya sebagai opsi terakhir untuk berinteraksi dengan aplikasi GUI desktop yang tidak menyediakan antarmuka CLI, filesystem, atau HTTP API",
+        "Khusus untuk menggantikan fungsi Git Worktree"
+      ],
+      "correctIndex": 2,
+      "explanation": "CLI, akses file langsung, dan API selalu lebih cepat, deterministik, serta hemat token; Computer Use dikhususkan hanya saat target aplikasi benar-benar bergantung pada jendela GUI native."
+    },
+    {
+      "id": "q4",
+      "prompt": "Apa peran **Project Manager Bot** yang ditunjukkan dalam workflow Alex Finn untuk menjaga produktivitas di banyak proyek paralel?",
+      "options": [
+        "Menghapus semua branch Git yang belum di-merge setiap malam",
+        "Menjadi satu titik kontak terpusat yang merangkum status puluhan utas worker, PR yang siap di-merge, serta mengeksekusi pembukaan utas baru untuk mengurangi beban kognitif",
+        "Menggantikan seluruh developer dan mematikan review Pull Request",
+        "Membuatkan akun berbayar baru di setiap provider setiap minggu"
+      ],
+      "correctIndex": 1,
+      "explanation": "Project Manager Bot meringkas status puluhan utas paralel, PR siap merge, dan kebutuhan keputusanmu di satu thread chat sehingga beban kognitif berpindah-pindah puluhan tab berkurang drastis."
+    },
+    {
+      "id": "q5",
+      "prompt": "Manakah keterbatasan **jujur** dari Orca ADE dibanding aplikasi resmi bawaan lab AI (*first-party harness*) seperti Claude Code atau Codex?",
+      "options": [
+        "Orca tidak mendukung file Markdown sama sekali",
+        "Orca tidak bisa membuka lebih dari 1 terminal dalam satu proyek",
+        "Orca tidak selalu mewarisi fitur eksklusif harness bawaan vendor (seperti Voice Mode native ChatGPT/Codex atau background browser native Claude Code), serta belum mendukung chat sementara tanpa Project",
+        "Orca hanya berjalan di server cloud berbayar dan tidak punya versi open-source"
+      ],
+      "correctIndex": 2,
+      "explanation": "Sebagai pembungkus agnostik lintas CLI, Orca menang di fleksibilitas multi-model, worktree, dan bot lokal, namun fitur eksklusif UI vendor (mis. native Voice Mode) serta chat ad-hoc tanpa folder Project masih menjadi trade-off."
+    }
+  ]
+}

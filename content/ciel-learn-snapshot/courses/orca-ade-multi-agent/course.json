@@ -1,0 +1,457 @@
+{
+  "slug": "orca-ade-multi-agent",
+  "title": "Orca ADE: Multi-Agent Coding Workspace & Bots",
+  "dueDate": "2026-12-20",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-1",
+      "title": "Fondasi Orca & Paradigma Multi-Agent",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "Mengenal Orca ADE: Satu Kokpit untuk Semua AI Coding Agent",
+          "type": "article",
+          "durationMin": 10,
+          "dueDate": "2026-12-15",
+          "file": "modules/1.1-mengenal-orca-ade.md",
+          "videoUrl": "https://www.youtube.com/watch?v=hnQjuYhV1kY",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Orca 101: Kenapa Jangan Bergantung pada 1 Model AI",
+              "videoUrl": "https://www.youtube.com/watch?v=hnQjuYhV1kY&t=0s"
+            },
+            {
+              "time": "00:48",
+              "label": "Otomatisasi Terminal & Orkestrator Multi-Agent",
+              "videoUrl": "https://www.youtube.com/watch?v=hnQjuYhV1kY&t=48s"
+            },
+            {
+              "time": "00:25",
+              "label": "Keunggulan Model-Agnostic & BYOS (Alex Finn)",
+              "videoUrl": "https://www.youtube.com/watch?v=u32SM-myNEw&t=25s"
+            }
+          ],
+          "diagram": {
+            "title": "Arsitektur Orkestrasi Orca ADE",
+            "nodes": [
+              { "id": "sub", "label": "BYOS (Claude · Codex · Gemini)", "tone": "info" },
+              { "id": "orca", "label": "Orca ADE (Kokpit Utama)", "tone": "primary" },
+              { "id": "wt", "label": "Git Worktrees Terisolasi", "tone": "sage" }
+            ],
+            "edges": [
+              ["sub", "orca"],
+              ["orca", "wt"]
+            ]
+          }
+        },
+        {
+          "id": "1.2",
+          "title": "Arsitektur Git Worktree Otomatis: Coding Paralel Tanpa Konflik",
+          "type": "article",
+          "durationMin": 10,
+          "dueDate": "2026-12-15",
+          "file": "modules/1.2-git-worktree-dan-hierarki.md",
+          "videoUrl": "https://www.youtube.com/watch?v=u32SM-myNEw",
+          "timestamps": [
+            {
+              "time": "01:30",
+              "label": "Project & Git Worktree Otomatis Tanpa Tumpang Tindih",
+              "videoUrl": "https://www.youtube.com/watch?v=u32SM-myNEw&t=90s"
+            },
+            {
+              "time": "02:25",
+              "label": "Menambah Project, Setup Script & Worktree Tersembunyi",
+              "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q&t=145s"
+            },
+            {
+              "time": "10:33",
+              "label": "Memahami Hierarki: Projects vs Workspaces di Orca",
+              "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q&t=633s"
+            }
+          ],
+          "diagram": {
+            "title": "Hierarki Kerja & Isolasi Worktree Orca",
+            "nodes": [
+              { "id": "proj", "label": "Project (1 Repo Git)", "tone": "info" },
+              { "id": "ws", "label": "Workspaces (Fitur A / B)", "tone": "primary" },
+              { "id": "wt", "label": "Isolated Worktrees", "tone": "amber" },
+              { "id": "merge", "label": "Review & Merge ke Main", "tone": "sage" }
+            ],
+            "edges": [
+              ["proj", "ws"],
+              ["ws", "wt"],
+              ["wt", "merge"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "Instalasi & Setup Lengkap (macOS, Windows, Linux)",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "Instalasi Orca Desktop & CLI di macOS, Windows (+ WSL2), dan Linux",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-16",
+          "file": "modules/2.1-instalasi-lintas-os.md",
+          "videoUrl": "https://www.youtube.com/watch?v=hnQjuYhV1kY",
+          "timestamps": [
+            {
+              "time": "02:07",
+              "label": "Download & Install Orca dari Stably AI",
+              "videoUrl": "https://www.youtube.com/watch?v=hnQjuYhV1kY&t=127s"
+            },
+            {
+              "time": "10:12",
+              "label": "Langkah Cepat Setup dari orca.dev",
+              "videoUrl": "https://www.youtube.com/watch?v=u32SM-myNEw&t=612s"
+            },
+            {
+              "time": "11:58",
+              "label": "Catatan Kritis Windows vs Mac untuk Computer Use",
+              "videoUrl": "https://www.youtube.com/watch?v=o_Cm6idv6dg&t=718s"
+            }
+          ],
+          "diagram": {
+            "title": "Alur Instalasi & Verifikasi Orca",
+            "nodes": [
+              { "id": "dl", "label": "Install App (Brew/Winget/AppImage)", "tone": "info" },
+              { "id": "cli", "label": "Register Orca CLI", "tone": "primary" },
+              { "id": "wsl", "label": "WSL2 via Remote SSH (Windows)", "tone": "amber" },
+              { "id": "ok", "label": "orca status --json", "tone": "sage" }
+            ],
+            "edges": [
+              ["dl", "cli"],
+              ["cli", "wsl"],
+              ["wsl", "ok"]
+            ]
+          }
+        },
+        {
+          "id": "2.2",
+          "title": "Onboarding, Multi-Akun Provider & Pengaturan Wajib Awal",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-16",
+          "file": "modules/2.2-onboarding-akun-dan-settings.md",
+          "videoUrl": "https://www.youtube.com/watch?v=o_Cm6idv6dg",
+          "timestamps": [
+            {
+              "time": "00:26",
+              "label": "Settings Awal, Multi-Akun & Orchestration Skill",
+              "videoUrl": "https://www.youtube.com/watch?v=o_Cm6idv6dg&t=26s"
+            },
+            {
+              "time": "02:25",
+              "label": "Menghubungkan Claude, Codex & Grok + Essential Settings",
+              "videoUrl": "https://www.youtube.com/watch?v=hnQjuYhV1kY&t=145s"
+            },
+            {
+              "time": "00:14",
+              "label": "Onboarding Chat UI vs Terminal, YOLO Mode & Permissions",
+              "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q&t=14s"
+            },
+            {
+              "time": "04:19",
+              "label": "Wajib Install Orca Skill agar Agent Bisa Kendalikan Orca",
+              "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q&t=259s"
+            }
+          ],
+          "diagram": {
+            "title": "Checklist Wajib Setelah First Launch",
+            "nodes": [
+              { "id": "acc", "label": "Provider Accounts (Multi-Akun)", "tone": "info" },
+              { "id": "skill", "label": "Install Orca Skill", "tone": "primary" },
+              { "id": "feat", "label": "Aktifkan Automations & Chat UI", "tone": "amber" },
+              { "id": "perm", "label": "Izin OS & YOLO Policy", "tone": "sage" }
+            ],
+            "edges": [
+              ["acc", "skill"],
+              ["skill", "feat"],
+              ["feat", "perm"]
+            ]
+          }
+        },
+        {
+          "id": "2.3",
+          "title": "Kuis Fondasi & Setup Orca",
+          "type": "quiz",
+          "durationMin": 5,
+          "dueDate": "2026-12-16",
+          "file": "quizzes/2.3-setup-dan-fondasi-orca.json"
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "Workspace Power Workflow & Orkestrasi Multi-Agen",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "Lead Agent vs Workers, Grid 2x2, Context Handoff & Resource Manager",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-17",
+          "file": "modules/3.1-orkestrasi-grid-dan-handoff.md",
+          "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q",
+          "timestamps": [
+            {
+              "time": "03:48",
+              "label": "Pola 1 Lead Agent Mengatur 4 Workers (2 Claude + 2 Codex)",
+              "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q&t=228s"
+            },
+            {
+              "time": "06:30",
+              "label": "Resource Manager, Port Monitor & Disk Cleanup Worktree",
+              "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q&t=390s"
+            },
+            {
+              "time": "09:20",
+              "label": "Session Handoff (Focused vs Full Transcript) & Rename Tab",
+              "videoUrl": "https://www.youtube.com/watch?v=o_Cm6idv6dg&t=560s"
+            },
+            {
+              "time": "15:17",
+              "label": "Keep-Awake (Caffeinate) & Pembagian Biaya Model Orkestrator",
+              "videoUrl": "https://www.youtube.com/watch?v=o_Cm6idv6dg&t=917s"
+            }
+          ],
+          "diagram": {
+            "title": "Pola Orkestrasi Lead Agent + Parallel Workers",
+            "nodes": [
+              { "id": "lead", "label": "Lead Agent (Model Terpintar)", "tone": "primary" },
+              { "id": "w1", "label": "Workers Grid 2x2 (Worktrees)", "tone": "info" },
+              { "id": "res", "label": "Resource & Port Monitor", "tone": "amber" },
+              { "id": "hand", "label": "Focused Handoff / Merge", "tone": "sage" }
+            ],
+            "edges": [
+              ["lead", "w1"],
+              ["w1", "res"],
+              ["res", "hand"]
+            ]
+          }
+        },
+        {
+          "id": "3.2",
+          "title": "Built-in Browser Annotation, Rich Markdown Editor, Computer Use & Plugins",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-17",
+          "file": "modules/3.2-browser-computer-use-plugins.md",
+          "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q",
+          "timestamps": [
+            {
+              "time": "08:20",
+              "label": "Built-in Rich Markdown Editor & File Tree",
+              "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q&t=500s"
+            },
+            {
+              "time": "09:00",
+              "label": "Built-in Browser, Import Cookies & Page Annotations",
+              "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q&t=540s"
+            },
+            {
+              "time": "10:05",
+              "label": "Workspace Board, Session History, GitHub/Jira & Plugins",
+              "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q&t=605s"
+            },
+            {
+              "time": "12:21",
+              "label": "Automations & Full Browser/Computer Control",
+              "videoUrl": "https://www.youtube.com/watch?v=o_Cm6idv6dg&t=741s"
+            }
+          ],
+          "diagram": {
+            "title": "Loop Feedback Visual Tanpa Ganti Aplikasi",
+            "nodes": [
+              { "id": "brw", "label": "Orca Browser + Import Cookies", "tone": "info" },
+              { "id": "ann", "label": "Klik & Anotasi Elemen UI", "tone": "amber" },
+              { "id": "wrk", "label": "Kirim Langsung ke Worker", "tone": "primary" },
+              { "id": "fix", "label": "Revisi Kode Otomatis", "tone": "sage" }
+            ],
+            "edges": [
+              ["brw", "ann"],
+              ["ann", "wrk"],
+              ["wrk", "fix"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "track-4",
+      "title": "Orca Mobile, Remote Host & Orca Bots 24/7",
+      "items": [
+        {
+          "id": "4.1",
+          "title": "Orca Mobile & Multi-Machine Remote Control (SSH, Tailscale, Orca Relay)",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-18",
+          "file": "modules/4.1-mobile-dan-remote-hosts.md",
+          "videoUrl": "https://www.youtube.com/watch?v=o_Cm6idv6dg",
+          "timestamps": [
+            {
+              "time": "07:03",
+              "label": "Pairing Orca Mobile via QR & Kontrol Sesi dari HP",
+              "videoUrl": "https://www.youtube.com/watch?v=o_Cm6idv6dg&t=423s"
+            },
+            {
+              "time": "11:31",
+              "label": "Remote SSH Hosts, Share Computer & Tailscale vs Orca Relay",
+              "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q&t=691s"
+            },
+            {
+              "time": "09:02",
+              "label": "Kelola Banyak Mesin (Mac Studio, Mac Mini, Linux) di 1 App",
+              "videoUrl": "https://www.youtube.com/watch?v=u32SM-myNEw&t=542s"
+            }
+          ],
+          "diagram": {
+            "title": "Topologi Remote Orca: HP -> Relay/Tailscale -> Host",
+            "nodes": [
+              { "id": "hp", "label": "Orca Mobile (QR Pair + Voice)", "tone": "info" },
+              { "id": "net", "label": "LAN / Tailscale atau Orca Relay", "tone": "amber" },
+              { "id": "host", "label": "Desktop / Mac Mini / VPS SSH", "tone": "primary" },
+              { "id": "act", "label": "Approve Izin & Pantau Kuota", "tone": "sage" }
+            ],
+            "edges": [
+              ["hp", "net"],
+              ["net", "host"],
+              ["host", "act"]
+            ]
+          }
+        },
+        {
+          "id": "4.2",
+          "title": "Orca Bots: Agen Otonom Always-On dengan SOUL.md & MEMORY.md",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2026-12-19",
+          "file": "modules/4.2-orca-bots-soul-dan-memory.md",
+          "videoUrl": "https://www.youtube.com/watch?v=KIgVuvexq6Q",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Orca Bots: Alternatif Lokal Open-Source dari Cloud Bots",
+              "videoUrl": "https://www.youtube.com/watch?v=KIgVuvexq6Q&t=0s"
+            },
+            {
+              "time": "00:59",
+              "label": "Studi Kasus Bot Scout (Linear + GitHub PR Otomatis)",
+              "videoUrl": "https://www.youtube.com/watch?v=KIgVuvexq6Q&t=59s"
+            },
+            {
+              "time": "01:40",
+              "label": "Cara Kerja Folder Bot: SOUL.md, MEMORY.md & Worker Worktree",
+              "videoUrl": "https://www.youtube.com/watch?v=KIgVuvexq6Q&t=100s"
+            },
+            {
+              "time": "04:10",
+              "label": "3 Risiko Utama: Mesin Sleep, Kuota & Full Access di Slack",
+              "videoUrl": "https://www.youtube.com/watch?v=KIgVuvexq6Q&t=250s"
+            },
+            {
+              "time": "03:10",
+              "label": "Bot Project Manager untuk Kurangi Beban Kognitif (Alex Finn)",
+              "videoUrl": "https://www.youtube.com/watch?v=u32SM-myNEw&t=190s"
+            }
+          ],
+          "diagram": {
+            "title": "Alur Eksekusi Orca Bot (Always-On Lokal)",
+            "nodes": [
+              { "id": "trig", "label": "Slack / Linear / Cron Jadwal", "tone": "info" },
+              { "id": "bot", "label": "Bot (SOUL.md + MEMORY.md)", "tone": "primary" },
+              { "id": "wrk", "label": "Spawn Worker di Worktree Baru", "tone": "amber" },
+              { "id": "pr", "label": "Buka Pull Request di GitHub", "tone": "sage" }
+            ],
+            "edges": [
+              ["trig", "bot"],
+              ["bot", "wrk"],
+              ["wrk", "pr"]
+            ]
+          }
+        },
+        {
+          "id": "4.3",
+          "title": "Lab Praktik: Merancang Konfigurasi SOUL.md & Guardrail Orca Bot",
+          "type": "lab",
+          "durationMin": 10,
+          "dueDate": "2026-12-19",
+          "file": "labs/4.3-rancang-soul-bot-lab.json"
+        },
+        {
+          "id": "4.4",
+          "title": "Kuis Mobile, Remote Host & Orca Bots",
+          "type": "quiz",
+          "durationMin": 5,
+          "dueDate": "2026-12-19",
+          "file": "quizzes/4.4-mobile-dan-orca-bots.json"
+        }
+      ]
+    },
+    {
+      "id": "track-5",
+      "title": "Perbandingan, Keterbatasan & Ujian Akhir",
+      "items": [
+        {
+          "id": "5.1",
+          "title": "Orca vs Cursor, Claude Code, Codex & Grokbot: Trade-off & Limitasi Jujur",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-20",
+          "file": "modules/5.1-perbandingan-dan-limitasi-orca.md",
+          "videoUrl": "https://www.youtube.com/watch?v=u32SM-myNEw",
+          "timestamps": [
+            {
+              "time": "10:27",
+              "label": "Orca vs Codex, Claude Code, T3 Code & Antigravity (Alex Finn)",
+              "videoUrl": "https://www.youtube.com/watch?v=u32SM-myNEw&t=627s"
+            },
+            {
+              "time": "12:44",
+              "label": "Kelemahan Orca: Fitur Eksklusif Harness Bawaan Hilang",
+              "videoUrl": "https://www.youtube.com/watch?v=u32SM-myNEw&t=764s"
+            },
+            {
+              "time": "03:37",
+              "label": "Orca Bots vs Grokbot Cloud: Kapan Pilih Lokal vs Cloud",
+              "videoUrl": "https://www.youtube.com/watch?v=KIgVuvexq6Q&t=217s"
+            },
+            {
+              "time": "18:45",
+              "label": "Hal yang Kurang Disukai di UX Orca (lustoykov)",
+              "videoUrl": "https://www.youtube.com/watch?v=_kOkx7y333Q&t=1125s"
+            }
+          ],
+          "diagram": {
+            "title": "Matriks Keputusan Memilih Workspace AI Coding",
+            "nodes": [
+              { "id": "need", "label": "Butuh Multi-Model & BYOS?", "tone": "info" },
+              { "id": "orca", "label": "Pilih Orca ADE + Bots", "tone": "primary" },
+              { "id": "voice", "label": "Butuh Voice/Feature Native 1 Lab?", "tone": "amber" },
+              { "id": "nat", "label": "Pakai Harness Resmi Vendor", "tone": "sage" }
+            ],
+            "edges": [
+              ["need", "orca"],
+              ["voice", "nat"]
+            ]
+          }
+        },
+        {
+          "id": "5.2",
+          "title": "Ujian Akhir: Setup, Orkestrasi & Arsitektur Orca ADE",
+          "type": "quiz",
+          "durationMin": 8,
+          "dueDate": "2026-12-20",
+          "file": "quizzes/5.2-ujian-akhir-orca.json"
+        }
+      ]
+    }
+  ]
+}

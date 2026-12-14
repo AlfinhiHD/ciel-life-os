@@ -26,6 +26,40 @@ export function normalizeFontScale(raw?: string | null): FontScaleKey {
   return VALID_FONT_SCALES.has(clean) ? (clean as FontScaleKey) : "normal";
 }
 
+export type StageMoodKey = "caring" | "tsundere";
+export type StageViewKey = "scene" | "cutout";
+
+export function normalizeStageMood(raw?: string | null): StageMoodKey {
+  return String(raw || "").trim().toLowerCase() === "tsundere" ? "tsundere" : "caring";
+}
+
+export function normalizeStageView(raw?: string | null): StageViewKey {
+  return String(raw || "").trim().toLowerCase() === "cutout" ? "cutout" : "scene";
+}
+
+export function normalizeLiveMotion(raw?: unknown): boolean {
+  if (typeof raw === "boolean") return raw;
+  const clean = String(raw ?? "").trim().toLowerCase();
+  if (clean === "0" || clean === "false" || clean === "off") return false;
+  return true;
+}
+
+/** Move `fromId` to the slot currently occupied by `toId` without mutating input. */
+export function reorderWidgetItems<T extends { id: string }>(
+  items: T[],
+  fromId: string,
+  toId: string
+): T[] {
+  if (!fromId || !toId || fromId === toId) return items;
+  const fromIdx = items.findIndex((item) => item.id === fromId);
+  const toIdx = items.findIndex((item) => item.id === toId);
+  if (fromIdx === -1 || toIdx === -1) return items;
+  const next = [...items];
+  const [picked] = next.splice(fromIdx, 1);
+  next.splice(toIdx, 0, picked);
+  return next;
+}
+
 export interface TimePhaseMeta {
   key: TimeThemeKey;
   label: string;

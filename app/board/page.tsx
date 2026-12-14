@@ -15,6 +15,7 @@ import { CielShell } from "@/components/CielShell";
 import { showCielToast } from "@/components/CielToast";
 import { EmptyState } from "@/components/EmptyState";
 import { MimikyuDatePicker } from "@/components/MimikyuDatePicker";
+import { ScrollTabs } from "@/components/ScrollTabs";
 import type { TaskCategory, TaskRecord, TaskStatus } from "@/lib/types";
 
 const CATEGORIES: Array<"Semua" | TaskCategory> = [
@@ -603,7 +604,7 @@ export default function BoardPage() {
           {advisorSummary}
         </p>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <ScrollTabs fadeColor="var(--surface)" className="gap-1.5">
           {(
             [
               { status: "focus", label: "Fokus Sekarang" },
@@ -623,7 +624,7 @@ export default function BoardPage() {
                 key={tab.status}
                 type="button"
                 onClick={() => setMobileColumn(tab.status)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   active
                     ? "bg-[var(--amber)] text-[var(--amber-ink)]"
                     : "bg-[var(--inset)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
@@ -633,15 +634,15 @@ export default function BoardPage() {
               </button>
             );
           })}
-        </div>
+        </ScrollTabs>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <ScrollTabs fadeColor="var(--surface)" className="gap-1.5">
           {CATEGORIES.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setFilter(c)}
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap cursor-pointer ${
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                 filter === c
                   ? "bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)]"
                   : "bg-[var(--inset)] border border-[var(--border-subtle)] text-[var(--text-muted)]"
@@ -650,7 +651,7 @@ export default function BoardPage() {
               {c}
             </button>
           ))}
-        </div>
+        </ScrollTabs>
       </div>
 
       {/* Inline Action / Load Error Banner */}

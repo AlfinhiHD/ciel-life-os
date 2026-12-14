@@ -36,6 +36,7 @@ import { showCielToast } from "./CielToast";
 import { EmptyState } from "./EmptyState";
 import { MarkdownLesson, type LessonFontSize } from "./MarkdownLesson";
 import { NotionNotesDrawer, type NotePage } from "./NotionNotesDrawer";
+import { ScrollTabs } from "./ScrollTabs";
 import { extractVideoEmbed, parseClockToSeconds } from "@/lib/media-embed";
 import type {
   GeneratedCourseBundle,
@@ -1115,6 +1116,7 @@ export function LearnStudioClient({
   const [videoCollapsed, setVideoCollapsed] = useState<boolean>(false);
 
   // Level 1 Catalog filters & AI generator modal
+  const [libraryTab, setLibraryTab] = useState<"courses" | "external">("courses");
   const [catalogSearch, setCatalogSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("Semua");
   const [genModalOpen, setGenModalOpen] = useState(false);
@@ -1310,6 +1312,9 @@ export function LearnStudioClient({
         }
       }
       const savedExternal = window.localStorage.getItem("ciel_external_courses_v1");
+      if (new URLSearchParams(window.location.search).get("tab") === "external") {
+        setLibraryTab("external");
+      }
       if (savedExternal) {
         const parsedExt = JSON.parse(savedExternal) as ExternalCourseEntry[];
         if (Array.isArray(parsedExt) && parsedExt.length > 0) {
@@ -2180,32 +2185,62 @@ export function LearnStudioClient({
           </div>
         </header>
 
-        {/* Category Filter Pills */}
-        <div
+        {/* Top-level Studio Workspace Tabs (Perpustakaan Ciel | Peta Kursus Eksternal) */}
+        <ScrollTabs
           role="tablist"
-          aria-label="Filter kategori kursus"
-          className="mb-4 flex flex-wrap items-center gap-2"
+          ariaLabel="Tab Perpustakaan Ciel Learn"
+          fadeColor="var(--canvas)"
+          wrapperClassName="mb-3.5"
+          className="gap-2"
         >
-          {CATEGORY_FILTERS.map((cat) => {
-            const active = activeCategory === cat;
+          {(
+            [
+              {
+                id: "courses",
+                label: "Kursus Ciel Learn",
+                count: catalogItems.length,
+              },
+              {
+                id: "external",
+                label: "Peta Kursus Eksternal",
+                count: externalCourses.length,
+              },
+            ] as const
+          ).map((tab) => {
+            const active = libraryTab === tab.id;
             return (
               <button
-                key={cat}
+                key={tab.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-3 py-1 rounded-full text-xs cursor-pointer transition-colors border focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                onClick={() => {
+                  setLibraryTab(tab.id);
+                  const url = new URL(window.location.href);
+                  if (tab.id === "external") url.searchParams.set("tab", "external");
+                  else url.searchParams.delete("tab");
+                  window.history.replaceState({}, "", url.toString());
+                }}
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer border transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
                   active
-                    ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-bold"
-                    : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
+                    ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-bold shadow-xs"
+                    : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)] font-semibold"
                 }`}
               >
-                {cat}
+                <span>{tab.label}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                    active
+                      ? "bg-black/15 text-[var(--amber-ink)]"
+                      : "bg-[var(--inset)] text-[var(--text-muted)]"
+                  }`}
+                >
+                  {tab.count}
+                </span>
               </button>
             );
           })}
-        </div>
+        </ScrollTabs>
 
         {/* Collapsible Notion Notes Drawer */}
         {catalogNotesOpen ? (
@@ -2233,134 +2268,166 @@ export function LearnStudioClient({
           </div>
         ) : null}
 
-        {/* Empty State or Featured + 3-Col Grid */}
-        {filteredCatalog.length === 0 ? (
-          <EmptyState
-            title={
-              catalogItems.length === 0
-                ? "Belum ada kursus di ciel-learn"
-                : "Tidak ada kelas yang cocok"
-            }
-            description={
-              catalogItems.length === 0
-                ? "Tambahkan manifest kursus di D:\\PERSONAL PROJECT\\ciel-learn atau klik + Generate Kursus AI."
-                : "Coba ubah kata kunci pencarian atau pilih filter kategori Semua."
-            }
-            actionLabel={catalogItems.length === 0 ? "+ Generate Kursus AI" : "Reset Filter"}
-            onAction={() => {
-              if (catalogItems.length === 0) {
-                setGenModalOpen(true);
-              } else {
-                setCatalogSearch("");
-                setActiveCategory("Semua");
-              }
-            }}
-          />
-        ) : (
+        {libraryTab === "courses" ? (
           <>
-            {/* Hero Featured Course Card */}
-            {featured && featuredProg ? (
-              <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 sm:p-5 mb-5 flex flex-col md:flex-row items-center gap-4 sm:gap-5 shadow-[var(--shadow-card)]">
-                <div className="w-full md:w-36 h-20 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] shrink-0 overflow-hidden flex items-center justify-center">
-                  <HeroOrbitalThumbnail />
-                </div>
-
-                <div className="flex-1 min-w-0 w-full space-y-1.5">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
-                    <span>DUE TERDEKAT · {featured.dueDate}</span>
-                  </span>
-
-                  <h2 className="text-base font-bold text-[var(--text-primary)] truncate">
-                    {featured.title}
-                  </h2>
-
-                  <p className="text-xs text-[var(--text-secondary)] line-clamp-1">
-                    {featured.subtitle}
-                  </p>
-
-                  <div className="flex items-center gap-3 pt-0.5">
-                    <div className="flex-1 h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[var(--amber)] transition-all"
-                        style={{ width: `${featuredProg.pct}%` }}
-                      />
-                    </div>
-                    <span className="text-[11px] font-mono tabular-nums text-[var(--amber)] shrink-0">
-                      {featuredProg.done}/{featuredProg.total} ({featuredProg.pct}%)
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveSlug(featured.slug)}
-                  className="shrink-0 w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
-                >
-                  <span>Lanjut Baca</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </section>
-            ) : null}
-
-            {/* 3-Column Course Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-              {filteredCatalog.map((c) => {
-                const prog = getCourseProgress(c, completedByCourse);
-                const catLabel = formatCategoryLabel(c.category);
+            {/* Category Filter Pills */}
+            <ScrollTabs
+              role="tablist"
+              ariaLabel="Filter kategori kursus"
+              fadeColor="var(--canvas)"
+              wrapperClassName="mb-4"
+              className="gap-2"
+            >
+              {CATEGORY_FILTERS.map((cat) => {
+                const active = activeCategory === cat;
                 return (
                   <button
-                    key={c.slug}
+                    key={cat}
                     type="button"
-                    onClick={() => setActiveSlug(c.slug)}
-                    className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] overflow-hidden text-left cursor-pointer transition-colors shadow-[var(--shadow-card)] flex flex-col focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveCategory(cat)}
+                    className={`px-3 py-1 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors border focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                      active
+                        ? "bg-[var(--elevated)] text-[var(--amber)] border-[var(--amber-border)] font-bold"
+                        : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
+                    }`}
                   >
-                    <div className="h-28 w-full relative bg-[var(--inset)] border-b border-[var(--border-subtle)] overflow-hidden">
-                      <CourseCoverVisual course={c} />
-                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border border-[var(--border-default)] text-[10px] font-medium text-[var(--text-primary)]">
-                        {catLabel}
-                      </span>
-                      <span
-                        className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border text-[10px] font-mono ${
-                          c.voiceDrillNextPhase
-                            ? "border-[var(--border-default)] text-[var(--text-secondary)]"
-                            : "border-[var(--amber-border)] text-[var(--amber)]"
-                        }`}
-                      >
-                        {c.voiceDrillNextPhase ? "Next Phase" : `Due: ${c.dueDate}`}
-                      </span>
-                    </div>
-
-                    <div className="p-4 sm:p-5 space-y-2.5 flex-1 w-full flex flex-col justify-between">
-                      <h3 className="text-sm font-bold line-clamp-1 text-[var(--text-primary)]">
-                        {c.title}
-                      </h3>
-
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
-                          <span>
-                            {prog.done} / {prog.total}{" "}
-                            {c.voiceDrillNextPhase ? "Sesi · Voice" : "Materi"}
-                          </span>
-                          <span>{prog.pct}%</span>
-                        </div>
-                        <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-[var(--amber)]"
-                            style={{ width: `${prog.pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    </div>
+                    {cat}
                   </button>
                 );
               })}
-            </div>
-          </>
-        )}
+            </ScrollTabs>
 
-        {/* External Courses Directory (Dicoding · Udemy · AWS / Gratis) */}
-        <section className="mt-6 rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4 shadow-[var(--shadow-card)]">
+            {/* Empty State or Featured + 3-Col Grid */}
+            {filteredCatalog.length === 0 ? (
+              <EmptyState
+                title={
+                  catalogItems.length === 0
+                    ? "Belum ada kursus di ciel-learn"
+                    : "Tidak ada kelas yang cocok"
+                }
+                description={
+                  catalogItems.length === 0
+                    ? "Tambahkan manifest kursus di D:\\PERSONAL PROJECT\\ciel-learn atau klik + Generate Kursus AI."
+                    : "Coba ubah kata kunci pencarian atau pilih filter kategori Semua."
+                }
+                actionLabel={catalogItems.length === 0 ? "+ Generate Kursus AI" : "Reset Filter"}
+                onAction={() => {
+                  if (catalogItems.length === 0) {
+                    setGenModalOpen(true);
+                  } else {
+                    setCatalogSearch("");
+                    setActiveCategory("Semua");
+                  }
+                }}
+              />
+            ) : (
+              <>
+                {/* Hero Featured Course Card */}
+                {featured && featuredProg ? (
+                  <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 sm:p-5 mb-5 flex flex-col md:flex-row items-center gap-4 sm:gap-5 shadow-[var(--shadow-card)]">
+                    <div className="w-full md:w-36 h-20 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] shrink-0 overflow-hidden flex items-center justify-center">
+                      <HeroOrbitalThumbnail />
+                    </div>
+
+                    <div className="flex-1 min-w-0 w-full space-y-1.5">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
+                        <span>DUE TERDEKAT · {featured.dueDate}</span>
+                      </span>
+
+                      <h2 className="text-base font-bold text-[var(--text-primary)] truncate">
+                        {featured.title}
+                      </h2>
+
+                      <p className="text-xs text-[var(--text-secondary)] line-clamp-1">
+                        {featured.subtitle}
+                      </p>
+
+                      <div className="flex items-center gap-3 pt-0.5">
+                        <div className="flex-1 h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[var(--amber)] transition-all"
+                            style={{ width: `${featuredProg.pct}%` }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-mono tabular-nums text-[var(--amber)] shrink-0">
+                          {featuredProg.done}/{featuredProg.total} ({featuredProg.pct}%)
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveSlug(featured.slug)}
+                      className="shrink-0 w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
+                    >
+                      <span>Lanjut Baca</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </section>
+                ) : null}
+
+                {/* 3-Column Course Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                  {filteredCatalog.map((c) => {
+                    const prog = getCourseProgress(c, completedByCourse);
+                    const catLabel = formatCategoryLabel(c.category);
+                    return (
+                      <button
+                        key={c.slug}
+                        type="button"
+                        onClick={() => setActiveSlug(c.slug)}
+                        className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] overflow-hidden text-left cursor-pointer transition-colors shadow-[var(--shadow-card)] flex flex-col focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                      >
+                        <div className="h-28 w-full relative bg-[var(--inset)] border-b border-[var(--border-subtle)] overflow-hidden">
+                          <CourseCoverVisual course={c} />
+                          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border border-[var(--border-default)] text-[10px] font-medium text-[var(--text-primary)]">
+                            {catLabel}
+                          </span>
+                          <span
+                            className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border text-[10px] font-mono ${
+                              c.voiceDrillNextPhase
+                                ? "border-[var(--border-default)] text-[var(--text-secondary)]"
+                                : "border-[var(--amber-border)] text-[var(--amber)]"
+                            }`}
+                          >
+                            {c.voiceDrillNextPhase ? "Next Phase" : `Due: ${c.dueDate}`}
+                          </span>
+                        </div>
+
+                        <div className="p-4 sm:p-5 space-y-2.5 flex-1 w-full flex flex-col justify-between">
+                          <h3 className="text-sm font-bold line-clamp-1 text-[var(--text-primary)]">
+                            {c.title}
+                          </h3>
+
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                              <span>
+                                {prog.done} / {prog.total}{" "}
+                                {c.voiceDrillNextPhase ? "Sesi · Voice" : "Materi"}
+                              </span>
+                              <span>{prog.pct}%</span>
+                            </div>
+                            <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[var(--amber)]"
+                                style={{ width: `${prog.pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+        /* External Courses Directory Tab (Dicoding · Udemy · AWS / Gratis) */
+        <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-[var(--text-primary)]">
@@ -2451,7 +2518,7 @@ export function LearnStudioClient({
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <ScrollTabs fadeColor="var(--surface)" className="gap-1.5">
               {(
                 [
                   { id: "active", label: `Fokus & Antrean (${activeExtCount})` },
@@ -2463,7 +2530,7 @@ export function LearnStudioClient({
                   key={tab.id}
                   type="button"
                   onClick={() => setExtStage(tab.id)}
-                  className={`px-3 py-1 rounded-full text-xs cursor-pointer border transition-colors ${
+                  className={`px-3 py-1 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                     extStage === tab.id
                       ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-bold"
                       : "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
@@ -2472,15 +2539,15 @@ export function LearnStudioClient({
                   {tab.label}
                 </button>
               ))}
-            </div>
+            </ScrollTabs>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <ScrollTabs fadeColor="var(--surface)" className="gap-1.5">
               {(["Semua", "Dicoding", "Udemy", "AWS / Gratis"] as const).map((plat) => (
                 <button
                   key={plat}
                   type="button"
                   onClick={() => setExtPlatform(plat)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] cursor-pointer border transition-colors ${
+                  className={`px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                     extPlatform === plat
                       ? "bg-[var(--elevated)] border-[var(--amber-border)] text-[var(--amber)] font-semibold"
                       : "bg-transparent border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -2489,7 +2556,7 @@ export function LearnStudioClient({
                   {plat}
                 </button>
               ))}
-            </div>
+            </ScrollTabs>
           </div>
 
           {filteredExternal.length === 0 ? (
@@ -2587,6 +2654,7 @@ export function LearnStudioClient({
             </div>
           )}
         </section>
+        )}
 
         {/* + Generate Kursus AI Modal */}
         {genModalOpen ? (

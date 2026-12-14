@@ -25,6 +25,7 @@ import { CielShell } from "@/components/CielShell";
 import { showCielToast } from "@/components/CielToast";
 import { EmptyState } from "@/components/EmptyState";
 import { MiniRing, PaceRing } from "@/components/PaceRing";
+import { ScrollTabs } from "@/components/ScrollTabs";
 import type { DashboardSnapshot, FoodLogRecord, SavedMealRecord } from "@/lib/types";
 
 type HealthView = "overview" | "scanner" | "craving";
@@ -1028,10 +1029,12 @@ export default function HealthPage() {
             </div>
           ) : null}
 
-          <div
+          <ScrollTabs
             role="tablist"
-            aria-label="Mode Tampilan Health"
-            className="inline-flex items-center p-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)]"
+            ariaLabel="Mode Tampilan Health"
+            fadeColor="var(--surface)"
+            wrapperClassName="max-w-full rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] px-1"
+            className="gap-1 !py-0.5"
           >
             {(
               [
@@ -1048,7 +1051,7 @@ export default function HealthPage() {
                   type="button"
                   aria-selected={active}
                   onClick={() => setView(tab.id)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
                     active
                       ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -1058,7 +1061,7 @@ export default function HealthPage() {
                 </button>
               );
             })}
-          </div>
+          </ScrollTabs>
 
           <span className="px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-[11px] font-mono font-semibold text-[var(--amber)] whitespace-nowrap">
             Target Cut · {baselineTdee.toLocaleString("id-ID")} kcal

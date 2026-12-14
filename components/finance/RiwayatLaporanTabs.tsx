@@ -24,6 +24,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { IntentDonut } from "../PaceRing";
+import { ScrollTabs } from "../ScrollTabs";
 import { FinanceModal, formatRp, getIntentBadgeClass, RoutineIcon } from "./FinanceUi";
 import {
   buildPeriodCsv,
@@ -298,11 +299,15 @@ export function RiwayatTab({
         </div>
 
         {ov.wallets.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pt-2 border-t border-[var(--border-subtle)]">
+          <ScrollTabs
+            fadeColor="var(--surface)"
+            wrapperClassName="pt-2 border-t border-[var(--border-subtle)]"
+            className="gap-1.5"
+          >
             <button
               type="button"
               onClick={() => onFilterWalletChange("ALL")}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium shrink-0 border flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 border flex items-center gap-1.5 cursor-pointer ${
                 filterWallet === "ALL"
                   ? "bg-[var(--active)] text-[var(--text-primary)] border-[var(--border-default)]"
                   : "bg-[var(--inset)] text-[var(--text-muted)] border-[var(--border-subtle)]"
@@ -319,7 +324,7 @@ export function RiwayatTab({
                   key={w.id}
                   type="button"
                   onClick={() => onFilterWalletChange(w.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium shrink-0 border flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 border flex items-center gap-1.5 cursor-pointer ${
                     active
                       ? "bg-[var(--active)] text-[var(--text-primary)] border-[var(--border-default)]"
                       : "bg-[var(--inset)] text-[var(--text-muted)] border-[var(--border-subtle)]"
@@ -330,7 +335,7 @@ export function RiwayatTab({
                 </button>
               );
             })}
-          </div>
+          </ScrollTabs>
         )}
       </section>
 

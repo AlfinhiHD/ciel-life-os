@@ -27,10 +27,18 @@ import { showCielToast } from "@/components/CielToast";
 import { subscribeBrowserPush } from "@/lib/push-client";
 import {
   applyAndPersistFontScale,
+  applyAndPersistLiveMotion,
+  applyAndPersistStageMood,
+  applyAndPersistStageView,
   applyAndPersistTheme,
   FONT_SCALE_OPTIONS,
   readStoredFontScale,
+  readStoredLiveMotion,
+  readStoredStageMood,
+  readStoredStageView,
   type FontScaleKey,
+  type StageMoodKey,
+  type StageViewKey,
 } from "@/lib/theme-client";
 import { resolveTimeTheme, type TimeThemeKey } from "@/lib/time-theme";
 import type { DashboardSnapshot } from "@/lib/types";
@@ -213,6 +221,9 @@ export default function SettingsPage() {
   const router = useRouter();
   const [selectedTheme, setSelectedTheme] = useState<string>("auto");
   const [fontScale, setFontScale] = useState<FontScaleKey>("normal");
+  const [stageMood, setStageMood] = useState<StageMoodKey>("caring");
+  const [liveMotion, setLiveMotion] = useState<boolean>(true);
+  const [stageView, setStageView] = useState<StageViewKey>("scene");
   const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
   const [loadingSnapshot, setLoadingSnapshot] = useState(true);
   const [status, setStatus] = useState<IntegrationsStatus | null>(null);
@@ -246,6 +257,9 @@ export default function SettingsPage() {
     const storedTheme = window.localStorage.getItem("ciel_time_theme") || "auto";
     setSelectedTheme(storedTheme);
     setFontScale(readStoredFontScale());
+    setStageMood(readStoredStageMood());
+    setLiveMotion(readStoredLiveMotion(true));
+    setStageView(readStoredStageView("scene"));
 
     const storedKey = window.localStorage.getItem("ciel_byok_gemini") || "";
     setByokKey(storedKey);
@@ -283,6 +297,9 @@ export default function SettingsPage() {
           if (!window.localStorage.getItem("ciel_time_theme") && dashData.user?.timeTheme) {
             setSelectedTheme(dashData.user.timeTheme);
           }
+          if (!dashData.isDemo && dashData.user?.stageMood) {
+            setStageMood(dashData.user.stageMood);
+          }
         }
         if (statusData) {
           setStatus(statusData);
@@ -303,12 +320,25 @@ export default function SettingsPage() {
       const detail = (e as CustomEvent<FontScaleKey>).detail;
       if (detail) setFontScale(detail);
     }
+    function onExternalMoodChange(e: Event) {
+      const detail = (e as CustomEvent<StageMoodKey>).detail;
+      if (detail) setStageMood(detail);
+    }
+    function onExternalStagePrefsChange(e: Event) {
+      const detail = (e as CustomEvent<{ liveMotion?: boolean; stageView?: StageViewKey }>).detail;
+      if (typeof detail?.liveMotion === "boolean") setLiveMotion(detail.liveMotion);
+      if (detail?.stageView) setStageView(detail.stageView);
+    }
     window.addEventListener("ciel-theme-change", onExternalThemeChange);
     window.addEventListener("ciel-font-scale-change", onExternalFontChange);
+    window.addEventListener("ciel-mood-change", onExternalMoodChange);
+    window.addEventListener("ciel-stage-prefs-change", onExternalStagePrefsChange);
     return () => {
       active = false;
       window.removeEventListener("ciel-theme-change", onExternalThemeChange);
       window.removeEventListener("ciel-font-scale-change", onExternalFontChange);
+      window.removeEventListener("ciel-mood-change", onExternalMoodChange);
+      window.removeEventListener("ciel-stage-prefs-change", onExternalStagePrefsChange);
     };
   }, []);
 
@@ -433,6 +463,33 @@ export default function SettingsPage() {
     const meta = FONT_SCALE_OPTIONS.find((f) => f.key === next);
     setToast({
       text: `Ukuran teks diatur ke ${meta?.label || next} (${meta?.desc || ""}).`,
+      tone: "sage",
+    });
+  }
+
+  async function applyStageMood(nextMood: StageMoodKey) {
+    setStageMood(nextMood);
+    await applyAndPersistStageMood(nextMood, { syncServer: true, notifyToast: true });
+    setToast({
+      text: `Kepribadian Ciel diatur ke ${nextMood === "caring" ? "Caring" : "Tsundere"}.`,
+      tone: "sage",
+    });
+  }
+
+  function toggleLiveMotion(next: boolean) {
+    const clean = applyAndPersistLiveMotion(next, { notifyToast: true });
+    setLiveMotion(clean);
+    setToast({
+      text: clean ? "Ciel Live Motion diaktifkan." : "Ciel Live Motion dimatikan.",
+      tone: "sage",
+    });
+  }
+
+  function applyStageView(nextView: StageViewKey) {
+    const clean = applyAndPersistStageView(nextView, { notifyToast: true });
+    setStageView(clean);
+    setToast({
+      text: clean === "cutout" ? "Tampilan stage: 2.5D Cutout." : "Tampilan stage: Scene Ruang Penuh.",
       tone: "sage",
     });
   }
@@ -762,6 +819,96 @@ export default function SettingsPage() {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Personalisasi Stage & Kepribadian Ciel */}
+            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--amber)] shrink-0" />
+                  <div className="text-xs font-semibold truncate">
+                    Personalisasi Stage &amp; Kepribadian Ciel
+                  </div>
+                </div>
+                <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                  {stageMood === "caring" ? "Caring" : "Tsundere"} ·{" "}
+                  {liveMotion ? "Motion ON" : "Motion OFF"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] p-2 space-y-1.5">
+                  <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                    Kepribadian / Mood Ciel
+                  </div>
+                  <div
+                    role="radiogroup"
+                    aria-label="Kepribadian Ciel"
+                    className="grid grid-cols-2 gap-1"
+                  >
+                    {(
+                      [
+                        { key: "caring", label: "Caring" },
+                        { key: "tsundere", label: "Tsundere" },
+                      ] as const
+                    ).map((m) => {
+                      const active = stageMood === m.key;
+                      return (
+                        <button
+                          key={m.key}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => void applyStageMood(m.key)}
+                          className={`py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
+                            active
+                              ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                              : "bg-[var(--inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] p-2 space-y-1.5">
+                  <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                    Live Motion Stage
+                  </div>
+                  <div className="grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={liveMotion}
+                      onClick={() => toggleLiveMotion(!liveMotion)}
+                      className={`py-1 px-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
+                        liveMotion
+                          ? "bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)] font-bold"
+                          : "bg-[var(--inset)] border border-[var(--border-subtle)] text-[var(--text-muted)]"
+                      }`}
+                    >
+                      <StatusDot tone={liveMotion ? "sage" : "muted"} />
+                      <span>{liveMotion ? "Motion ON" : "Motion OFF"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyStageView(stageView === "cutout" ? "scene" : "cutout")
+                      }
+                      aria-pressed={stageView === "cutout"}
+                      className={`py-1 px-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
+                        stageView === "cutout"
+                          ? "bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] font-bold"
+                          : "bg-[var(--inset)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {stageView === "cutout" ? "2.5D Cutout" : "Scene Penuh"}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

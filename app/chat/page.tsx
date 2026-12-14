@@ -13,7 +13,9 @@ import {
 import { CielShell } from "@/components/CielShell";
 import { showCielToast } from "@/components/CielToast";
 import { EmptyState } from "@/components/EmptyState";
+import { ScrollTabs } from "@/components/ScrollTabs";
 import { matchTkpiPreset } from "@/lib/nutrition";
+import { applyAndPersistStageMood, readStoredStageMood, type StageMoodKey } from "@/lib/theme-client";
 import { resolveTimeTheme } from "@/lib/time-theme";
 import type {
   ChatMessageRecord,
@@ -258,24 +260,34 @@ export default function ChatPage() {
     return () => window.clearTimeout(t);
   }, [notice]);
 
-  // Sync 4-Time Mimikyu portrait with CielShell / Settings
+  // Sync 4-Time Mimikyu portrait & Mood with CielShell / Settings
   useEffect(() => {
     const saved = window.localStorage.getItem("ciel_time_theme");
     if (saved) setThemePref(saved);
+    setMood(readStoredStageMood("caring"));
 
     function onThemeChange(e: Event) {
       const next = (e as CustomEvent<string>).detail;
       if (next) setThemePref(next);
     }
+    function onMoodChange(e: Event) {
+      const next = (e as CustomEvent<StageMoodKey>).detail;
+      if (next) setMood(next);
+    }
     function onStorage(e: StorageEvent) {
       if (e.key === "ciel_time_theme" && e.newValue) {
         setThemePref(e.newValue);
       }
+      if (e.key === "ciel_stage_mood" && e.newValue) {
+        setMood(e.newValue === "tsundere" ? "tsundere" : "caring");
+      }
     }
     window.addEventListener("ciel-theme-change", onThemeChange);
+    window.addEventListener("ciel-mood-change", onMoodChange);
     window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("ciel-theme-change", onThemeChange);
+      window.removeEventListener("ciel-mood-change", onMoodChange);
       window.removeEventListener("storage", onStorage);
     };
   }, []);
@@ -308,7 +320,7 @@ export default function ChatPage() {
         if (!active) return;
         setSnapshot(d);
         setIsDemo(Boolean(d.isDemo));
-        setMood(d.user.stageMood);
+        setMood(d.isDemo ? readStoredStageMood(d.user.stageMood) : d.user.stageMood);
         const saved = window.localStorage.getItem("ciel_time_theme");
         if (!saved && d.user.timeTheme) {
           setThemePref(d.user.timeTheme);
@@ -511,18 +523,10 @@ export default function ChatPage() {
     setSnapshot((prev) =>
       prev ? { ...prev, user: { ...prev.user, stageMood: nextMood } } : prev
     );
-    try {
-      await fetch("/api/dashboard", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "update_theme", stageMood: nextMood }),
-      });
-      flashNotice(
-        `Mode Ciel diubah ke ${nextMood === "caring" ? "Caring" : "Tsundere"}.`
-      );
-    } catch {
-      flashNotice("Mode tampilan diperbarui (offline).");
-    }
+    await applyAndPersistStageMood(nextMood, { syncServer: true, notifyToast: false });
+    flashNotice(
+      `Mode Ciel diubah ke ${nextMood === "caring" ? "Caring" : "Tsundere"}.`
+    );
   }
 
   async function runZeroTokenSummary() {
@@ -915,9 +919,11 @@ export default function ChatPage() {
             </span>
           </div>
 
-          <nav
-            aria-label="Filter Topic Mobile"
-            className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+          <ScrollTabs
+            role="navigation"
+            ariaLabel="Filter Topic Mobile"
+            fadeColor="var(--canvas)"
+            className="gap-1.5"
           >
             {TOPICS.map((t) => {
               const active = topic === t.id;
@@ -937,7 +943,7 @@ export default function ChatPage() {
                 </button>
               );
             })}
-          </nav>
+          </ScrollTabs>
         </header>
 
         {/* Quota Warning / Local Notice Toast */}

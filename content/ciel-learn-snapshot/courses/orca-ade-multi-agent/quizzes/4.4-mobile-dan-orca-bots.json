@@ -1,0 +1,69 @@
+{
+  "id": "4.4",
+  "title": "Kuis Mobile, Remote Host & Orca Bots",
+  "passingScore": 75,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Kapan sebaiknya kamu memilih **Focused Handoff** saat menekan *Continue in New Chat* di Orca?",
+      "options": [
+        "Saat ingin mengulang seluruh log error ratusan baris tanpa ringkasan",
+        "Sebagai default harian untuk memindahkan ringkasan keputusan, file penting, dan tugas berikutnya saja agar hemat token dan bebas context bloat",
+        "Hanya saat menghapus seluruh repository dari disk",
+        "Ketika ingin menyalin file cookies dari Chrome ke browser Orca"
+      ],
+      "correctIndex": 1,
+      "explanation": "Focused Handoff menjaga konteks tetap ringkas (keputusan + tugas berikutnya) sehingga sesi baru langsung nyambung tanpa membakar kuota token secara boros."
+    },
+    {
+      "id": "q2",
+      "prompt": "Apa kegunaan fitur **Import Cookies** dan **Page Annotation** pada Orca Built-in Browser?",
+      "options": [
+        "Membuka halaman yang butuh login tanpa ketik ulang password, lalu mengklik elemen UI tertentu untuk mengirim catatan perbaikan langsung ke Lead Agent atau Worker",
+        "Menghapus semua riwayat sesi percakapan agen di hard disk",
+        "Menggantikan server SSH ketika menyambungkan Mac Mini",
+        "Menjaga laptop agar tidak sleep saat ditinggal semalaman"
+      ],
+      "correctIndex": 0,
+      "explanation": "Import Cookies mempermudah preview halaman terproteksi login, sedangkan Page Annotation memungkinkan feedback visual elemen DOM dikirim tepat sasaran ke worker yang mengerjakannya."
+    },
+    {
+      "id": "q3",
+      "prompt": "Bagaimana perbedaan utama antara **LAN / Tailscale** dan **Orca Relay** saat menghubungkan Orca Mobile?",
+      "options": [
+        "Tailscale hanya untuk Android, sedangkan Orca Relay hanya untuk iOS",
+        "LAN/Tailscale menghubungkan perangkat secara langsung dalam jaringan lokal/mesh VPN pribadi, sedangkan Orca Relay memakai WebSocket cloud relay bawaan saat berada di jaringan luar tanpa VPN",
+        "Orca Relay berjalan offline tanpa koneksi internet",
+        "Keduanya sama-sama membagikan link publik ke orang asing seperti Share Computer"
+      ],
+      "correctIndex": 1,
+      "explanation": "Jika HP dan desktop berada di jaringan LAN atau Tailscale yang sama, koneksi berjalan langsung/privat; saat sedang di luar tanpa Tailscale, Orca Relay menjembatani pairing dan streaming sesi."
+    },
+    {
+      "id": "q4",
+      "prompt": "Di dalam folder Orca Bot, apa fungsi masing-masing dari file `SOUL.md` dan `MEMORY.md`?",
+      "options": [
+        "`SOUL.md` berisi kunci API rahasia, sedangkan `MEMORY.md` berisi kode binary Rust",
+        "`SOUL.md` mendefinisikan identitas, peran, aturan kerja, dan batasan bot, sedangkan `MEMORY.md` menyimpan pembelajaran dan konteks persisten lintas sesi",
+        "`SOUL.md` hanya dipakai di macOS, sedangkan `MEMORY.md` hanya di Windows",
+        "Keduanya adalah file log sementara yang otomatis terhapus setiap jam"
+      ],
+      "correctIndex": 1,
+      "explanation": "Orca Bot menyimpan identitas/SOP-nya di `SOUL.md` dan memori jangka panjangnya di `MEMORY.md` dalam format Markdown biasa yang mudah dibaca, diedit, dan dikontrol oleh manusia."
+    },
+    {
+      "id": "q5",
+      "prompt": "Apa risiko keamanan terbesar saat menyalakan Orca Bot dengan default **Full Access Mode** di channel Slack tim?",
+      "options": [
+        "Bot akan otomatis mengganti tema aplikasi Orca menjadi Light Mode",
+        "Siapa pun di channel Slack yang bisa me-mention bot berpotensi memicu bot menjalankan perintah terminal dan mengedit file di komputermu tanpa persetujuan manual",
+        "Bot hanya bisa membaca file `.md` tanpa bisa membuat Pull Request",
+        "Kuota RAM di laptop otomatis turun menjadi 4 GB"
+      ],
+      "correctIndex": 1,
+      "explanation": "Bot baru secara default dapat berjalan dalam Full Access Mode; jika dihubungkan ke Slack multi-user, siapa saja yang berhak me-mention bot dapat secara tidak langsung mengeksekusi aksi di mesin lokalmu kecuali izinnya dibatasi."
+    }
+  ]
+}

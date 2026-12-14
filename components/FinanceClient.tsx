@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { CielShell } from "./CielShell";
 import { showCielToast } from "./CielToast";
+import { ScrollTabs } from "./ScrollTabs";
 import { AgentBadge, FinanceModal } from "./finance/FinanceUi";
 import { BerandaTab } from "./finance/BerandaTab";
 import { TabunganTab, type TabunganSubTab } from "./finance/TabunganTab";
@@ -473,9 +474,12 @@ export function FinanceClient({ initialOverview, initialTheme }: FinanceClientPr
             </div>
           </div>
 
-          <nav
-            aria-label="Navigasi Finance"
-            className="flex items-center gap-1 overflow-x-auto pt-1 border-t border-[var(--border-subtle)]"
+          <ScrollTabs
+            role="navigation"
+            ariaLabel="Navigasi Finance"
+            fadeColor="var(--surface)"
+            wrapperClassName="pt-1 border-t border-[var(--border-subtle)]"
+            className="gap-1.5"
           >
             {NAV_TABS.map((item) => {
               const Icon = item.icon;
@@ -485,7 +489,7 @@ export function FinanceClient({ initialOverview, initialTheme }: FinanceClientPr
                   key={item.id}
                   type="button"
                   onClick={() => handleNavigate(item.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
                     active
                       ? "bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent"
@@ -496,7 +500,7 @@ export function FinanceClient({ initialOverview, initialTheme }: FinanceClientPr
                 </button>
               );
             })}
-          </nav>
+          </ScrollTabs>
         </header>
 
         {notice && (

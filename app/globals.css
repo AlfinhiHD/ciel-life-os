@@ -75,6 +75,23 @@ body {
   }
 }
 
+html[data-live-motion="off"] .ciel-stage-breathe {
+  animation: none;
+}
+
+.ciel-scroll-tabs {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+}
+
+.ciel-scroll-tabs::-webkit-scrollbar {
+  display: none;
+  height: 0;
+  width: 0;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

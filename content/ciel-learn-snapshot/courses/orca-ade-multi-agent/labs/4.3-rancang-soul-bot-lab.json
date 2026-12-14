@@ -1,0 +1,13 @@
+{
+  "id": "4.3",
+  "title": "Lab Praktik: Merancang Konfigurasi SOUL.md & Guardrail Orca Bot",
+  "prompt": "Perbaiki draf SOUL.md yang masih berbahaya dan terlalu umum di bawah ini untuk Orca Bot bernama 'BugGuard' yang terhubung ke Linear dan Slack. Lengkapi identitas & target repo, aturan wajib Git Worktree baru + Pull Request (dilarang push langsung ke main), aturan update MEMORY.md, pembatasan permission (matikan Full Access untuk channel publik), serta strategi model & fallback kuota.",
+  "starterSql": "# SOUL.md - BugGuard\n\nTugas: Cari bug di proyek lalu langsung perbaiki dan push ke main.\nPermission: Full access untuk semua orang di channel Slack #general.\nCatatan: Selalu tanya ulang struktur repo di setiap chat baru.",
+  "expectedHints": [
+    "Tetapkan peran, cakupan repo spesifik, dan trigger resmi (misalnya hanya tiket Linear berlabel bug atau mention dari daftar user terverifikasi).",
+    "Wajibkan setiap perubahan kode dijalankan lewat Worker di Git worktree terpisah dan hasilnya diajukan sebagai Pull Request (PR) untuk review manusia—dilarang push langsung ke branch main.",
+    "Matikan Full Access Mode untuk channel publik/multi-user; batasi direktori dan daftar perintah berbahaya (misal larangan hapus file di luar repo atau ubah .env produksi).",
+    "Tambahkan aturan pembaruan MEMORY.md: bot mencatat pola bug berulang, command test repo, dan keputusan teknis agar sesi berikutnya tidak mengulang konteks dari nol.",
+    "Cantumkan strategi hemat kuota / fallback: misalnya pakai model pintar untuk investigasi akar masalah, delegasikan perbaikan rutin ke worker hemat, dan siapkan fallback ke akun provider cadangan jika limit habis."
+  ]
+}

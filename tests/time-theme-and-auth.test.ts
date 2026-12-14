@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FONT_SCALE_OPTIONS, normalizeFontScale, resolveTimeTheme } from "../lib/time-theme.ts";
+import {
+  FONT_SCALE_OPTIONS,
+  normalizeFontScale,
+  normalizeLiveMotion,
+  normalizeStageMood,
+  normalizeStageView,
+  reorderWidgetItems,
+  resolveTimeTheme,
+} from "../lib/time-theme.ts";
 import { signSession, verifySessionCookieValue } from "../lib/auth.ts";
 import { sortCoursesByDueDate } from "../lib/learn.ts";
 
@@ -59,4 +67,32 @@ test("normalizeFontScale validates scale keys and preserves default normal", () 
   assert.equal(normalizeFontScale("unknown"), "normal");
   assert.equal(normalizeFontScale(null), "normal");
   assert.equal(FONT_SCALE_OPTIONS.length, 4);
+});
+
+test("stage preference normalizers and widget reordering helpers behave deterministically", () => {
+  assert.equal(normalizeStageMood("tsundere"), "tsundere");
+  assert.equal(normalizeStageMood("caring"), "caring");
+  assert.equal(normalizeStageMood("anything"), "caring");
+
+  assert.equal(normalizeStageView("cutout"), "cutout");
+  assert.equal(normalizeStageView("scene"), "scene");
+  assert.equal(normalizeStageView(undefined), "scene");
+
+  assert.equal(normalizeLiveMotion("off"), false);
+  assert.equal(normalizeLiveMotion("false"), false);
+  assert.equal(normalizeLiveMotion("on"), true);
+  assert.equal(normalizeLiveMotion(undefined), true);
+
+  const items = [
+    { id: "calories", visible: true },
+    { id: "learn", visible: true },
+    { id: "finance", visible: false },
+  ];
+  const reordered = reorderWidgetItems(items, "finance", "calories");
+  assert.deepEqual(
+    reordered.map((x) => x.id),
+    ["finance", "calories", "learn"]
+  );
+  assert.equal(reorderWidgetItems(items, "learn", "learn"), items);
+  assert.equal(reorderWidgetItems(items, "missing", "learn"), items);
 });
