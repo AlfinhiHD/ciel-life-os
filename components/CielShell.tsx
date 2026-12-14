@@ -16,7 +16,11 @@ import {
   Wallet,
 } from "lucide-react";
 import { resolveTimeTheme, type TimeThemeKey } from "@/lib/time-theme";
-import { applyAndPersistTheme, readStoredThemePref } from "@/lib/theme-client";
+import {
+  applyAndPersistTheme,
+  readStoredFontScale,
+  readStoredThemePref,
+} from "@/lib/theme-client";
 import { CielToastHost } from "@/components/CielToast";
 
 interface CielShellProps {
@@ -75,6 +79,7 @@ export function CielShell({
       "data-time-theme",
       resolveTimeTheme(resolvedPref).key
     );
+    document.documentElement.setAttribute("data-font-scale", readStoredFontScale());
 
     try {
       setSidebarCollapsed(window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1");
@@ -153,22 +158,41 @@ export function CielShell({
       <aside
         aria-label="Navigasi Utama"
         aria-hidden={sidebarCollapsed}
-        className={`hidden md:flex fixed left-2.5 top-2.5 bottom-2.5 w-[3.2rem] flex-col items-center py-3 rounded-[1.5rem] bg-[var(--rail-bg)] border border-white/5 z-30 transition-all duration-200 motion-reduce:transition-none ${
+        className={`hidden md:flex fixed left-2.5 top-2.5 bottom-2.5 w-[3.25rem] flex-col items-center justify-between py-3 rounded-[1.5rem] bg-[var(--rail-bg)] border border-white/5 z-30 transition-all duration-200 motion-reduce:transition-none ${
           sidebarCollapsed
             ? "-translate-x-20 opacity-0 pointer-events-none"
             : "translate-x-0 opacity-100"
         }`}
       >
-        <Link
-          href="/"
-          className="w-8 h-8 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] font-bold flex items-center justify-center text-xs"
-          title="Ciel Life OS"
-          aria-label="Ciel Life OS Home"
-        >
-          C
-        </Link>
+        <div className="flex-1 flex flex-col items-center justify-start pt-0.5">
+          <Link
+            href="/"
+            className="w-8 h-8 rounded-xl bg-[var(--surface)] border border-[var(--amber-border)] flex items-center justify-center hover:border-[var(--amber)] transition-colors"
+            title="Ciel Life OS"
+            aria-label="Ciel Life OS Home"
+          >
+            <svg
+              viewBox="0 0 64 64"
+              fill="none"
+              className="w-6 h-6"
+              aria-hidden="true"
+            >
+              <path
+                d="M42.5 21.8C39.6 18.8 35.5 17 31 17C22.2 17 15 24.2 15 33C15 41.8 22.2 49 31 49C36 49 40.5 46.7 43.4 43"
+                stroke="#EBD282"
+                strokeWidth="7"
+                strokeLinecap="round"
+              />
+              <path
+                d="M46 15L47.7 19.3L52 21L47.7 22.7L46 27L44.3 22.7L40 21L44.3 19.3L46 15Z"
+                fill="#EBD282"
+              />
+              <circle cx="32" cy="33" r="4.2" fill="#84BA96" />
+            </svg>
+          </Link>
+        </div>
 
-        <nav className="mt-5 flex flex-col items-center gap-2">
+        <nav className="my-2 flex flex-col items-center gap-2">
           {NAV_ITEMS.map((item) => {
             const active = isActive(pathname, item.href);
             const loadingThis = pendingHref === item.href && !active;
@@ -201,7 +225,7 @@ export function CielShell({
           })}
         </nav>
 
-        <div className="mt-auto flex flex-col items-center gap-2">
+        <div className="flex-1 flex flex-col items-center justify-end gap-2 pb-0.5">
           <button
             type="button"
             onClick={toggleSidebar}

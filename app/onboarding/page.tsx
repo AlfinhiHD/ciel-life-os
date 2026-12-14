@@ -12,7 +12,7 @@ import {
   MapPin,
   Moon,
   Send,
-  Watch,
+  Sparkles,
 } from "lucide-react";
 import { CielShell } from "@/components/CielShell";
 import { calculateHealthTargets } from "@/lib/nutrition";
@@ -385,10 +385,6 @@ export default function OnboardingPage() {
         ? "Push Diblokir"
         : "Aktifkan Web Push";
 
-  const stravaConnected = Boolean(
-    integrationStatus?.strava?.configured || integrationStatus?.strava?.lastWorkout
-  );
-  const stravaLastWorkout = integrationStatus?.strava?.lastWorkout;
   const neonConnected = Boolean(integrationStatus?.neon?.connected);
   const authenticated = Boolean(integrationStatus?.session?.authenticated);
   const coursesCount = integrationStatus?.learn?.coursesCount ?? 0;
@@ -406,7 +402,7 @@ export default function OnboardingPage() {
           <p className="text-xs text-[var(--text-muted)]">
             {step === 1
               ? "Antropometri & Kebutuhan Nutrisi Berbasis Fakta (Mifflin-St Jeor + WHO Asia-Pasifik + ISSN)"
-              : "Atur target tapering habit non-menghakimi, jadwal Sholat Kemenag, & hubungkan Bot + Jam."}
+              : "Atur target tapering habit non-menghakimi, jadwal Sholat Kemenag, & hubungkan Bot Ciel HQ."}
           </p>
         </div>
 
@@ -1128,53 +1124,26 @@ export default function OnboardingPage() {
                 </button>
               </div>
 
-              {/* Sync 3 */}
+              {/* Sync 3 (Next Development Roadmap) */}
               <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-2">
-                <div className="flex items-start gap-2">
-                  <Watch className="w-4 h-4 text-[var(--sage)] shrink-0 mt-0.5" />
-                  <div>
-                    <div className="text-xs font-bold">
-                      3. Huawei Watch Fit 5 → Strava Webhook
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2">
+                    <Sparkles className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
+                    <div>
+                      <div className="text-xs font-bold">
+                        3. Next Development (Wearable &amp; Voice Drill)
+                      </div>
+                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-snug">
+                        Sinkronisasi otomatis Huawei Watch Fit 5 (Strava) dan English Voice
+                        Practice disiapkan untuk fase berikutnya. Workout tetap bisa dicatat manual
+                        di Ciel Health.
+                      </p>
                     </div>
-                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-snug">
-                      {stravaLastWorkout
-                        ? `Workout terakhir: ${stravaLastWorkout.title} (${stravaLastWorkout.source}) · terpisah dari limit makan.`
-                        : "Hubungkan Huawei Health ke Strava agar data lari/jalan & HR masuk otomatis ke Ciel Health."}
-                    </p>
                   </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSyncNoticeTone("sage");
-                    setSyncNotice(
-                      stravaLastWorkout
-                        ? `Strava terhubung — workout terakhir: ${stravaLastWorkout.title}.`
-                        : stravaConnected
-                          ? "Webhook Strava aktif: workout Huawei Watch Fit 5 tercatat terpisah dari limit makan."
-                          : `Endpoint ${integrationStatus?.strava?.webhookPath || "/api/strava/webhook"} siap menerima sinkron Strava.`
-                    );
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] hover:bg-[var(--active)] text-xs font-semibold cursor-pointer"
-                >
-                  {stravaConnected ? (
-                    <Check className="w-3.5 h-3.5 text-[var(--sage)]" />
-                  ) : (
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        loadingIntegrations ? "bg-[var(--text-muted)]" : "bg-[var(--amber)]"
-                      }`}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>
-                    {loadingIntegrations
-                      ? "Memeriksa Strava..."
-                      : stravaConnected
-                        ? "Strava Terhubung"
-                        : "Webhook Strava Siap"}
+                  <span className="shrink-0 px-2 py-0.5 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[10px] font-semibold text-[var(--amber)]">
+                    Next Dev
                   </span>
-                </button>
+                </div>
               </div>
 
               {/* Sync 4 */}

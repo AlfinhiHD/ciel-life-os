@@ -6,6 +6,26 @@ export type TimeThemeKey =
   | "lucario"
   | "lucario-light";
 
+export type FontScaleKey = "compact" | "normal" | "large" | "xl";
+
+export const FONT_SCALE_OPTIONS: Array<{
+  key: FontScaleKey;
+  label: string;
+  desc: string;
+}> = [
+  { key: "compact", label: "Kecil", desc: "13.5px" },
+  { key: "normal", label: "Normal", desc: "16px" },
+  { key: "large", label: "Nyaman", desc: "17px" },
+  { key: "xl", label: "Besar", desc: "18.5px" },
+];
+
+const VALID_FONT_SCALES = new Set<string>(["compact", "normal", "large", "xl"]);
+
+export function normalizeFontScale(raw?: string | null): FontScaleKey {
+  const clean = String(raw || "").trim().toLowerCase();
+  return VALID_FONT_SCALES.has(clean) ? (clean as FontScaleKey) : "normal";
+}
+
 export interface TimePhaseMeta {
   key: TimeThemeKey;
   label: string;

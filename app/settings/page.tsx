@@ -8,7 +8,6 @@ import {
   Bell,
   BookOpen,
   Check,
-  Copy,
   Database,
   Eye,
   EyeOff,
@@ -19,14 +18,20 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  Type as TypeIcon,
   Wallet,
-  Watch,
   X,
 } from "lucide-react";
 import { CielShell } from "@/components/CielShell";
 import { showCielToast } from "@/components/CielToast";
 import { subscribeBrowserPush } from "@/lib/push-client";
-import { applyAndPersistTheme } from "@/lib/theme-client";
+import {
+  applyAndPersistFontScale,
+  applyAndPersistTheme,
+  FONT_SCALE_OPTIONS,
+  readStoredFontScale,
+  type FontScaleKey,
+} from "@/lib/theme-client";
 import { resolveTimeTheme, type TimeThemeKey } from "@/lib/time-theme";
 import type { DashboardSnapshot } from "@/lib/types";
 
@@ -204,21 +209,10 @@ function StatusDot({ tone }: { tone: "sage" | "amber" | "coral" | "muted" }) {
   return <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${color}`} aria-hidden="true" />;
 }
 
-function formatShortWib(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jakarta",
-  });
-}
-
 export default function SettingsPage() {
   const router = useRouter();
   const [selectedTheme, setSelectedTheme] = useState<string>("auto");
+  const [fontScale, setFontScale] = useState<FontScaleKey>("normal");
   const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
   const [loadingSnapshot, setLoadingSnapshot] = useState(true);
   const [status, setStatus] = useState<IntegrationsStatus | null>(null);
@@ -235,8 +229,6 @@ export default function SettingsPage() {
   const [subscribingPush, setSubscribingPush] = useState(false);
   const [testingTarget, setTestingTarget] = useState<"push" | "telegram" | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [origin, setOrigin] = useState("");
-  const [copiedStrava, setCopiedStrava] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: "sage" | "amber" | "coral" } | null>(null);
 
   async function refreshIntegrationStatus() {
@@ -251,9 +243,9 @@ export default function SettingsPage() {
   }
 
   useEffect(() => {
-    setOrigin(window.location.origin);
     const storedTheme = window.localStorage.getItem("ciel_time_theme") || "auto";
     setSelectedTheme(storedTheme);
+    setFontScale(readStoredFontScale());
 
     const storedKey = window.localStorage.getItem("ciel_byok_gemini") || "";
     setByokKey(storedKey);
@@ -307,10 +299,16 @@ export default function SettingsPage() {
       const detail = (e as CustomEvent<string>).detail;
       if (detail) setSelectedTheme(detail);
     }
+    function onExternalFontChange(e: Event) {
+      const detail = (e as CustomEvent<FontScaleKey>).detail;
+      if (detail) setFontScale(detail);
+    }
     window.addEventListener("ciel-theme-change", onExternalThemeChange);
+    window.addEventListener("ciel-font-scale-change", onExternalFontChange);
     return () => {
       active = false;
       window.removeEventListener("ciel-theme-change", onExternalThemeChange);
+      window.removeEventListener("ciel-font-scale-change", onExternalFontChange);
     };
   }, []);
 
@@ -429,21 +427,14 @@ export default function SettingsPage() {
     }
   }
 
-  async function handleCopyStravaWebhook() {
-    const path = status?.strava.webhookPath || "/api/strava/webhook";
-    const fullUrl = `${origin || window.location.origin}${path}`;
-    try {
-      await navigator.clipboard.writeText(fullUrl);
-      setCopiedStrava(true);
-      const msg = "URL Strava Webhook disalin ke clipboard.";
-      setToast({ text: msg, tone: "sage" });
-      showCielToast({ message: msg, tone: "sage" });
-      window.setTimeout(() => setCopiedStrava(false), 2000);
-    } catch {
-      const msg = `Salin manual: ${fullUrl}`;
-      setToast({ text: msg, tone: "amber" });
-      showCielToast({ message: msg, tone: "amber" });
-    }
+  function applyFontScale(key: FontScaleKey) {
+    const next = applyAndPersistFontScale(key, { notifyToast: true });
+    setFontScale(next);
+    const meta = FONT_SCALE_OPTIONS.find((f) => f.key === next);
+    setToast({
+      text: `Ukuran teks diatur ke ${meta?.label || next} (${meta?.desc || ""}).`,
+      tone: "sage",
+    });
   }
 
   async function handleLogout() {
@@ -555,18 +546,6 @@ export default function SettingsPage() {
   const groqReady = Boolean(status?.ai.groqConfigured);
   const openRouterReady = Boolean(status?.ai.openRouterConfigured);
   const fallbackAny = groqReady || openRouterReady;
-
-  const stravaPath = status?.strava.webhookPath || "/api/strava/webhook";
-  const stravaFullUrl = `${origin}${stravaPath}`;
-  const lastWorkout =
-    status?.strava.lastWorkout ||
-    (snapshot?.latestWorkout
-      ? {
-          title: snapshot.latestWorkout.title,
-          source: snapshot.latestWorkout.source,
-          startedAt: snapshot.latestWorkout.startedAt,
-        }
-      : null);
 
   const coursesCount = status?.learn.coursesCount ?? snapshot?.learnSummary?.length ?? 0;
   const walletsCount = status?.diablo.walletsCount ?? 0;
@@ -740,6 +719,51 @@ export default function SettingsPage() {
                 })}
               </div>
             ))}
+
+            {/* Ukuran Teks Aplikasi */}
+            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <TypeIcon className="w-3.5 h-3.5 text-[var(--amber)] shrink-0" />
+                  <div className="text-xs font-semibold truncate">Ukuran Teks Aplikasi</div>
+                </div>
+                <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                  {FONT_SCALE_OPTIONS.find((f) => f.key === fontScale)?.desc || "16px"}
+                </span>
+              </div>
+              <div
+                role="radiogroup"
+                aria-label="Pilih ukuran teks aplikasi"
+                className="grid grid-cols-4 gap-1.5"
+              >
+                {FONT_SCALE_OPTIONS.map((opt) => {
+                  const selected = fontScale === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => applyFontScale(opt.key)}
+                      className={`px-2 py-1.5 rounded-xl border text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
+                        selected
+                          ? "bg-[var(--amber)] border-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                          : "bg-[var(--surface)] border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--amber-border)]"
+                      }`}
+                    >
+                      <div className="text-xs leading-tight">{opt.label}</div>
+                      <div
+                        className={`text-[10px] font-mono mt-0.5 ${
+                          selected ? "opacity-85" : "text-[var(--text-muted)]"
+                        }`}
+                      >
+                        {opt.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -826,7 +850,7 @@ export default function SettingsPage() {
                     )
                   </div>
                   <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    {topicsConfigured}/5 Topics aktif · {hqConfigured ? "HQ terhubung" : "HQ Group belum diset"} · Watch bridge
+                    {topicsConfigured}/5 Topics aktif · {hqConfigured ? "HQ terhubung" : "HQ Group belum diset"} · Sync 2-arah
                   </div>
                 </div>
               </div>
@@ -841,7 +865,7 @@ export default function SettingsPage() {
                   disabled={testingTarget === "telegram"}
                   className="px-2.5 py-1 rounded-full bg-[var(--elevated)] hover:bg-[var(--active)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)]"
                 >
-                  {testingTarget === "telegram" ? "Mengirim..." : "Test Bot / Jam"}
+                  {testingTarget === "telegram" ? "Mengirim..." : "Test Bot"}
                 </button>
               </div>
             </div>
@@ -995,9 +1019,9 @@ export default function SettingsPage() {
           </p>
         </section>
 
-        {/* Card 5: Jadwal Sholat & Huawei Watch Fit 5 */}
+        {/* Card 5: Jadwal Sholat & Next Development */}
         <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between gap-2.5">
-          <h2 className="text-base font-bold">Jadwal Sholat &amp; Huawei Watch Fit 5</h2>
+          <h2 className="text-base font-bold">Jadwal Sholat &amp; Next Development</h2>
 
           <div className="space-y-2">
             <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
@@ -1015,58 +1039,22 @@ export default function SettingsPage() {
               </span>
             </div>
 
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 space-y-1.5">
-              <div className="flex items-center justify-between gap-2.5">
-                <div className="min-w-0 flex items-start gap-2.5">
-                  <Watch className="w-4 h-4 text-[var(--sage)] shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate">
-                      Huawei Watch Fit 5 → Strava Webhook
-                    </div>
-                    <div className="text-[11px] text-[var(--text-muted)] truncate">
-                      {lastWorkout
-                        ? `Terakhir: ${lastWorkout.title} (${lastWorkout.source}) · ${formatShortWib(lastWorkout.startedAt)}`
-                        : "Sinkron lari, jalan, & HR ke health.workout_logs (belum ada log)"}
-                    </div>
+            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
+              <div className="min-w-0 flex items-start gap-2.5">
+                <Sparkles className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate">
+                    Smartwatch Sync (Huawei Watch Fit 5 · Strava)
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] truncate">
+                    Integrasi wearable otomatis &amp; batas burn kalori ditunda ke Next Development
                   </div>
                 </div>
-                <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
-                  <StatusDot
-                    tone={
-                      loadingStatus
-                        ? "muted"
-                        : status?.strava.configured || Boolean(lastWorkout)
-                          ? "sage"
-                          : "amber"
-                    }
-                  />
-                  <span>
-                    {loadingStatus
-                      ? "Cek..."
-                      : status?.strava.configured
-                        ? "Terhubung"
-                        : "Webhook Siap"}
-                  </span>
-                </span>
               </div>
-
-              <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] px-2.5 py-1">
-                <code className="text-[11px] font-mono text-[var(--text-secondary)] truncate">
-                  {stravaFullUrl}
-                </code>
-                <button
-                  type="button"
-                  onClick={handleCopyStravaWebhook}
-                  className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--elevated)] hover:bg-[var(--active)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)]"
-                >
-                  {copiedStrava ? (
-                    <Check className="w-3 h-3 text-[var(--sage)]" />
-                  ) : (
-                    <Copy className="w-3 h-3" />
-                  )}
-                  <span>{copiedStrava ? "Tersalin" : "Salin URL"}</span>
-                </button>
-              </div>
+              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--amber)]">
+                <StatusDot tone="amber" />
+                <span>Next Dev</span>
+              </span>
             </div>
 
             <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
@@ -1074,16 +1062,16 @@ export default function SettingsPage() {
                 <ShieldCheck className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
                 <div className="min-w-0">
                   <div className="text-xs font-semibold truncate">
-                    Proteksi Overestimate Kalori Jam
+                    English Voice Practice (STT / TTS)
                   </div>
                   <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    Target makan TIDAK otomatis ditambah burn kalori
+                    Latihan speaking &amp; shadowing modul English masuk ke Next Development
                   </div>
                 </div>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
+              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--amber)]">
                 <StatusDot tone="amber" />
-                <span>Safe Guard</span>
+                <span>Next Dev</span>
               </span>
             </div>
           </div>

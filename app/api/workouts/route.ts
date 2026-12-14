@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   };
 
   const sportType = String(body.sportType || "Run").trim();
-  const title = String(body.title || `${sportType} · Watch Fit 5`).trim();
+  const title = String(body.title || `${sportType} · Latihan`).trim();
   const durationSec = Math.max(60, Math.round((Number(body.durationMin) || 30) * 60));
   const distanceKm = Math.max(0, Number(body.distanceKm) || 0);
   const caloriesBurned = Math.max(0, Math.round(Number(body.caloriesBurned) || 250));

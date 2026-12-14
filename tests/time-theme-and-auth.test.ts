@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveTimeTheme } from "../lib/time-theme.ts";
+import { FONT_SCALE_OPTIONS, normalizeFontScale, resolveTimeTheme } from "../lib/time-theme.ts";
 import { signSession, verifySessionCookieValue } from "../lib/auth.ts";
 import { sortCoursesByDueDate } from "../lib/learn.ts";
 
@@ -50,4 +50,13 @@ test("sortCoursesByDueDate sorts ascending by nearest dueDate", () => {
     sorted.map((s) => s.slug),
     ["react-web-apps", "postgres-neon-sql", "english-speaking"]
   );
+});
+
+test("normalizeFontScale validates scale keys and preserves default normal", () => {
+  assert.equal(normalizeFontScale("compact"), "compact");
+  assert.equal(normalizeFontScale("LARGE"), "large");
+  assert.equal(normalizeFontScale("xl"), "xl");
+  assert.equal(normalizeFontScale("unknown"), "normal");
+  assert.equal(normalizeFontScale(null), "normal");
+  assert.equal(FONT_SCALE_OPTIONS.length, 4);
 });

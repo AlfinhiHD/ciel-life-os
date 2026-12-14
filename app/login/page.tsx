@@ -155,9 +155,9 @@ export default function LoginPage() {
             <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)] mb-2">
               Pokemon Mimikyu Palette · V7
             </span>
-            <h1 className="text-lg font-bold mb-1">Ciel Life OS + Diablo Finance</h1>
+            <h1 className="text-lg font-bold mb-1">Ciel Life OS &amp; Finance</h1>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-3">
-              Satu asisten personal yang nyambung ke Telegram Ciel HQ, kalori TKPI Indonesia, kontrol rokok &amp; sholat, Learn Studio ala Dicoding, plus Diablo Finance yang udah live.
+              Satu asisten personal yang nyambung ke Telegram Ciel HQ, kalori TKPI Indonesia, kontrol rokok &amp; sholat, Learn Studio ala Dicoding, plus Ciel Finance yang udah live.
             </p>
             <div className="flex flex-wrap gap-1.5">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)]">

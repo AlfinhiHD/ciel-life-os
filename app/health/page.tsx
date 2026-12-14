@@ -19,7 +19,6 @@ import {
   RotateCcw,
   ScanLine,
   Sun,
-  Watch,
   X,
 } from "lucide-react";
 import { CielShell } from "@/components/CielShell";
@@ -134,7 +133,7 @@ const DEMO_WORKOUT: NonNullable<DashboardSnapshot["latestWorkout"]> = {
   avgHr: 152,
   caloriesBurned: 320,
   startedAt: "",
-  source: "strava",
+  source: "manual",
 };
 
 function formatCountdown(sec: number): string {
@@ -178,7 +177,7 @@ function formatWorkoutSourceBadge(source: string): string {
   const s = source.toLowerCase();
   if (s === "strava") return "Strava Live";
   if (s === "manual") return "Manual Log";
-  if (s === "huawei" || s === "watch") return "Watch Fit 5";
+  if (s === "huawei" || s === "watch") return "Smartwatch";
   return source || "Synced";
 }
 
@@ -243,14 +242,6 @@ export default function HealthPage() {
 
   const [editingWeight, setEditingWeight] = useState(false);
   const [weightInput, setWeightInput] = useState("71.4");
-  const [presetsOpen, setPresetsOpen] = useState(false);
-  const [watchPresets, setWatchPresets] = useState<string[]>([
-    "Sudah",
-    "Aman",
-    "Oke Ciel",
-    "Minum +250ml",
-  ]);
-  const [newPresetInput, setNewPresetInput] = useState("");
   const [savingFavorite, setSavingFavorite] = useState(false);
   const [loggingSavedMealId, setLoggingSavedMealId] = useState<string | null>(null);
 
@@ -262,7 +253,6 @@ export default function HealthPage() {
   const [woCaloriesBurned, setWoCaloriesBurned] = useState("250");
   const [woAvgHr, setWoAvgHr] = useState("145");
   const [savingWorkout, setSavingWorkout] = useState(false);
-  const [testingWatchNotif, setTestingWatchNotif] = useState(false);
 
   const [wibDateLabel, setWibDateLabel] = useState("Hari Ini · WIB");
   const [notice, setNotice] = useState("");
@@ -376,7 +366,6 @@ export default function HealthPage() {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setEditingWeight(false);
-        setPresetsOpen(false);
         setWorkoutFormOpen(false);
       }
     }
@@ -648,7 +637,7 @@ export default function HealthPage() {
     const caloriesBurned = Math.max(1, Math.round(Number(woCaloriesBurned) || 250));
     const parsedHr = woAvgHr.trim() ? Math.round(Number(woAvgHr)) : null;
     const avgHr = parsedHr && parsedHr > 0 ? parsedHr : null;
-    const title = woTitle.trim() || `${woSportType} · Watch Fit 5`;
+    const title = woTitle.trim() || `${woSportType} · Latihan`;
 
     setSavingWorkout(true);
     try {
@@ -698,34 +687,6 @@ export default function HealthPage() {
       setNotice("Gagal menghubungi server untuk mencatat olahraga.");
     } finally {
       setSavingWorkout(false);
-    }
-  }
-
-  async function handleTestWatchNotif() {
-    if (testingWatchNotif) return;
-    setTestingWatchNotif(true);
-    try {
-      const res = await fetch("/api/integrations/test", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target: "telegram" }),
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        message?: string;
-        error?: string;
-      };
-      setNotice(
-        json.message ||
-          json.error ||
-          (res.ok
-            ? `Notif uji dikirim ke Huawei Watch Fit 5 (${watchPresets.slice(0, 2).join(" / ")})`
-            : "Gagal mengirim notifikasi uji ke Telegram / Watch.")
-      );
-    } catch {
-      setNotice("Gagal menghubungi server untuk uji kirim notif.");
-    } finally {
-      setTestingWatchNotif(false);
     }
   }
 
@@ -1076,7 +1037,7 @@ export default function HealthPage() {
               [
                 { id: "overview", label: "Habit & Report" },
                 { id: "scanner", label: "Catat Kalori" },
-                { id: "craving", label: "/craving & Watch" },
+                { id: "craving", label: "/craving & Workout" },
               ] as const
             ).map((tab) => {
               const active = view === tab.id;
@@ -1328,7 +1289,7 @@ export default function HealthPage() {
                       Olahraga Pagi &amp; Habit 14d
                     </div>
                     <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                      Watch Fit 5: {snap.calories.stravaBurn} kcal ·{" "}
+                      Workout: {snap.calories.stravaBurn} kcal ·{" "}
                       {activeWorkout.distanceKm > 0
                         ? `${activeWorkout.distanceKm.toFixed(1)} km`
                         : activeWorkout.sportType}
@@ -2266,13 +2227,13 @@ export default function HealthPage() {
               </div>
             </section>
 
-            {/* RIGHT: Huawei Watch Fit 5 · Strava Webhook */}
+            {/* RIGHT: Catatan Olahraga Manual & Next Dev Wearable */}
             <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between space-y-3">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10.5px] font-mono uppercase tracking-wide text-[var(--text-secondary)]">
                     <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)]" />
-                    HUAWEI WATCH FIT 5
+                    AKTIVITAS &amp; WORKOUT
                   </span>
                   <button
                     type="button"
@@ -2284,13 +2245,13 @@ export default function HealthPage() {
                     <span>{workoutFormOpen ? "Batal" : "+ Log Olahraga"}</span>
                   </button>
                 </div>
-                <h2 className="text-base font-bold">Strava Webhook &amp; Bridge Kebiasaan</h2>
+                <h2 className="text-base font-bold">Catatan Olahraga &amp; Kebijakan Kalori</h2>
 
                 {/* 2x2 Workout Stat Cards */}
                 <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-xs font-bold min-w-0">
-                      <Watch className="w-3.5 h-3.5 text-[var(--sage)] shrink-0" />
+                      <Flame className="w-3.5 h-3.5 text-[var(--sage)] shrink-0" />
                       <span className="truncate">
                         {activeWorkout.title} ({formatWorkoutTimeLabel(activeWorkout.startedAt)})
                       </span>
@@ -2321,7 +2282,7 @@ export default function HealthPage() {
                         val: activeWorkout.avgHr ? `${activeWorkout.avgHr} bpm` : "— bpm",
                       },
                       {
-                        label: "Watch Burn (Info Saja)",
+                        label: "Estimasi Burn (Info)",
                         val: `${activeWorkout.caloriesBurned} kcal`,
                       },
                     ].map((stat) => (
@@ -2345,7 +2306,7 @@ export default function HealthPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[var(--amber)]">
-                        Log Olahraga Manual / Watch Fit 5
+                        Log Olahraga Manual
                       </span>
                       <button
                         type="button"
@@ -2472,123 +2433,26 @@ export default function HealthPage() {
                 </div>
               </div>
 
-              {/* Alur Interaksi Telegram dari Pergelangan Tangan */}
-              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-2.5">
-                <div className="text-xs font-bold">
-                  Alur Interaksi Telegram dari Pergelangan Tangan
+              {/* Next Development Note */}
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-bold">
+                    Integrasi Smartwatch (Huawei Watch Fit 5)
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-semibold text-[var(--amber)]">
+                    Next Development
+                  </span>
                 </div>
-                <div className="space-y-1.5 text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                  <p>
-                    1. DIDUKUNG DI WATCH FIT 5: Terima notifikasi sholat, reminder minum/rokok,
-                    serta balas 1-tap Quick Reply (&ldquo;{watchPresets[0] || "Sudah"}&rdquo;,
-                    &ldquo;{watchPresets[1] || "Aman"}&rdquo;, Emoji, Keyboard mini).
-                  </p>
-                  <p>
-                    2. BATASAN HARMONYOS: Gunakan quick-reply teks di jam atau ketik langsung lewat
-                    Telegram HP saat ingin input detail ke Ciel.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                  <button
-                    type="button"
-                    disabled={testingWatchNotif}
-                    onClick={handleTestWatchNotif}
-                    className="py-2 px-3 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 hover:opacity-90 disabled:opacity-60"
-                  >
-                    <Bell className="w-3.5 h-3.5" />
-                    <span>
-                      {testingWatchNotif ? "Mengirim..." : "Uji Kirim Notif ke Jam"}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPresetsOpen(true)}
-                    className="py-2 px-3 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-xs font-semibold hover:border-[var(--amber)] cursor-pointer"
-                  >
-                    Kelola Preset Quick Reply
-                  </button>
-                </div>
+                <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                  Sinkronisasi otomatis Huawei Watch Fit 5 &amp; Strava Webhook masuk ke tahap Next
+                  Development. Untuk saat ini catat sesi olahraga lewat tombol &ldquo;+ Log
+                  Olahraga&rdquo; di atas atau langsung via Telegram Ciel HQ.
+                </p>
               </div>
             </section>
           </div>
         </div>
       )}
-
-      {/* Quick Reply Presets Modal (Escape-to-close) */}
-      {presetsOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Kelola Preset Quick Reply"
-          onClick={() => setPresetsOpen(false)}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-default)] p-4 space-y-3 shadow-xl"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold">Preset Quick Reply Watch Fit 5</h3>
-              <button
-                type="button"
-                onClick={() => setPresetsOpen(false)}
-                aria-label="Tutup modal"
-                className="w-7 h-7 rounded-full bg-[var(--inset)] flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {watchPresets.map((p) => (
-                <span
-                  key={p}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-xs"
-                >
-                  <span>{p}</span>
-                  <button
-                    type="button"
-                    onClick={() => setWatchPresets((prev) => prev.filter((item) => item !== p))}
-                    aria-label={`Hapus ${p}`}
-                    className="text-[var(--text-muted)] hover:text-[var(--coral)] cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const val = newPresetInput.trim();
-                if (!val) return;
-                if (!watchPresets.includes(val)) {
-                  setWatchPresets((prev) => [...prev, val]);
-                }
-                setNewPresetInput("");
-                setNotice(`Preset "${val}" ditambahkan untuk Watch Fit 5.`);
-              }}
-              className="flex gap-2"
-            >
-              <input
-                type="text"
-                value={newPresetInput}
-                onChange={(e) => setNewPresetInput(e.target.value)}
-                placeholder="Tambah quick reply..."
-                className="flex-1 min-w-0 rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-2.5 py-1.5 text-xs focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-              />
-              <button
-                type="submit"
-                className="px-3.5 py-1.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
-              >
-                Tambah
-              </button>
-            </form>
-          </div>
-        </div>
-      ) : null}
     </CielShell>
   );
 }

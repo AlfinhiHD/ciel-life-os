@@ -1,7 +1,14 @@
 "use client";
 
-import { resolveTimeTheme } from "@/lib/time-theme";
+import {
+  FONT_SCALE_OPTIONS,
+  normalizeFontScale,
+  resolveTimeTheme,
+  type FontScaleKey,
+} from "@/lib/time-theme";
 import { showCielToast } from "@/components/CielToast";
+
+export { FONT_SCALE_OPTIONS, normalizeFontScale, type FontScaleKey };
 
 const STORAGE_KEY = "ciel_time_theme";
 const COOKIE_NAME = "ciel_time_theme";
@@ -58,4 +65,49 @@ export async function applyAndPersistTheme(
       body: JSON.stringify({ action: "update_theme", timeTheme: clean }),
     }).catch(() => {});
   }
+}
+
+const FONT_STORAGE_KEY = "ciel_font_scale";
+const FONT_COOKIE_NAME = "ciel_font_scale";
+
+export function readStoredFontScale(fallback: FontScaleKey = "normal"): FontScaleKey {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const ls = window.localStorage.getItem(FONT_STORAGE_KEY);
+    if (ls) return normalizeFontScale(ls);
+    const match = document.cookie
+      .split("; ")
+      .find((part) => part.startsWith(`${FONT_COOKIE_NAME}=`));
+    if (match) {
+      return normalizeFontScale(decodeURIComponent(match.split("=").slice(1).join("=")));
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return fallback;
+}
+
+export function applyAndPersistFontScale(
+  nextScale: FontScaleKey,
+  options?: { notifyToast?: boolean }
+): FontScaleKey {
+  const clean = normalizeFontScale(nextScale);
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(FONT_STORAGE_KEY, clean);
+      document.cookie = `${FONT_COOKIE_NAME}=${encodeURIComponent(clean)}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    } catch {
+      // Ignore storage write failure
+    }
+    document.documentElement.setAttribute("data-font-scale", clean);
+    window.dispatchEvent(new CustomEvent("ciel-font-scale-change", { detail: clean }));
+  }
+  if (options?.notifyToast) {
+    const meta = FONT_SCALE_OPTIONS.find((f) => f.key === clean);
+    showCielToast({
+      message: `Ukuran teks diubah ke ${meta?.label || clean} (${meta?.desc || ""}).`,
+      tone: "sage",
+    });
+  }
+  return clean;
 }
