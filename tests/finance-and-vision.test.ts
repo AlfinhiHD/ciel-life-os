@@ -29,6 +29,7 @@ import {
 } from "../lib/finance-bot.ts";
 import { normalizeImageMimeType } from "../lib/ai/provider.ts";
 import { buildMidMonthAuditPdf } from "../lib/pdf-report.ts";
+import { sendTelegramMessage } from "../lib/telegram.ts";
 import {
   estimateAdaptiveTdee,
   parseAiFoodScanJson,
@@ -464,4 +465,95 @@ test("fallbackAnalyzeMessage, pending replies, and finance-bot routing helpers w
   assert.equal(normalizeImageMimeType("application/octet-stream", "photos/file_12.jpg"), "image/jpeg");
   assert.equal(normalizeImageMimeType("application/octet-stream", "docs/struk.png"), "image/png");
   assert.equal(normalizeImageMimeType("image/webp; charset=binary"), "image/webp");
+});
+
+test("buildReminderTelegramMessage omits Snooze button on overdue debts", () => {
+  const ov = buildFinanceOverview({
+    isDemo: false,
+    now: new Date("2026-12-15T08:00:00+07:00"),
+    profile: {
+      monthlyIncome: 5000000,
+      paydayDate: 25,
+      wallets: [{ id: "bni", name: "BNI", balance: 500000, role: "daily" }],
+      debts: [
+        {
+          id: "d_ganis",
+          type: "piutang",
+          person: "Ganis",
+          amount: 13267,
+          note: "",
+          status: "open",
+          createdAt: "2026-12-08T08:00:00+07:00",
+        },
+      ],
+    },
+    transactions: [],
+  });
+
+  const rem = buildReminderTelegramMessage(ov, { onlyUrgent: true });
+  assert.equal(rem.hasContent, true);
+  const allButtons = (rem.replyMarkup?.inline_keyboard || []).flat();
+  assert.ok(allButtons.some((b) => b.callback_data === "debt_lunas:d_ganis"));
+  assert.equal(
+    allButtons.some((b) => /snooze/i.test(b.text) || String(b.callback_data || "").startsWith("debt_snooze:")),
+    false
+  );
+});
+
+test("sendTelegramMessage retries transient network failures and falls back on 400", async () => {
+  const origFetch = globalThis.fetch;
+  const origToken = process.env.TELEGRAM_BOT_TOKEN;
+  process.env.TELEGRAM_BOT_TOKEN = "test-token";
+
+  try {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      if (calls === 1) throw new DOMException("Timed out", "TimeoutError");
+      return new Response(JSON.stringify({ ok: true, result: { message_id: 777 } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    const retryOk = await sendTelegramMessage({
+      chatId: -100123,
+      messageThreadId: 5,
+      text: "Halo *tes*",
+      parseMode: "Markdown",
+    });
+    assert.deepEqual(retryOk, { ok: true, messageId: 777 });
+    assert.equal(calls, 2);
+
+    const bodies: Array<Record<string, unknown>> = [];
+    globalThis.fetch = (async (_url, init) => {
+      const parsed = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>;
+      bodies.push(parsed);
+      if (parsed.parse_mode) {
+        return new Response(JSON.stringify({ ok: false, description: "Bad Request: can't parse entities" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ ok: true, result: { message_id: 778 } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    const fallbackOk = await sendTelegramMessage({
+      chatId: -100123,
+      text: "Unbalanced *markdown",
+      parseMode: "Markdown",
+    });
+    assert.deepEqual(fallbackOk, { ok: true, messageId: 778 });
+    assert.equal(bodies.length, 2);
+    assert.equal(bodies[0].parse_mode, "Markdown");
+    assert.equal(bodies[1].parse_mode, undefined);
+    assert.equal(bodies[1].text, "Unbalanced markdown");
+  } finally {
+    globalThis.fetch = origFetch;
+    if (origToken === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = origToken;
+  }
 });

@@ -158,13 +158,20 @@ async function sendFinanceReply(params: {
   sink?: string[];
 }) {
   if (params.sink) params.sink.push(params.text);
-  await sendTelegramMessage({
+  const sent = await sendTelegramMessage({
     chatId: params.chatId,
     messageThreadId: params.threadId,
     text: params.text,
     replyMarkup: params.replyMarkup,
     parseMode: "Markdown",
   });
+  if (!sent.ok) {
+    console.error("[Ciel Finance] Failed to deliver Telegram reply", {
+      chatId: params.chatId,
+      threadId: params.threadId,
+      preview: params.text.slice(0, 80),
+    });
+  }
   if (params.mirrorUserId) {
     await insertChatMessage({
       userId: params.mirrorUserId,
@@ -172,6 +179,7 @@ async function sendFinanceReply(params: {
       sender: "ciel",
       source: "telegram",
       body: params.mirrorBody || params.text.replace(/[*_`]/g, ""),
+      telegramMessageId: sent.messageId,
       telegramThreadId: params.threadId,
     }).catch(() => {});
   }
@@ -1345,7 +1353,6 @@ const FINANCE_CALLBACK_PREFIXES = [
   "pay_bill:",
   "debt_lunas:",
   "inst_pay:",
-  "debt_snooze:",
   "debt_simplify",
   "split_refund:",
   "split_debt:",
@@ -1645,20 +1652,6 @@ export async function handleFinanceTelegramCallback(ctx: TelegramCallbackContext
         mirrorUserId: userId,
       });
     }
-    return true;
-  }
-
-  if (data.startsWith("debt_snooze:")) {
-    const [, debtId, daysStr] = data.split(":");
-    const days = Math.max(1, parseInt(daysStr, 10) || 3);
-    const debt = ov.debts.find((d) => d.id === debtId);
-    await mutateFinanceProfile(userId, { action: "snooze_debt", debtId, days });
-    await answerCallbackQuery(callbackId, `Di-snooze ${days} hari`);
-    await sendFinanceReply({
-      chatId,
-      threadId,
-      text: `⏰ Siap ${call}, pengingat *${debt?.person || "utang"}* ditunda *${days} hari* lagi.`,
-    });
     return true;
   }
 

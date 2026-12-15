@@ -75,7 +75,7 @@ export function TabunganTab({
   const upcomingBills = ov.reminders?.upcomingBills || [];
   const allDebts = ov.debts || [];
   const openDebts = (ov.reminders?.openDebts || allDebts).filter((d) => d.status !== "paid") as Array<
-    DiabloDebt & { ageDays?: number; isSnoozed?: boolean }
+    DiabloDebt & { ageDays?: number }
   >;
   const paidDebts = allDebts
     .filter((d) => d.status === "paid")
@@ -1116,21 +1116,10 @@ export function TabunganTab({
                                       {(d.ageDays ?? 0) > 0 && (
                                         <span className="text-[11px] text-[var(--text-muted)]">· {d.ageDays}h</span>
                                       )}
-                                      {d.isSnoozed && (
-                                        <span className="text-[11px] text-[var(--amber)] font-medium">· snooze</span>
-                                      )}
                                     </div>
                                   </div>
 
                                   <div className="flex items-center gap-1 shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => onMutate({ action: "snooze_debt", debtId: d.id, days: 3 }, `Pengingat ${d.person} ditunda 3 hari.`)}
-                                      title="Tunda reminder 3 hari"
-                                      className="p-1.5 rounded-lg bg-[var(--surface)] hover:bg-[var(--elevated)] text-[var(--text-muted)] hover:text-[var(--amber)] cursor-pointer"
-                                    >
-                                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                                    </button>
                                     <button
                                       type="button"
                                       onClick={() => {

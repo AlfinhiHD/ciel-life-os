@@ -29,6 +29,78 @@ export function resolveTopicFromThreadId(threadId?: number | null): ChatTopic {
   return "general";
 }
 
+async function postTelegramSendMessage(
+  token: string,
+  payload: Record<string, unknown>,
+  timeoutMs = 6000
+): Promise<
+  | { ok: true; messageId?: number }
+  | {
+      ok: false;
+      retryable: boolean;
+      status?: number;
+      description?: string;
+      retryAfterSec?: number;
+    }
+> {
+  try {
+    const res = await fetch(`${BOT_API_BASE}/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const json = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      result?: { message_id?: number };
+      description?: string;
+      parameters?: { retry_after?: number };
+    } | null;
+
+    if (res.ok && json?.ok) {
+      return { ok: true, messageId: json.result?.message_id };
+    }
+
+    const status = res.status;
+    return {
+      ok: false,
+      retryable: status === 429 || status >= 500,
+      status,
+      description: json?.description || `HTTP ${status}`,
+      retryAfterSec: json?.parameters?.retry_after,
+    };
+  } catch (err) {
+    const msg =
+      err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    return { ok: false, retryable: true, description: msg };
+  }
+}
+
+async function sendWithRetry(
+  token: string,
+  payload: Record<string, unknown>,
+  maxAttempts = 3
+) {
+  let last: Awaited<ReturnType<typeof postTelegramSendMessage>> = {
+    ok: false,
+    retryable: false,
+    description: "No attempts executed",
+  };
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    last = await postTelegramSendMessage(token, payload);
+    if (last.ok) return last;
+    if (!last.retryable || attempt === maxAttempts) break;
+    const delayMs = last.retryAfterSec
+      ? Math.min(3000, last.retryAfterSec * 1000)
+      : 350 * attempt;
+    console.warn(
+      `[Telegram sendMessage] attempt ${attempt} failed (${last.description}), retrying in ${delayMs}ms`
+    );
+    await new Promise((r) => setTimeout(r, delayMs));
+  }
+  return last;
+}
+
 export async function sendTelegramMessage(params: {
   chatId: string | number;
   text: string;
@@ -39,61 +111,75 @@ export async function sendTelegramMessage(params: {
   const token = getTelegramBotToken();
   if (!token) return { ok: false };
 
-  const payload: Record<string, unknown> = {
+  const basePayload: Record<string, unknown> = {
     chat_id: params.chatId,
     text: params.text,
   };
   if (params.messageThreadId) {
-    payload.message_thread_id = params.messageThreadId;
+    basePayload.message_thread_id = params.messageThreadId;
   }
   if (params.replyMarkup) {
-    payload.reply_markup = params.replyMarkup;
-  }
-  if (params.parseMode) {
-    payload.parse_mode = params.parseMode;
+    basePayload.reply_markup = params.replyMarkup;
   }
 
-  try {
-    const res = await fetch(`${BOT_API_BASE}/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok && params.parseMode) {
-      // Retry without parse_mode in case user text contains unbalanced Markdown tokens.
-      const fallbackPayload: Record<string, unknown> = {
-        chat_id: params.chatId,
-        text: params.text.replace(/[*_`]/g, ""),
-      };
-      if (params.messageThreadId) {
-        fallbackPayload.message_thread_id = params.messageThreadId;
-      }
-      if (params.replyMarkup) {
-        fallbackPayload.reply_markup = params.replyMarkup;
-      }
-      const retryRes = await fetch(`${BOT_API_BASE}/bot${token}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(fallbackPayload),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!retryRes.ok) return { ok: false };
-      const retryJson = (await retryRes.json()) as {
-        ok?: boolean;
-        result?: { message_id?: number };
-      };
-      return { ok: Boolean(retryJson.ok), messageId: retryJson.result?.message_id };
-    }
-    if (!res.ok) return { ok: false };
-    const json = (await res.json()) as {
-      ok?: boolean;
-      result?: { message_id?: number };
+  const primaryPayload = params.parseMode
+    ? { ...basePayload, parse_mode: params.parseMode }
+    : basePayload;
+
+  const first = await sendWithRetry(token, primaryPayload, 3);
+  if (first.ok) return first;
+
+  // Retry without parse_mode in case text contains unbalanced Markdown/HTML tokens.
+  if (params.parseMode && first.status === 400) {
+    const plainPayload: Record<string, unknown> = {
+      ...basePayload,
+      text: params.text.replace(/[*_`]/g, ""),
     };
-    return { ok: Boolean(json.ok), messageId: json.result?.message_id };
-  } catch {
+    const second = await sendWithRetry(token, plainPayload, 2);
+    if (second.ok) return second;
+
+    // Last resort: drop reply_markup if Telegram rejected the inline keyboard.
+    if (params.replyMarkup && second.status === 400) {
+      const { reply_markup: _omit, ...textOnlyPayload } = plainPayload;
+      void _omit;
+      const third = await sendWithRetry(token, textOnlyPayload, 2);
+      if (third.ok) {
+        console.warn(
+          `[Telegram sendMessage] sent without reply_markup after 400 (${second.description})`
+        );
+        return third;
+      }
+      console.error("[Telegram sendMessage] failed after fallbacks:", {
+        chatId: params.chatId,
+        threadId: params.messageThreadId,
+        error: third.description,
+      });
+      return { ok: false };
+    }
+
+    console.error("[Telegram sendMessage] failed after plain retry:", {
+      chatId: params.chatId,
+      threadId: params.messageThreadId,
+      error: second.description,
+    });
     return { ok: false };
   }
+
+  // Also fallback without reply_markup if non-parseMode call got 400.
+  if (!params.parseMode && params.replyMarkup && first.status === 400) {
+    const { reply_markup: _omit, ...textOnlyPayload } = basePayload;
+    void _omit;
+    const second = await sendWithRetry(token, textOnlyPayload, 2);
+    if (second.ok) return second;
+  }
+
+  console.error("[Telegram sendMessage] failed:", {
+    chatId: params.chatId,
+    threadId: params.messageThreadId,
+    status: first.status,
+    error: first.description,
+  });
+  return { ok: false };
 }
 
 export async function sendTelegramDocument(params: {

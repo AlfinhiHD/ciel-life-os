@@ -1970,21 +1970,11 @@ export async function mutateFinanceProfile(
       amount,
       note: String(payload.note || "").trim().slice(0, 300),
       status: "open",
-      snoozedUntil: null,
       createdAt: new Date().toISOString(),
       paidAt: null,
     };
     await writeRawDiabloProfile(userId, { ...prof, debts: [nextDebt, ...debts] });
     return { ok: true, reply: `${type === "piutang" ? "Piutang" : "Utang"} ${person} dicatat.` };
-  }
-
-  if (action === "snooze_debt") {
-    const debtId = String(payload.debtId || "");
-    const days = Math.max(1, Number(payload.days) || 3);
-    const until = new Date(Date.now() + days * 86_400_000).toISOString();
-    const nextDebts = debts.map((d) => (d.id === debtId ? { ...d, snoozedUntil: until } : d));
-    await writeRawDiabloProfile(userId, { ...prof, debts: nextDebts });
-    return { ok: true, reply: `Pengingat ditunda ${days} hari.` };
   }
 
   if (action === "delete_debt") {
@@ -3097,7 +3087,6 @@ export async function upsertFinanceDebt(
     note: String(params.note || "").trim().slice(0, 300),
     status: "open",
     targetWalletId: String(params.targetWalletId || "").trim().slice(0, 40),
-    snoozedUntil: null,
     lastRemindedAt: null,
     createdAt: new Date().toISOString(),
     paidAt: null,

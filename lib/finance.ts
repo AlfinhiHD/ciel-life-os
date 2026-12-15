@@ -29,7 +29,6 @@ export interface DiabloDebt {
   note: string;
   status: "open" | "paid";
   targetWalletId?: string;
-  snoozedUntil?: string | null;
   lastRemindedAt?: string | null;
   createdAt?: string;
   paidAt?: string | null;
@@ -248,7 +247,6 @@ export interface UpcomingBillItem extends DiabloFixedCost {
 
 export interface OpenDebtItem extends DiabloDebt {
   ageDays: number;
-  isSnoozed: boolean;
   needsNag: boolean;
 }
 
@@ -1517,9 +1515,8 @@ export function computeReminders(
     .filter((d) => d.status !== "paid")
     .map((d) => {
       const ageDays = Math.max(0, Math.floor((now.getTime() - new Date(d.createdAt || now).getTime()) / DAY_MS));
-      const isSnoozed = Boolean(d.snoozedUntil && new Date(d.snoozedUntil).getTime() > now.getTime());
-      const needsNag = !isSnoozed && ageDays >= 3;
-      return { ...d, ageDays, isSnoozed, needsNag };
+      const needsNag = ageDays >= 3;
+      return { ...d, ageDays, needsNag };
     });
 
   const isPayday = wib.date === payday;
@@ -3257,15 +3254,13 @@ export function buildReminderTelegramMessage(
       const icon = d.type === "utang" ? "🔴" : "🟢";
       const amtStr = d.amount === null ? "nominal ?" : `*${formatRupiah(d.amount)}*`;
       const ageStr = d.ageDays > 0 ? ` • ${d.ageDays} hari` : "";
-      const snoozeStr = d.isSnoozed ? " _(snooze)_" : "";
-      return `${icon} ${d.type === "utang" ? "Utang" : "Piutang"} *${d.person}*: ${amtStr}${ageStr}${snoozeStr}`;
+      return `${icon} ${d.type === "utang" ? "Utang" : "Piutang"} *${d.person}*: ${amtStr}${ageStr}`;
     });
     sections.push(`🧾 *Utang & Piutang Belum Lunas (${debtsToShow.length}):*\n${dLines.join("\n")}`);
 
-    for (const d of debtsToShow.filter((x) => !x.isSnoozed).slice(0, 3)) {
+    for (const d of debtsToShow.slice(0, 3)) {
       buttons.push([
         { text: `✅ Lunas: ${d.person.slice(0, 14)}`, callback_data: `debt_lunas:${d.id}` },
-        { text: `⏰ Snooze 3h`, callback_data: `debt_snooze:${d.id}:3` },
       ]);
     }
   }
