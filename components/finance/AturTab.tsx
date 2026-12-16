@@ -123,77 +123,27 @@ export function AturTab({ ov, busy, onSaveProfile }: AturTabProps) {
         <AgentBadge name={draftAgent.name} />
       </div>
 
-      {/* LIVE VISUAL ALLOCATION VAULT */}
-      <section className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Simulasi Alokasi Bulanan
-            </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Estimasi jatah harian normal:{" "}
-              <strong className="font-mono tabular-nums text-[var(--sage)]">
-                ~{formatRp(estDailySafe)}/hari
-              </strong>
-            </p>
-          </div>
-          <div className="text-right">
-            <span className="text-[11px] text-[var(--text-muted)] block">Sisa Bebas Pakai</span>
-            <span className="text-lg font-bold font-mono tabular-nums text-[var(--sage)]">
-              {formatRp(netDiscretionary)}
-            </span>
-          </div>
-        </div>
-
-        <div className="h-2.5 w-full rounded-full bg-[var(--track-bg)] border border-[var(--border-subtle)] overflow-hidden flex">
-          {fixedPct > 0 && <div style={{ width: `${fixedPct}%` }} className="bg-[var(--coral)]" title="Tagihan Tetap" />}
-          {savePct > 0 && <div style={{ width: `${savePct}%` }} className="bg-[var(--amber)]" title="Alokasi Tabungan" />}
-          {freePct > 0 && <div style={{ width: `${freePct}%` }} className="bg-[var(--sage)]" title="Sisa Bebas Pakai" />}
-        </div>
-
-        <div className="flex flex-wrap gap-2 text-xs text-[var(--text-primary)]">
-          <span className="px-2.5 py-1 rounded-lg bg-[var(--inset)] border border-[var(--border-subtle)]">
-            Gaji: <strong className="font-mono tabular-nums">{formatRp(incomeNum)}</strong>
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--coral-tint)] border border-[var(--coral-border)]">
-            <span className="w-2 h-2 rounded-full bg-[var(--coral)] inline-block" />
-            Tagihan {fixedPct}%: <strong className="font-mono tabular-nums text-[var(--coral)]">{formatRp(totalFixed)}</strong>
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--amber-tint)] border border-[var(--amber-border)]">
-            <span className="w-2 h-2 rounded-full bg-[var(--amber)] inline-block" />
-            Tabungan {savePct}%: <strong className="font-mono tabular-nums text-[var(--amber)]">{formatRp(totalMonthlySavings)}</strong>
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--sage-tint)] border border-[var(--sage-border)]">
-            <span className="w-2 h-2 rounded-full bg-[var(--sage)] inline-block" />
-            Bebas {freePct}%
-          </span>
-        </div>
-
-        {excludedSinkingPots.length > 0 && (
-          <p className="text-[11px] text-[var(--text-muted)]">
-            {excludedSinkingPots.map((x) => `${x.potName} (${formatRp(x.monthly)}/bln)`).join(", ")} sudah dihitung di Tagihan Tetap agar tidak terpotong dua kali.
-          </p>
-        )}
-      </section>
-
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          await onSaveProfile({
-            ownerName: ownerName.trim(),
-            monthlyIncome: Number(monthlyIncome) || 0,
-            paydayDate: Math.min(28, Math.max(1, Number(paydayDate) || 25)),
-            fixedCosts: fixedCosts.map((c) => ({ ...c, amount: Number(c.amount) || 0 })),
-            agent: {
-              name: draftAgent.name,
-              userCall: draftAgent.userCall,
-              style: draftAgent.style,
-              customPrompt: draftAgent.customPrompt,
-            },
-          });
-        }}
-        className="space-y-4"
-      >
+      {/* 2-Column Desktop Workspace: Left Form + Right Sticky Live Simulation & Sync */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        <form
+          id="finance-atur-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await onSaveProfile({
+              ownerName: ownerName.trim(),
+              monthlyIncome: Number(monthlyIncome) || 0,
+              paydayDate: Math.min(28, Math.max(1, Number(paydayDate) || 25)),
+              fixedCosts: fixedCosts.map((c) => ({ ...c, amount: Number(c.amount) || 0 })),
+              agent: {
+                name: draftAgent.name,
+                userCall: draftAgent.userCall,
+                style: draftAgent.style,
+                customPrompt: draftAgent.customPrompt,
+              },
+            });
+          }}
+          className="xl:col-span-7 space-y-4 min-w-0"
+        >
         {/* Personalisasi Agen AI */}
         <section id="agen" className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4">
           <div>
@@ -578,47 +528,115 @@ export function AturTab({ ov, busy, onSaveProfile }: AturTabProps) {
           </div>
         </section>
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={busy}
-            className="px-5 py-2 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] font-semibold text-xs cursor-pointer disabled:opacity-50"
-          >
-            {busy ? "Menyimpan..." : "Simpan Pengaturan"}
-          </button>
-        </div>
-      </form>
-
-      {/* Akun & Koneksi Telegram */}
-      <section className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[var(--amber)]" aria-hidden="true" />
-            <span>Akun &amp; Koneksi Diablo Sync</span>
-          </h2>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--sage-tint)] text-[var(--sage)] border border-[var(--sage-border)]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)]" aria-hidden="true" />
-            <span>{ov.isDemo ? "Mode Demo" : "Aktif Terhubung"}</span>
-          </span>
-        </div>
-
-        <div className="p-3 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] flex items-center gap-3">
-          <AgentBadge name={draftAgent.name} />
-          <div>
-            <div className="font-semibold text-sm text-[var(--text-primary)] flex items-center gap-2">
-              <span>{displayName}</span>
-              {ov.telegramUsername && (
-                <span className="text-xs text-[var(--text-muted)] font-mono font-normal">
-                  (@{ov.telegramUsername})
-                </span>
-              )}
-            </div>
-            <div className="text-xs text-[var(--text-muted)] font-mono mt-0.5">
-              Siklus: Tgl {paydayDate} · DB: Neon Shared Public
-            </div>
+          <div className="flex justify-end xl:hidden">
+            <button
+              type="submit"
+              disabled={busy}
+              className="px-5 py-2 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] font-semibold text-xs cursor-pointer disabled:opacity-50"
+            >
+              {busy ? "Menyimpan..." : "Simpan Pengaturan"}
+            </button>
           </div>
-        </div>
-      </section>
+        </form>
+
+        {/* Right Sticky Column: Live Allocation Simulation + Save + Sync Status */}
+        <aside className="xl:col-span-5 xl:sticky xl:top-4 space-y-4 order-first xl:order-last min-w-0">
+          {/* LIVE VISUAL ALLOCATION VAULT */}
+          <section className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  Simulasi Alokasi Bulanan
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Estimasi jatah harian normal:{" "}
+                  <strong className="font-mono tabular-nums text-[var(--sage)]">
+                    ~{formatRp(estDailySafe)}/hari
+                  </strong>
+                </p>
+              </div>
+              <div className="text-right">
+                <span className="text-[11px] text-[var(--text-muted)] block">Sisa Bebas Pakai</span>
+                <span className="text-lg font-bold font-mono tabular-nums text-[var(--sage)]">
+                  {formatRp(netDiscretionary)}
+                </span>
+              </div>
+            </div>
+
+            <div className="h-2.5 w-full rounded-full bg-[var(--track-bg)] border border-[var(--border-subtle)] overflow-hidden flex">
+              {fixedPct > 0 && <div style={{ width: `${fixedPct}%` }} className="bg-[var(--coral)]" title="Tagihan Tetap" />}
+              {savePct > 0 && <div style={{ width: `${savePct}%` }} className="bg-[var(--amber)]" title="Alokasi Tabungan" />}
+              {freePct > 0 && <div style={{ width: `${freePct}%` }} className="bg-[var(--sage)]" title="Sisa Bebas Pakai" />}
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-xs text-[var(--text-primary)]">
+              <span className="px-2.5 py-1 rounded-lg bg-[var(--inset)] border border-[var(--border-subtle)]">
+                Gaji: <strong className="font-mono tabular-nums">{formatRp(incomeNum)}</strong>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--coral-tint)] border border-[var(--coral-border)]">
+                <span className="w-2 h-2 rounded-full bg-[var(--coral)] inline-block" />
+                Tagihan {fixedPct}%: <strong className="font-mono tabular-nums text-[var(--coral)]">{formatRp(totalFixed)}</strong>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--amber-tint)] border border-[var(--amber-border)]">
+                <span className="w-2 h-2 rounded-full bg-[var(--amber)] inline-block" />
+                Tabungan {savePct}%: <strong className="font-mono tabular-nums text-[var(--amber)]">{formatRp(totalMonthlySavings)}</strong>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--sage-tint)] border border-[var(--sage-border)]">
+                <span className="w-2 h-2 rounded-full bg-[var(--sage)] inline-block" />
+                Bebas {freePct}%
+              </span>
+            </div>
+
+            {excludedSinkingPots.length > 0 && (
+              <p className="text-[11px] text-[var(--text-muted)]">
+                {excludedSinkingPots.map((x) => `${x.potName} (${formatRp(x.monthly)}/bln)`).join(", ")} sudah dihitung di Tagihan Tetap agar tidak terpotong dua kali.
+              </p>
+            )}
+
+            <div className="hidden xl:flex pt-2 border-t border-[var(--border-subtle)]">
+              <button
+                type="submit"
+                form="finance-atur-form"
+                disabled={busy}
+                className="w-full py-2.5 px-4 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] font-semibold text-xs cursor-pointer hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-all"
+              >
+                {busy ? "Menyimpan..." : "Simpan Pengaturan"}
+              </button>
+            </div>
+          </section>
+
+          {/* Akun & Koneksi Telegram */}
+          <section className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[var(--amber)]" aria-hidden="true" />
+                <span>Akun &amp; Koneksi Diablo Sync</span>
+              </h2>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--sage-tint)] text-[var(--sage)] border border-[var(--sage-border)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)]" aria-hidden="true" />
+                <span>{ov.isDemo ? "Mode Demo" : "Aktif Terhubung"}</span>
+              </span>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] flex items-center gap-3">
+              <AgentBadge name={draftAgent.name} />
+              <div>
+                <div className="font-semibold text-sm text-[var(--text-primary)] flex items-center gap-2">
+                  <span>{displayName}</span>
+                  {ov.telegramUsername && (
+                    <span className="text-xs text-[var(--text-muted)] font-mono font-normal">
+                      (@{ov.telegramUsername})
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-[var(--text-muted)] font-mono mt-0.5">
+                  Siklus: Tgl {paydayDate} · DB: Neon Shared Public
+                </div>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

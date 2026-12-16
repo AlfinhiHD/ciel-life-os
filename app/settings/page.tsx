@@ -8,13 +8,16 @@ import {
   Bell,
   BookOpen,
   Check,
+  Clock,
   Database,
   Eye,
   EyeOff,
+  Image as ImageIcon,
   KeyRound,
   LogIn,
   LogOut,
   Moon,
+  RefreshCw,
   Send,
   ShieldCheck,
   Sparkles,
@@ -677,654 +680,674 @@ export default function SettingsPage() {
         </div>
       </header>
 
-      {/* 2x3 Compact Card Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-        {/* Card 1: Tema Mimikyu 4 Fase & Diablo Lucario */}
-        <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between gap-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-base font-bold leading-snug">
-                Tema Mimikyu 4 Fase &amp; Diablo Lucario
-              </h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Ikuti waktu WIB otomatis (Mimikyu 4-fase) atau kunci ke tema pilihan termasuk Lucario ala Diablo.
-              </p>
-            </div>
+      {/* Balanced 2-Column Independent Stack (no stretched row voids) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        {/* Left Column */}
+        <div className="space-y-4">
+          {/* Card 1: Tema Mimikyu 4 Fase & Diablo Lucario */}
+          <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold leading-snug">
+                  Tema Mimikyu 4 Fase &amp; Diablo Lucario
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Ikuti waktu WIB otomatis (Mimikyu 4-fase) atau kunci ke tema pilihan termasuk Lucario ala Diablo.
+                </p>
+              </div>
 
-            <div className="shrink-0 flex flex-wrap items-center justify-end gap-1.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)]">
-                <StatusDot tone={neonTone} />
-                <span>
-                  {loadingStatus
-                    ? "Cek..."
-                    : status?.neon.connected && isAuthenticated
-                      ? "Neon Sync"
-                      : "Lokal"}
+              <div className="shrink-0 flex flex-wrap items-center justify-end gap-1.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)]">
+                  <StatusDot tone={neonTone} />
+                  <span>
+                    {loadingStatus
+                      ? "Cek..."
+                      : status?.neon.connected && isAuthenticated
+                        ? "Neon Sync"
+                        : "Lokal"}
+                  </span>
                 </span>
-              </span>
-              <button
-                type="button"
-                onClick={handleToggleAutoWib}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-semibold text-[var(--text-secondary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)]"
-              >
-                <StatusDot tone={selectedTheme === "auto" ? "sage" : "amber"} />
-                <span>Auto WIB · {selectedTheme === "auto" ? "ON" : "MANUAL"}</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handleToggleAutoWib}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-semibold text-[var(--text-secondary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)]"
+                >
+                  <StatusDot tone={selectedTheme === "auto" ? "sage" : "amber"} />
+                  <span>Auto WIB · {selectedTheme === "auto" ? "ON" : "MANUAL"}</span>
+                </button>
+              </div>
             </div>
-          </div>
 
-          <div className="space-y-2.5">
-            {[
-              { cards: THEME_CARDS, gridClass: "grid-cols-2 sm:grid-cols-4", minH: "min-h-[108px]" },
-              { cards: LUCARIO_THEME_CARDS, gridClass: "grid-cols-2", minH: "min-h-[94px]" },
-            ].map((group, idx) => (
-              <div key={idx} className={`grid ${group.gridClass} gap-2.5`}>
-                {group.cards.map((card) => {
-                  const isActive = activePhase === card.key;
-                  return (
-                    <button
-                      key={card.key}
-                      type="button"
-                      onClick={() => applyTheme(card.key)}
-                      aria-pressed={isActive}
-                      style={{
-                        backgroundColor: card.cardBg,
-                        borderColor: isActive ? "var(--amber)" : card.cardBorder,
-                      }}
-                      className={`rounded-2xl border p-2.5 text-left flex flex-col justify-between ${group.minH} cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
-                        isActive ? "ring-1 ring-[var(--amber)]" : "hover:opacity-95"
-                      }`}
-                    >
-                      <div
+            <div className="space-y-2.5">
+              {[
+                { cards: THEME_CARDS, gridClass: "grid-cols-2 sm:grid-cols-4", minH: "min-h-[104px]" },
+                { cards: LUCARIO_THEME_CARDS, gridClass: "grid-cols-2", minH: "min-h-[88px]" },
+              ].map((group, idx) => (
+                <div key={idx} className={`grid ${group.gridClass} gap-2.5`}>
+                  {group.cards.map((card) => {
+                    const isActive = activePhase === card.key;
+                    return (
+                      <button
+                        key={card.key}
+                        type="button"
+                        onClick={() => applyTheme(card.key)}
+                        aria-pressed={isActive}
                         style={{
-                          backgroundColor: card.pillBg,
-                          borderColor: card.pillBorder,
+                          backgroundColor: card.cardBg,
+                          borderColor: isActive ? "var(--amber)" : card.cardBorder,
                         }}
-                        className="rounded-xl border px-2 py-1.5 flex items-center gap-1.5"
-                      >
-                        {card.dots.map((hex) => (
-                          <span
-                            key={hex}
-                            style={{ backgroundColor: hex }}
-                            className="w-3.5 h-3.5 rounded-full inline-block"
-                          />
-                        ))}
-                      </div>
-
-                      <div className="mt-2.5">
-                        <div
-                          style={{ color: card.textPrimary }}
-                          className="text-xs font-bold leading-tight"
-                        >
-                          {card.title}
-                        </div>
-                        <div
-                          style={{ color: card.textMuted }}
-                          className="text-[11px] tabular-nums mt-0.5"
-                        >
-                          {card.hours}
-                        </div>
-                        {isActive ? (
-                          <span className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[10px] font-bold">
-                            <Check className="w-2.5 h-2.5" strokeWidth={3} />
-                            Aktif
-                          </span>
-                        ) : null}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-
-            {/* Ukuran Teks Aplikasi */}
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <TypeIcon className="w-3.5 h-3.5 text-[var(--amber)] shrink-0" />
-                  <div className="text-xs font-semibold truncate">Ukuran Teks Aplikasi</div>
-                </div>
-                <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
-                  {FONT_SCALE_OPTIONS.find((f) => f.key === fontScale)?.desc || "16px"}
-                </span>
-              </div>
-              <div
-                role="radiogroup"
-                aria-label="Pilih ukuran teks aplikasi"
-                className="grid grid-cols-4 gap-1.5"
-              >
-                {FONT_SCALE_OPTIONS.map((opt) => {
-                  const selected = fontScale === opt.key;
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => applyFontScale(opt.key)}
-                      className={`px-2 py-1.5 rounded-xl border text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
-                        selected
-                          ? "bg-[var(--amber)] border-[var(--amber)] text-[var(--amber-ink)] font-bold"
-                          : "bg-[var(--surface)] border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--amber-border)]"
-                      }`}
-                    >
-                      <div className="text-xs leading-tight">{opt.label}</div>
-                      <div
-                        className={`text-[10px] font-mono mt-0.5 ${
-                          selected ? "opacity-85" : "text-[var(--text-muted)]"
+                        className={`rounded-2xl border p-2.5 text-left flex flex-col justify-between ${group.minH} cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
+                          isActive ? "ring-1 ring-[var(--amber)]" : "hover:opacity-95"
                         }`}
                       >
-                        {opt.desc}
-                      </div>
-                    </button>
-                  );
-                })}
+                        <div
+                          style={{
+                            backgroundColor: card.pillBg,
+                            borderColor: card.pillBorder,
+                          }}
+                          className="rounded-xl border px-2 py-1.5 flex items-center gap-1.5"
+                        >
+                          {card.dots.map((hex) => (
+                            <span
+                              key={hex}
+                              style={{ backgroundColor: hex }}
+                              className="w-3.5 h-3.5 rounded-full inline-block"
+                            />
+                          ))}
+                        </div>
+
+                        <div className="mt-2.5">
+                          <div
+                            style={{ color: card.textPrimary }}
+                            className="text-xs font-bold leading-tight"
+                          >
+                            {card.title}
+                          </div>
+                          <div
+                            style={{ color: card.textMuted }}
+                            className="text-[11px] tabular-nums mt-0.5"
+                          >
+                            {card.hours}
+                          </div>
+                          {isActive ? (
+                            <span className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[10px] font-bold">
+                              <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                              Aktif
+                            </span>
+                          ) : null}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+
+              {/* Ukuran Teks Aplikasi */}
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <TypeIcon className="w-3.5 h-3.5 text-[var(--amber)] shrink-0" />
+                    <div className="text-xs font-semibold truncate">Ukuran Teks Aplikasi</div>
+                  </div>
+                  <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                    {FONT_SCALE_OPTIONS.find((f) => f.key === fontScale)?.desc || "16px"}
+                  </span>
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-label="Pilih ukuran teks aplikasi"
+                  className="grid grid-cols-4 gap-1.5"
+                >
+                  {FONT_SCALE_OPTIONS.map((opt) => {
+                    const selected = fontScale === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => applyFontScale(opt.key)}
+                        className={`px-2 py-1.5 rounded-xl border text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
+                          selected
+                            ? "bg-[var(--amber)] border-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                            : "bg-[var(--surface)] border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--amber-border)]"
+                        }`}
+                      >
+                        <div className="text-xs leading-tight">{opt.label}</div>
+                        <div
+                          className={`text-[10px] font-mono mt-0.5 ${
+                            selected ? "opacity-85" : "text-[var(--text-muted)]"
+                          }`}
+                        >
+                          {opt.desc}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
+          </section>
 
-            {/* Personalisasi Stage & Kepribadian Ciel */}
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--amber)] shrink-0" />
-                  <div className="text-xs font-semibold truncate">
-                    Personalisasi Stage &amp; Kepribadian Ciel
+          {/* Card 3: Notifikasi & Sync 2 Arah */}
+          <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
+            <h2 className="text-base font-bold leading-snug">Notifikasi &amp; Sync 2 Arah</h2>
+
+            <div className="space-y-2">
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 flex-1 flex items-start gap-2.5">
+                  <Send className="w-4 h-4 text-[var(--sage)] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      Telegram Ciel HQ (
+                      <a
+                        href={botUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[var(--amber)] hover:underline"
+                      >
+                        @{botUsername}
+                      </a>
+                      )
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      {topicsConfigured}/5 Topics aktif · {hqConfigured ? "HQ terhubung" : "HQ Group belum diset"} · Sync 2-arah
+                    </div>
                   </div>
                 </div>
-                <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                <div className="shrink-0 flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
+                    <StatusDot tone={tgTone} />
+                    <span>{tgBadge}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleTestIntegration("telegram")}
+                    disabled={testingTarget === "telegram"}
+                    className="px-2.5 py-1 rounded-full bg-[var(--elevated)] hover:bg-[var(--active)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)]"
+                  >
+                    {testingTarget === "telegram" ? "Mengirim..." : "Test Bot"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 flex-1 flex items-start gap-2.5">
+                  <Bell className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      Web Push PWA (VAPID · Rp 0)
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      {vapidReady ? "VAPID aktif" : "VAPID belum diset"} · {subCount} perangkat tersimpan
+                    </div>
+                  </div>
+                </div>
+                <div className="shrink-0 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleWebPushClick}
+                    disabled={subscribingPush}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] hover:bg-[var(--active)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)]"
+                  >
+                    <StatusDot tone={pushTone} />
+                    <span>{pushLabel}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleTestIntegration("push")}
+                    disabled={testingTarget === "push"}
+                    className="px-2.5 py-1 rounded-full bg-[var(--elevated)] hover:bg-[var(--active)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)]"
+                  >
+                    {testingTarget === "push" ? "Mengirim..." : "Test Push"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex items-start gap-2.5">
+                  <Moon className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      Quiet Hours &amp; Jadwal Tidur
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      Senyapkan notif non-urgent · 23:00-04:30{status?.cron.secretConfigured ? " · Cron siap" : ""}
+                    </div>
+                  </div>
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium tabular-nums">
+                  <StatusDot tone={status?.cron.secretConfigured ? "sage" : "amber"} />
+                  <span>23:00-04:30</span>
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* Card 5: Jadwal Sholat & Next Development */}
+          <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
+            <h2 className="text-base font-bold leading-snug">Jadwal Sholat &amp; Next Development</h2>
+
+            <div className="space-y-2">
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex items-start gap-2.5">
+                  <Clock className="w-4 h-4 text-[var(--sage)] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      Kota Sholat: {sholatCity} ({status?.sholat.apiProvider || "MyQuran / Kemenag"})
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      Auto-fetch Subuh s.d. Isya harian ke #briefing
+                    </div>
+                  </div>
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
+                  <StatusDot tone="sage" />
+                  <span>Sync Harian</span>
+                </span>
+              </div>
+
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex items-start gap-2.5">
+                  <Sparkles className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      Smartwatch Sync (Huawei Watch Fit 5 · Strava)
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      Integrasi wearable otomatis &amp; batas burn kalori ditunda ke Next Development
+                    </div>
+                  </div>
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--amber)]">
+                  <StatusDot tone="amber" />
+                  <span>Next Dev</span>
+                </span>
+              </div>
+
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex items-start gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      English Voice Practice (STT / TTS)
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      Latihan speaking &amp; shadowing modul English masuk ke Next Development
+                    </div>
+                  </div>
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--amber)]">
+                  <StatusDot tone="amber" />
+                  <span>Next Dev</span>
+                </span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* Right Column */}
+        <div className="space-y-4">
+          {/* Card 2A: Personalisasi Stage & Kepribadian Ciel */}
+          <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Sparkles className="w-4 h-4 text-[var(--amber)] shrink-0" />
+                <h2 className="text-base font-bold leading-snug truncate">
+                  Personalisasi Stage &amp; Kepribadian Ciel
+                </h2>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-secondary)] shrink-0">
+                <StatusDot tone={liveMotion ? "sage" : "amber"} />
+                <span>
                   {stageMood === "caring" ? "Caring" : "Tsundere"} ·{" "}
                   {liveMotion ? "Motion ON" : "Motion OFF"}
                 </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div className="rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] p-2 space-y-1.5">
-                  <div className="text-[11px] font-medium text-[var(--text-muted)]">
-                    Kepribadian / Mood Ciel
-                  </div>
-                  <div
-                    role="radiogroup"
-                    aria-label="Kepribadian Ciel"
-                    className="grid grid-cols-2 gap-1"
-                  >
-                    {(
-                      [
-                        { key: "caring", label: "Caring" },
-                        { key: "tsundere", label: "Tsundere" },
-                      ] as const
-                    ).map((m) => {
-                      const active = stageMood === m.key;
-                      return (
-                        <button
-                          key={m.key}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          onClick={() => void applyStageMood(m.key)}
-                          className={`py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
-                            active
-                              ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
-                              : "bg-[var(--inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                          }`}
-                        >
-                          {m.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] p-2 space-y-1.5">
-                  <div className="text-[11px] font-medium text-[var(--text-muted)]">
-                    Live Motion Stage
-                  </div>
-                  <div className="grid grid-cols-2 gap-1">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={liveMotion}
-                      onClick={() => toggleLiveMotion(!liveMotion)}
-                      className={`py-1 px-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
-                        liveMotion
-                          ? "bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)] font-bold"
-                          : "bg-[var(--inset)] border border-[var(--border-subtle)] text-[var(--text-muted)]"
-                      }`}
-                    >
-                      <StatusDot tone={liveMotion ? "sage" : "muted"} />
-                      <span>{liveMotion ? "Motion ON" : "Motion OFF"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        applyStageView(stageView === "cutout" ? "scene" : "cutout")
-                      }
-                      aria-pressed={stageView === "cutout"}
-                      className={`py-1 px-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
-                        stageView === "cutout"
-                          ? "bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] font-bold"
-                          : "bg-[var(--inset)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {stageView === "cutout" ? "2.5D Cutout" : "Scene Penuh"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Card 2: Profil Antropometri & Target Nutrisi */}
-        <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold">Profil Antropometri &amp; Target Nutrisi</h2>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)]">
-                <StatusDot tone={neonTone} />
-                <span>
-                  {loadingStatus ? "Cek..." : status?.neon.connected ? "Neon DB" : "Demo"}
-                </span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)]">
-                <StatusDot tone="amber" />
-                <span>Mifflin + TKPI</span>
               </span>
             </div>
-          </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5">
-              <div className="text-[11px] text-[var(--text-muted)]">Tinggi / Berat</div>
-              <div className="text-sm font-bold tabular-nums mt-0.5">
-                {heightCm} cm · {weightKg} kg
-              </div>
-            </div>
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5">
-              <div className="text-[11px] text-[var(--text-muted)]">Lingkar Perut</div>
-              <div className="text-sm font-bold tabular-nums mt-0.5">
-                {waistCm} cm (WHO {whoLimit})
-              </div>
-            </div>
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5">
-              <div className="text-[11px] text-[var(--text-muted)]">Target Energi</div>
-              <div className="text-sm font-bold tabular-nums mt-0.5">
-                {targetKcal.toLocaleString("id-ID")} kcal ({GOAL_LABEL[goalMode]})
-              </div>
-            </div>
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5">
-              <div className="text-[11px] text-[var(--text-muted)]">Protein ISSN</div>
-              <div className="text-sm font-bold tabular-nums mt-0.5">
-                {proteinTargetG} g / hari
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-            <span>
-              Adaptive TDEE aktif
-              {adaptiveTdee ? ` (${adaptiveTdee.toLocaleString("id-ID")} kcal)` : ""}: kalibrasi
-              otomatis mingguan dari tren berat badan.
-            </span>
-            <Link
-              href="/onboarding"
-              className="inline-flex items-center gap-1 font-semibold text-[var(--amber)] hover:underline shrink-0"
-            >
-              <span>Ubah di /onboarding</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-        </section>
-
-        {/* Card 3: Notifikasi & Sync 2 Arah */}
-        <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between gap-2.5">
-          <h2 className="text-base font-bold">Notifikasi &amp; Sync 2 Arah</h2>
-
-          <div className="space-y-2">
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0 flex-1 flex items-start gap-2.5">
-                <Send className="w-4 h-4 text-[var(--sage)] shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">
-                    Telegram Ciel HQ (
-                    <a
-                      href={botUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[var(--amber)] hover:underline"
-                    >
-                      @{botUsername}
-                    </a>
-                    )
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    {topicsConfigured}/5 Topics aktif · {hqConfigured ? "HQ terhubung" : "HQ Group belum diset"} · Sync 2-arah
-                  </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-2">
+                <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                  Kepribadian / Mood Ciel
                 </div>
-              </div>
-              <div className="shrink-0 flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
-                  <StatusDot tone={tgTone} />
-                  <span>{tgBadge}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleTestIntegration("telegram")}
-                  disabled={testingTarget === "telegram"}
-                  className="px-2.5 py-1 rounded-full bg-[var(--elevated)] hover:bg-[var(--active)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)]"
+                <div
+                  role="radiogroup"
+                  aria-label="Kepribadian Ciel"
+                  className="grid grid-cols-2 gap-1.5"
                 >
-                  {testingTarget === "telegram" ? "Mengirim..." : "Test Bot"}
-                </button>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0 flex-1 flex items-start gap-2.5">
-                <Bell className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">
-                    Web Push PWA (VAPID · Rp 0)
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    {vapidReady ? "VAPID aktif" : "VAPID belum diset"} · {subCount} perangkat tersimpan
-                  </div>
-                </div>
-              </div>
-              <div className="shrink-0 flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleWebPushClick}
-                  disabled={subscribingPush}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] hover:bg-[var(--active)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)]"
-                >
-                  <StatusDot tone={pushTone} />
-                  <span>{pushLabel}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleTestIntegration("push")}
-                  disabled={testingTarget === "push"}
-                  className="px-2.5 py-1 rounded-full bg-[var(--elevated)] hover:bg-[var(--active)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)]"
-                >
-                  {testingTarget === "push" ? "Mengirim..." : "Test Push"}
-                </button>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
-              <div className="min-w-0 flex items-start gap-2.5">
-                <Moon className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">
-                    Quiet Hours &amp; Jadwal Tidur
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    Senyapkan notif non-urgent · 23:00-04:30{status?.cron.secretConfigured ? " · Cron siap" : ""}
-                  </div>
-                </div>
-              </div>
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium tabular-nums">
-                <StatusDot tone={status?.cron.secretConfigured ? "sage" : "amber"} />
-                <span>23:00-04:30</span>
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* Card 4: AI Provider & Portfolio Demo Mode */}
-        <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold">AI Provider &amp; Portfolio Demo Mode</h2>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] shrink-0">
-              <StatusDot tone={isDemo ? "amber" : "sage"} />
-              <span>Public Demo: {isDemo ? "ON" : "OFF"}</span>
-            </span>
-          </div>
-
-          <div className="space-y-2">
-            <form
-              onSubmit={handleByokSubmit}
-              className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2"
-            >
-              <div className="min-w-0 flex-1 flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-[var(--amber)] shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <label
-                    htmlFor="byok-gemini-key"
-                    className="block text-[11px] text-[var(--text-muted)]"
-                  >
-                    BYOK Gemini API Key
-                  </label>
-                  <input
-                    id="byok-gemini-key"
-                    ref={keyInputRef}
-                    type={showKey ? "text" : "password"}
-                    value={byokKey}
-                    readOnly={!editingKey}
-                    onFocus={() => {
-                      if (!editingKey) setEditingKey(true);
-                    }}
-                    onChange={(e) => {
-                      setByokKey(e.target.value);
-                      if (!editingKey) setEditingKey(true);
-                    }}
-                    placeholder="AIzaSy... (opsional BYOK Gemini Key)"
-                    className="w-full bg-transparent text-xs font-mono font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-                  />
+                  {(
+                    [
+                      { key: "caring", label: "Caring" },
+                      { key: "tsundere", label: "Tsundere" },
+                    ] as const
+                  ).map((m) => {
+                    const active = stageMood === m.key;
+                    return (
+                      <button
+                        key={m.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => void applyStageMood(m.key)}
+                        className={`py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
+                          active
+                            ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                            : "bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                {byokKey ? (
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-2">
+                <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                  Live Motion Stage
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setShowKey((v) => !v)}
-                    aria-label={showKey ? "Sembunyikan API Key" : "Tampilkan API Key"}
-                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--elevated)] cursor-pointer"
+                    role="switch"
+                    aria-checked={liveMotion}
+                    onClick={() => toggleLiveMotion(!liveMotion)}
+                    className={`py-1.5 px-2 rounded-xl text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
+                      liveMotion
+                        ? "bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)] font-bold"
+                        : "bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text-muted)]"
+                    }`}
                   >
-                    {showKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    <StatusDot tone={liveMotion ? "sage" : "muted"} />
+                    <span>{liveMotion ? "Motion ON" : "Motion OFF"}</span>
                   </button>
-                ) : null}
-                <button
-                  type="submit"
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
-                    editingKey
-                      ? "bg-[var(--amber)] text-[var(--amber-ink)]"
-                      : "bg-[var(--elevated)] border border-[var(--border-default)] text-[var(--text-primary)] hover:bg-[var(--active)]"
-                  }`}
-                >
-                  {editingKey || !savedByokKey ? "Simpan Key" : "Ubah Key"}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      applyStageView(stageView === "cutout" ? "scene" : "cutout")
+                    }
+                    aria-pressed={stageView === "cutout"}
+                    className={`py-1.5 px-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
+                      stageView === "cutout"
+                        ? "bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] font-bold"
+                        : "bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {stageView === "cutout" ? "2.5D Cutout" : "Scene Penuh"}
+                  </button>
+                </div>
               </div>
-            </form>
+            </div>
+          </section>
 
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
-              <div className="min-w-0 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[var(--amber)] shrink-0" />
-                <span className="text-xs font-semibold truncate">
-                  Primary AI: {status?.ai.geminiModel || "gemini-3-flash-preview"}
+          {/* Card 2B: Profil Antropometri & Target Nutrisi */}
+          <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold leading-snug">
+                Profil Antropometri &amp; Target Nutrisi
+              </h2>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)]">
+                  <StatusDot tone={neonTone} />
+                  <span>
+                    {loadingStatus ? "Cek..." : status?.neon.connected ? "Neon DB" : "Demo"}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)]">
+                  <StatusDot tone="amber" />
+                  <span>Mifflin + TKPI</span>
                 </span>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
-                <StatusDot tone={geminiTone} />
-                <span>{geminiBadge}</span>
-              </span>
             </div>
 
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
-              <span className="text-xs font-semibold truncate">
-                Fallback: Groq ({groqReady ? "ON" : "OFF"}) / OpenRouter ({openRouterReady ? "ON" : "OFF"})
-              </span>
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
-                <StatusDot tone={loadingStatus ? "muted" : fallbackAny ? "sage" : "amber"} />
-                <span>{loadingStatus ? "Cek..." : fallbackAny ? "Auto 429" : "Belum Diset"}</span>
-              </span>
-            </div>
-          </div>
-
-          <p className="text-[11px] text-[var(--text-muted)]">
-            Voice practice hanya aktif di modul English Speaking (Next Phase) untuk hemat token.
-          </p>
-        </section>
-
-        {/* Card 5: Jadwal Sholat & Next Development */}
-        <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between gap-2.5">
-          <h2 className="text-base font-bold">Jadwal Sholat &amp; Next Development</h2>
-
-          <div className="space-y-2">
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
-              <div className="min-w-0">
-                <div className="text-xs font-semibold truncate">
-                  Kota Sholat: {sholatCity} ({status?.sholat.apiProvider || "MyQuran / Kemenag"})
-                </div>
-                <div className="text-[11px] text-[var(--text-muted)] truncate">
-                  Auto-fetch Subuh s.d. Isya harian ke #briefing
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5">
+                <div className="text-[11px] text-[var(--text-muted)]">Tinggi / Berat</div>
+                <div className="text-sm font-bold tabular-nums mt-0.5">
+                  {heightCm} cm · {weightKg} kg
                 </div>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
-                <StatusDot tone="sage" />
-                <span>Sync Harian</span>
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5">
+                <div className="text-[11px] text-[var(--text-muted)]">Lingkar Perut</div>
+                <div className="text-sm font-bold tabular-nums mt-0.5">
+                  {waistCm} cm (WHO {whoLimit})
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5">
+                <div className="text-[11px] text-[var(--text-muted)]">Target Energi</div>
+                <div className="text-sm font-bold tabular-nums mt-0.5">
+                  {targetKcal.toLocaleString("id-ID")} kcal ({GOAL_LABEL[goalMode]})
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5">
+                <div className="text-[11px] text-[var(--text-muted)]">Protein ISSN</div>
+                <div className="text-sm font-bold tabular-nums mt-0.5">
+                  {proteinTargetG} g / hari
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-1 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+              <span>
+                Adaptive TDEE aktif
+                {adaptiveTdee ? ` (${adaptiveTdee.toLocaleString("id-ID")} kcal)` : ""}: kalibrasi
+                otomatis mingguan dari tren berat badan.
+              </span>
+              <Link
+                href="/onboarding"
+                className="inline-flex items-center gap-1 font-semibold text-[var(--amber)] hover:underline shrink-0"
+              >
+                <span>Ubah di /onboarding</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+          </section>
+
+          {/* Card 4: AI Provider & Portfolio Demo Mode */}
+          <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold leading-snug">AI Provider &amp; Portfolio Demo Mode</h2>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] shrink-0">
+                <StatusDot tone={isDemo ? "amber" : "sage"} />
+                <span>Public Demo: {isDemo ? "ON" : "OFF"}</span>
               </span>
             </div>
 
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
-              <div className="min-w-0 flex items-start gap-2.5">
-                <Sparkles className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">
-                    Smartwatch Sync (Huawei Watch Fit 5 · Strava)
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    Integrasi wearable otomatis &amp; batas burn kalori ditunda ke Next Development
+            <div className="space-y-2">
+              <form
+                onSubmit={handleByokSubmit}
+                className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0 flex-1 flex items-center gap-2.5">
+                  <KeyRound className="w-4 h-4 text-[var(--amber)] shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor="byok-gemini-key"
+                      className="block text-[11px] text-[var(--text-muted)]"
+                    >
+                      BYOK Gemini API Key
+                    </label>
+                    <input
+                      id="byok-gemini-key"
+                      ref={keyInputRef}
+                      type={showKey ? "text" : "password"}
+                      value={byokKey}
+                      readOnly={!editingKey}
+                      onFocus={() => {
+                        if (!editingKey) setEditingKey(true);
+                      }}
+                      onChange={(e) => {
+                        setByokKey(e.target.value);
+                        if (!editingKey) setEditingKey(true);
+                      }}
+                      placeholder="AIzaSy... (opsional BYOK Gemini Key)"
+                      className="w-full bg-transparent text-xs font-mono font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                    />
                   </div>
                 </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {byokKey ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowKey((v) => !v)}
+                      aria-label={showKey ? "Sembunyikan API Key" : "Tampilkan API Key"}
+                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--elevated)] cursor-pointer"
+                    >
+                      {showKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  ) : null}
+                  <button
+                    type="submit"
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)] ${
+                      editingKey
+                        ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                        : "bg-[var(--elevated)] border border-[var(--border-default)] text-[var(--text-primary)] hover:bg-[var(--active)]"
+                    }`}
+                  >
+                    {editingKey || !savedByokKey ? "Simpan Key" : "Ubah Key"}
+                  </button>
+                </div>
+              </form>
+
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex items-center gap-2.5">
+                  <Sparkles className="w-4 h-4 text-[var(--amber)] shrink-0" />
+                  <span className="text-xs font-semibold truncate">
+                    Primary AI: {status?.ai.geminiModel || "gemini-3-flash-preview"}
+                  </span>
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
+                  <StatusDot tone={geminiTone} />
+                  <span>{geminiBadge}</span>
+                </span>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--amber)]">
-                <StatusDot tone="amber" />
-                <span>Next Dev</span>
-              </span>
+
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex items-center gap-2.5">
+                  <RefreshCw className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                  <span className="text-xs font-semibold truncate">
+                    Fallback: Groq ({groqReady ? "ON" : "OFF"}) / OpenRouter ({openRouterReady ? "ON" : "OFF"})
+                  </span>
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
+                  <StatusDot tone={loadingStatus ? "muted" : fallbackAny ? "sage" : "amber"} />
+                  <span>{loadingStatus ? "Cek..." : fallbackAny ? "Auto 429" : "Belum Diset"}</span>
+                </span>
+              </div>
             </div>
 
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
-              <div className="min-w-0 flex items-start gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">
-                    English Voice Practice (STT / TTS)
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    Latihan speaking &amp; shadowing modul English masuk ke Next Development
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Voice practice hanya aktif di modul English Speaking (Next Phase) untuk hemat token.
+            </p>
+          </section>
+
+          {/* Card 6: Repositori Belajar, Catatan & Media */}
+          <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
+            <h2 className="text-base font-bold leading-snug">Repositori Belajar, Catatan &amp; Media</h2>
+
+            <div className="space-y-2">
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex items-start gap-2.5">
+                  <BookOpen className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      Konten Belajar: github.com/AlfinhiHD/ciel-learn
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      Fetch Markdown &amp; Quiz via cache (0 MB di Neon DB)
+                    </div>
                   </div>
                 </div>
+                <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium tabular-nums">
+                  <StatusDot tone={loadingStatus && loadingSnapshot ? "muted" : coursesCount > 0 ? "sage" : "amber"} />
+                  <span>{coursesCount} kursus</span>
+                </span>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--amber)]">
-                <StatusDot tone="amber" />
-                <span>Next Dev</span>
-              </span>
-            </div>
-          </div>
-        </section>
 
-        {/* Card 6: Repositori Belajar, Catatan & Media */}
-        <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between gap-2.5">
-          <h2 className="text-base font-bold">Repositori Belajar, Catatan &amp; Media</h2>
-
-          <div className="space-y-2">
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
-              <div className="min-w-0 flex items-start gap-2.5">
-                <BookOpen className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">
-                    Konten Belajar: github.com/AlfinhiHD/ciel-learn
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    Fetch Markdown &amp; Quiz via cache (0 MB di Neon DB)
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex items-start gap-2.5">
+                  <Wallet className="w-4 h-4 text-[var(--sage)] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      Diablo Shared DB (Finance Sync)
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      {status?.diablo.sharedDbConnected
+                        ? "Native Ciel Finance (Shared Neon public.*)"
+                        : "Menunggu koneksi Neon public.user_profiles"}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium tabular-nums">
-                <StatusDot tone={loadingStatus && loadingSnapshot ? "muted" : coursesCount > 0 ? "sage" : "amber"} />
-                <span>{coursesCount} kursus</span>
-              </span>
-            </div>
-
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
-              <div className="min-w-0 flex items-start gap-2.5">
-                <Wallet className="w-4 h-4 text-[var(--sage)] shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">
-                    Diablo Shared DB (Finance Sync)
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    {status?.diablo.sharedDbConnected
-                      ? "Native Ciel Finance (Shared Neon public.*)"
-                      : "Menunggu koneksi Neon public.user_profiles"}
-                  </div>
-                </div>
-              </div>
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium tabular-nums">
-                <StatusDot
-                  tone={
-                    loadingStatus
-                      ? "muted"
+                <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium tabular-nums">
+                  <StatusDot
+                    tone={
+                      loadingStatus
+                        ? "muted"
+                        : diabloConnected
+                          ? "sage"
+                          : status?.neon.configured
+                            ? "coral"
+                            : "amber"
+                    }
+                  />
+                  <span>
+                    {loadingStatus
+                      ? "Cek..."
                       : diabloConnected
-                        ? "sage"
-                        : status?.neon.configured
-                          ? "coral"
-                          : "amber"
-                  }
-                />
-                <span>
-                  {loadingStatus
-                    ? "Cek..."
-                    : diabloConnected
-                      ? `${walletsCount} dompet`
-                      : "Offline"}
+                        ? `${walletsCount} dompet`
+                        : "Offline"}
+                  </span>
                 </span>
-              </span>
-            </div>
+              </div>
 
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
-              <div className="min-w-0 flex items-start gap-2.5">
-                <Database className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">
-                    Saku Catatan Materi (Built-in Markdown)
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    Simpan per bab di Neon DB + Export .md · Mode Kanan/Bawah
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex items-start gap-2.5">
+                  <Database className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      Saku Catatan Materi (Built-in Markdown)
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      Simpan per bab di Neon DB + Export .md · Mode Kanan/Bawah
+                    </div>
                   </div>
                 </div>
-              </div>
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
-                <StatusDot tone={neonTone} />
-                <span>
-                  {loadingStatus
-                    ? "Cek..."
-                    : status?.neon.connected
-                      ? isAuthenticated
-                        ? "Neon Aktif"
-                        : "Demo"
-                      : "Lokal"}
+                <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
+                  <StatusDot tone={neonTone} />
+                  <span>
+                    {loadingStatus
+                      ? "Cek..."
+                      : status?.neon.connected
+                        ? isAuthenticated
+                          ? "Neon Aktif"
+                          : "Demo"
+                        : "Lokal"}
+                  </span>
                 </span>
-              </span>
-            </div>
-
-            <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2.5">
-              <div className="min-w-0">
-                <div className="text-xs font-semibold truncate">
-                  Storage Media Chat: Telegram file_id Proxy (0 MB DB)
-                </div>
-                <div className="text-[11px] text-[var(--text-muted)] truncate">
-                  Foto makanan &amp; struk lewat Telegram Bot API
-                </div>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
-                <StatusDot tone={loadingStatus ? "muted" : tgConfigured ? "sage" : "amber"} />
-                <span>{tgConfigured ? "TG Proxy · Rp 0" : "Standby"}</span>
-              </span>
+
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex items-start gap-2.5">
+                  <ImageIcon className="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      Storage Media Chat: Telegram file_id Proxy (0 MB DB)
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      Foto makanan &amp; struk lewat Telegram Bot API
+                    </div>
+                  </div>
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-[11px] font-medium">
+                  <StatusDot tone={loadingStatus ? "muted" : tgConfigured ? "sage" : "amber"} />
+                  <span>{tgConfigured ? "TG Proxy · Rp 0" : "Standby"}</span>
+                </span>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     </CielShell>
   );

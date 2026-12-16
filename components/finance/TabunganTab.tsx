@@ -555,7 +555,7 @@ export function TabunganTab({
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {pots.map((pot) => {
                   const target = Number(pot.target) || 0;
                   const saved = Number(pot.saved) || 0;
@@ -873,7 +873,7 @@ export function TabunganTab({
                 Belum ada tagihan tetap. Tambahkan di tab Atur.
               </p>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
                 {upcomingBills.map((b) => (
                   <div
                     key={b.id}
@@ -1625,7 +1625,7 @@ export function TabunganTab({
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {filteredPlannedWishlists.map((w) => {
                   const pct = w.price > 0 ? Math.min(100, Math.round(((w.saved || 0) / w.price) * 100)) : 0;
                   return (

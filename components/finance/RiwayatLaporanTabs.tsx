@@ -219,156 +219,196 @@ export function RiwayatTab({
         </div>
       </div>
 
-      {/* UNIFIED COMPACT FILTER CARD */}
-      <section className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 space-y-2.5">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-            <input
-              type="text"
-              aria-label="Cari transaksi"
-              placeholder="Cari transaksi (kopi, makan, tagihan)..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 bg-[var(--inset)] border border-[var(--border-default)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
-            />
-          </div>
+      {/* DESKTOP 2-COLUMN SPLIT: Sticky Filter Rail + Scannable Feed */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        <div className="xl:col-span-4 xl:sticky xl:top-4 space-y-3">
+          {/* UNIFIED COMPACT FILTER CARD */}
+          <section className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 space-y-2.5">
+            <div className="flex flex-col sm:flex-row xl:flex-col items-stretch sm:items-center xl:items-stretch gap-2">
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <input
+                  type="text"
+                  aria-label="Cari transaksi"
+                  placeholder="Cari transaksi (kopi, makan, tagihan)..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-8 pr-3 py-1.5 bg-[var(--inset)] border border-[var(--border-default)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
+                />
+              </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {availableCategories.length > 0 && (
-              <select
-                aria-label="Pilih kategori"
-                value={activeCategory}
-                onChange={(e) => setFilterCategory(e.target.value)}
-                className="flex-1 sm:flex-none px-2.5 py-1.5 bg-[var(--inset)] border border-[var(--border-default)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
-              >
-                <option value="ALL">Semua Kategori</option>
-                {availableCategories.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
-            )}
+              <div className="grid grid-cols-2 sm:flex xl:grid xl:grid-cols-2 items-center gap-2 shrink-0">
+                {availableCategories.length > 0 && (
+                  <select
+                    aria-label="Pilih kategori"
+                    value={activeCategory}
+                    onChange={(e) => setFilterCategory(e.target.value)}
+                    className="w-full sm:w-auto xl:w-full px-2.5 py-1.5 bg-[var(--inset)] border border-[var(--border-default)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
+                  >
+                    <option value="ALL">Semua Kategori</option>
+                    {availableCategories.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                )}
 
-            <select
-              aria-label="Pilih periode siklus"
-              value={activePeriodKey}
-              onChange={(e) => onFilterPeriodChange(e.target.value)}
-              className="flex-1 sm:flex-none px-2.5 py-1.5 bg-[var(--inset)] border border-[var(--border-default)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
-            >
-              {periods.map((p) => (
-                <option key={p.key} value={p.key}>
-                  {p.shortLabel} ({p.txCount})
-                </option>
-              ))}
-              <option value="ALL">Semua Periode ({ov.transactions.length})</option>
-            </select>
-          </div>
-        </div>
+                <select
+                  aria-label="Pilih periode siklus"
+                  value={activePeriodKey}
+                  onChange={(e) => onFilterPeriodChange(e.target.value)}
+                  className="w-full sm:w-auto xl:w-full px-2.5 py-1.5 bg-[var(--inset)] border border-[var(--border-default)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
+                >
+                  {periods.map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {p.shortLabel} ({p.txCount})
+                    </option>
+                  ))}
+                  <option value="ALL">Semua Periode ({ov.transactions.length})</option>
+                </select>
+              </div>
+            </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {["ALL", "INCOME", "NEED", "WANT", "GIFT", "ASSET"].map((intent) => {
-              const active = filterIntent === intent;
-              const label = intent === "ALL" ? "Semua" : intent === "INCOME" ? "Masuk" : intent;
-              return (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {["ALL", "INCOME", "NEED", "WANT", "GIFT", "ASSET"].map((intent) => {
+                  const active = filterIntent === intent;
+                  const label = intent === "ALL" ? "Semua" : intent === "INCOME" ? "Masuk" : intent;
+                  return (
+                    <button
+                      key={intent}
+                      type="button"
+                      onClick={() => setFilterIntent(intent)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                        active
+                          ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                          : "bg-[var(--inset)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {hasActiveFilters && (
                 <button
-                  key={intent}
                   type="button"
-                  onClick={() => setFilterIntent(intent)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                    active
-                      ? "bg-[var(--amber)] text-[var(--amber-ink)]"
-                      : "bg-[var(--inset)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                  onClick={resetAllFilters}
+                  className="text-xs font-semibold text-[var(--amber)] hover:underline px-2 py-1 cursor-pointer"
+                >
+                  Reset filter
+                </button>
+              )}
+            </div>
+
+            {ov.wallets.length > 0 && (
+              <>
+                <ScrollTabs
+                  fadeColor="var(--surface)"
+                  wrapperClassName="xl:hidden pt-2 border-t border-[var(--border-subtle)]"
+                  className="gap-1.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onFilterWalletChange("ALL")}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 border flex items-center gap-1.5 cursor-pointer ${
+                      filterWallet === "ALL"
+                        ? "bg-[var(--active)] text-[var(--text-primary)] border-[var(--border-default)]"
+                        : "bg-[var(--inset)] text-[var(--text-muted)] border-[var(--border-subtle)]"
+                    }`}
+                  >
+                    <span>Semua Dana</span>
+                    <span className="text-[11px] font-mono tabular-nums">{periodTransactions.length}</span>
+                  </button>
+                  {ov.wallets.map((w) => {
+                    const count = periodTransactions.filter((t) => t.walletId === w.id).length;
+                    const active = filterWallet === w.id;
+                    return (
+                      <button
+                        key={w.id}
+                        type="button"
+                        onClick={() => onFilterWalletChange(w.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 border flex items-center gap-1.5 cursor-pointer ${
+                          active
+                            ? "bg-[var(--active)] text-[var(--text-primary)] border-[var(--border-default)]"
+                            : "bg-[var(--inset)] text-[var(--text-muted)] border-[var(--border-subtle)]"
+                        }`}
+                      >
+                        <span>{w.name}</span>
+                        <span className="text-[11px] font-mono tabular-nums">{count}</span>
+                      </button>
+                    );
+                  })}
+                </ScrollTabs>
+
+                <div className="hidden xl:flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
+                  <button
+                    type="button"
+                    onClick={() => onFilterWalletChange("ALL")}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      filterWallet === "ALL"
+                        ? "bg-[var(--active)] text-[var(--text-primary)] border-[var(--amber-border)] font-semibold"
+                        : "bg-[var(--inset)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border-[var(--border-subtle)]"
+                    }`}
+                  >
+                    <span>Semua Dana</span>
+                    <span className="text-[11px] font-mono tabular-nums">{periodTransactions.length}</span>
+                  </button>
+                  {ov.wallets.map((w) => {
+                    const count = periodTransactions.filter((t) => t.walletId === w.id).length;
+                    const active = filterWallet === w.id;
+                    return (
+                      <button
+                        key={w.id}
+                        type="button"
+                        onClick={() => onFilterWalletChange(w.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium border flex items-center gap-1.5 cursor-pointer transition-colors ${
+                          active
+                            ? "bg-[var(--active)] text-[var(--text-primary)] border-[var(--amber-border)] font-semibold"
+                            : "bg-[var(--inset)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border-[var(--border-subtle)]"
+                        }`}
+                      >
+                        <span>{w.name}</span>
+                        <span className="text-[11px] font-mono tabular-nums">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </section>
+
+          {selectedWalletObj && (
+            <section className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--amber)] shrink-0">
+                  <Wallet className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                    {selectedWalletObj.name}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    {filtered.length} tx · Keluar {formatRp(totalOut)}
+                  </div>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="text-[11px] text-[var(--text-muted)] block">Saldo Saat Ini</span>
+                <span
+                  className={`text-sm font-bold font-mono tabular-nums ${
+                    selectedWalletObj.balance < 0 ? "text-[var(--coral)]" : "text-[var(--sage)]"
                   }`}
                 >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetAllFilters}
-              className="text-xs font-semibold text-[var(--amber)] hover:underline px-2 py-1 cursor-pointer"
-            >
-              Reset filter
-            </button>
+                  {formatRp(selectedWalletObj.balance)}
+                </span>
+              </div>
+            </section>
           )}
         </div>
 
-        {ov.wallets.length > 0 && (
-          <ScrollTabs
-            fadeColor="var(--surface)"
-            wrapperClassName="pt-2 border-t border-[var(--border-subtle)]"
-            className="gap-1.5"
-          >
-            <button
-              type="button"
-              onClick={() => onFilterWalletChange("ALL")}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 border flex items-center gap-1.5 cursor-pointer ${
-                filterWallet === "ALL"
-                  ? "bg-[var(--active)] text-[var(--text-primary)] border-[var(--border-default)]"
-                  : "bg-[var(--inset)] text-[var(--text-muted)] border-[var(--border-subtle)]"
-              }`}
-            >
-              <span>Semua Dana</span>
-              <span className="text-[11px] font-mono tabular-nums">{periodTransactions.length}</span>
-            </button>
-            {ov.wallets.map((w) => {
-              const count = periodTransactions.filter((t) => t.walletId === w.id).length;
-              const active = filterWallet === w.id;
-              return (
-                <button
-                  key={w.id}
-                  type="button"
-                  onClick={() => onFilterWalletChange(w.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 border flex items-center gap-1.5 cursor-pointer ${
-                    active
-                      ? "bg-[var(--active)] text-[var(--text-primary)] border-[var(--border-default)]"
-                      : "bg-[var(--inset)] text-[var(--text-muted)] border-[var(--border-subtle)]"
-                  }`}
-                >
-                  <span>{w.name}</span>
-                  <span className="text-[11px] font-mono tabular-nums">{count}</span>
-                </button>
-              );
-            })}
-          </ScrollTabs>
-        )}
-      </section>
-
-      {selectedWalletObj && (
-        <section className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--amber)] shrink-0">
-              <Wallet className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                {selectedWalletObj.name}
-              </div>
-              <div className="text-[11px] text-[var(--text-muted)]">
-                {filtered.length} transaksi sesuai filter · Keluar {formatRp(totalOut)}
-              </div>
-            </div>
-          </div>
-          <div className="text-right">
-            <span className="text-[11px] text-[var(--text-muted)] block">Saldo Saat Ini</span>
-            <span
-              className={`text-sm font-bold font-mono tabular-nums ${
-                selectedWalletObj.balance < 0 ? "text-[var(--coral)]" : "text-[var(--sage)]"
-              }`}
-            >
-              {formatRp(selectedWalletObj.balance)}
-            </span>
-          </div>
-        </section>
-      )}
-
-      {/* GROUPED LIST */}
-      <section className="space-y-4">
+        {/* GROUPED LIST */}
+        <section className="xl:col-span-8 space-y-4 min-w-0">
         {filtered.length === 0 ? (
           <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 text-center flex flex-col items-center space-y-2.5">
             <ReceiptText className="w-7 h-7 text-[var(--amber)]" aria-hidden="true" />
@@ -525,7 +565,8 @@ export function RiwayatTab({
             );
           })
         )}
-      </section>
+        </section>
+      </div>
 
       <FinanceModal
         isOpen={Boolean(moveTargetTx)}

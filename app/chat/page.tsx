@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ExternalLink,
   ImagePlus,
   Loader2,
   RefreshCw,
@@ -13,6 +14,7 @@ import {
 import { CielShell } from "@/components/CielShell";
 import { showCielToast } from "@/components/CielToast";
 import { EmptyState } from "@/components/EmptyState";
+import { ChatMarkdownText } from "@/components/MarkdownLesson";
 import { ScrollTabs } from "@/components/ScrollTabs";
 import { matchTkpiPreset } from "@/lib/nutrition";
 import { applyAndPersistStageMood, readStoredStageMood, type StageMoodKey } from "@/lib/theme-client";
@@ -1287,9 +1289,10 @@ export default function ChatPage() {
                           />
                         ) : null}
 
-                        <p className="whitespace-pre-wrap text-xs md:text-[13px] leading-relaxed text-[var(--text-primary)]">
-                          {m.body}
-                        </p>
+                        <ChatMarkdownText
+                          text={m.body}
+                          className="text-xs md:text-[13px] text-[var(--text-primary)]"
+                        />
 
                         {hasMacros ? (
                           <>
@@ -1453,90 +1456,120 @@ export default function ChatPage() {
           </section>
 
           {/* Right Column: Live Presence & Ciel Memory Context */}
-          <aside className="lg:col-span-3 hidden lg:flex flex-col h-full min-h-0 rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
-            <div className="relative h-44 shrink-0 overflow-hidden bg-[var(--inset)]">
-              <img
-                src={phase.backdropSrc}
-                alt={`Ciel · ${phase.label}`}
-                className="w-full h-full object-cover object-top"
-              />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[var(--surface)] to-transparent" />
-              <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-[#17141c]/80 backdrop-blur-sm border border-white/15 text-[10px] font-semibold text-[#f5f1e8]">
-                Mood: {mood === "caring" ? "Caring" : "Tsundere"} Active
-              </span>
-            </div>
-
-            <div className="p-3.5 flex-1 min-h-0 flex flex-col justify-between gap-2.5 overflow-y-auto">
-              <div className="space-y-2.5">
-                <div>
-                  <h2 className="text-base font-bold text-[var(--text-primary)] leading-tight">
+          <aside className="lg:col-span-3 hidden lg:flex flex-col h-full min-h-0 rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] overflow-y-auto">
+            {/* Portrait Stage — fills remaining vertical height so Ciel is framed cleanly without awkward voids */}
+            <div className="p-2.5 pb-0 flex-1 min-h-[240px] flex flex-col">
+              <div className="relative flex-1 min-h-[230px] rounded-2xl overflow-hidden bg-[var(--inset)] border border-[var(--border-subtle)]">
+                <img
+                  suppressHydrationWarning
+                  src={phase.backdropSrc}
+                  alt={`Ciel · ${phase.label}`}
+                  className="w-full h-full object-cover object-[50%_15%] select-none"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+                <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#17141c]/75 backdrop-blur-md border border-white/15 text-[10px] font-semibold text-[#f5f1e8]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)]" />
+                    {mood === "caring" ? "Caring" : "Tsundere"}
+                  </span>
+                  <span
+                    suppressHydrationWarning
+                    className="px-2.5 py-1 rounded-full bg-[#17141c]/65 backdrop-blur-md border border-white/15 text-[10px] font-mono text-[#f5f1e8]/90 truncate"
+                  >
+                    {phase.label.split("·")[1]?.trim() || phase.label}
+                  </span>
+                </div>
+                <div className="absolute bottom-2.5 left-3 right-3">
+                  <h2 className="text-sm font-bold text-white leading-tight drop-shadow-xs">
                     Ciel · Live Presence
                   </h2>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed mt-1">
-                    Mirror 2 arah via 1 tabel Neon &amp; Telegram Ciel HQ. Media
-                    foto disimpan sebagai Telegram file_id (0 MB DB).
+                  <p className="text-[10px] text-white/80 leading-snug mt-0.5 truncate">
+                    Mirror 2 arah Neon &amp; Telegram HQ · 0 MB DB
                   </p>
                 </div>
+              </div>
+            </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleMoodSwitch("caring")}
-                    aria-pressed={mood === "caring"}
-                    className={`px-3 py-1.5 rounded-full text-[11px] border cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
-                      mood === "caring"
-                        ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-bold"
-                        : "bg-[var(--inset)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-default)] font-medium"
-                    }`}
-                  >
-                    Caring Mode
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleMoodSwitch("tsundere")}
-                    aria-pressed={mood === "tsundere"}
-                    className={`px-3 py-1.5 rounded-full text-[11px] border cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
-                      mood === "tsundere"
-                        ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-bold"
-                        : "bg-[var(--inset)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-default)] font-medium"
-                    }`}
-                  >
-                    Tsundere Mode
-                  </button>
-                </div>
+            <div className="p-3 space-y-2.5 shrink-0">
+              {/* Mood Segmented Control */}
+              <div
+                role="radiogroup"
+                aria-label="Mode kepribadian Ciel"
+                className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)]"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={mood === "caring"}
+                  onClick={() => handleMoodSwitch("caring")}
+                  className={`py-1.5 px-2 rounded-lg text-[11px] cursor-pointer transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                    mood === "caring"
+                      ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium"
+                  }`}
+                >
+                  Caring Mode
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={mood === "tsundere"}
+                  onClick={() => handleMoodSwitch("tsundere")}
+                  className={`py-1.5 px-2 rounded-lg text-[11px] cursor-pointer transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                    mood === "tsundere"
+                      ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium"
+                  }`}
+                >
+                  Tsundere Mode
+                </button>
+              </div>
 
-                <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-1.5">
-                  <div className="text-xs font-bold text-[var(--text-primary)]">
+              {/* Active Memory Context */}
+              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[var(--text-primary)]">
                     Konteks Aktif di Memori Ciel
-                  </div>
-                  <ul className="space-y-1 text-[11px] text-[var(--text-secondary)] tabular-nums">
-                    <li>
-                      • Kalori:{" "}
+                  </span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)] shrink-0" />
+                </div>
+                <dl className="space-y-1.5 text-[11px] tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-[var(--text-muted)]">Kalori</dt>
+                    <dd className="font-mono font-semibold text-[var(--text-primary)] text-right truncate">
                       {snapshot
                         ? `${snapshot.calories.caloriesIn.toLocaleString("id-ID")} / ${snapshot.calories.baselineTdee.toLocaleString("id-ID")}${
                             snapshot.calories.stravaBurn > 0
-                              ? ` (Strava -${snapshot.calories.stravaBurn})`
+                              ? ` (-${snapshot.calories.stravaBurn})`
                               : ""
                           }`
                         : "Memuat..."}
-                    </li>
-                    <li>
-                      • Jatah aman kas:{" "}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-[var(--text-muted)]">Jatah Kas</dt>
+                    <dd className="font-mono font-semibold text-[var(--sage)] text-right">
                       {snapshot
                         ? `Rp ${snapshot.finance.safeToSpendDaily.toLocaleString("id-ID")}`
                         : "Memuat..."}
-                    </li>
-                    <li>• Sholat berikutnya: {nextPrayerLabel}</li>
-                  </ul>
-                </div>
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-[var(--text-muted)]">Sholat</dt>
+                    <dd className="font-mono font-semibold text-[var(--text-primary)] text-right truncate">
+                      {nextPrayerLabel}
+                    </dd>
+                  </div>
+                </dl>
               </div>
 
-              <div className="space-y-2 pt-1 shrink-0">
+              {/* Quick Actions */}
+              <div className="space-y-1.5">
                 <button
                   type="button"
                   onClick={runZeroTokenSummary}
                   disabled={summarizing}
-                  className="w-full py-2.5 px-3 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-50 hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                  className="w-full py-2.5 px-3 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-50 hover:opacity-95 active:scale-[0.98] transition-all focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
                 >
                   {summarizing
                     ? "Menyiapkan Rekap..."
@@ -1546,9 +1579,10 @@ export default function ChatPage() {
                   href={telegramBotUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-2 px-3 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                  className="w-full py-2 px-3 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
                 >
-                  Buka Group Telegram Ciel HQ
+                  <span>Buka Group Telegram Ciel HQ</span>
+                  <ExternalLink className="w-3 h-3 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                 </a>
               </div>
             </div>

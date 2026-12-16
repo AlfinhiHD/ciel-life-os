@@ -25,12 +25,9 @@ import { EmptyState } from "./EmptyState";
 import { MimikyuDatePicker } from "./MimikyuDatePicker";
 import { MiniRing, PaceRing } from "./PaceRing";
 import {
-  applyAndPersistStageMood,
   applyAndPersistStageView,
   readStoredLiveMotion,
-  readStoredStageMood,
   readStoredStageView,
-  type StageMoodKey,
   type StageViewKey,
 } from "@/lib/theme-client";
 import { getWibParts, reorderWidgetItems, resolveTimeTheme } from "@/lib/time-theme";
@@ -275,7 +272,6 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
   const [nowMs, setNowMs] = useState<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  const [mood, setMood] = useState<"caring" | "tsundere">(initialData.user.stageMood);
   const [liveMotion, setLiveMotion] = useState(true);
   const [parallaxMode, setParallaxMode] = useState(false);
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
@@ -324,9 +320,6 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     if (saved) setThemePref(saved);
     setLiveMotion(readStoredLiveMotion(true));
     setParallaxMode(readStoredStageView("scene") === "cutout");
-    if (initialData.isDemo) {
-      setMood(readStoredStageMood(initialData.user.stageMood));
-    }
 
     function onThemeChange(e: Event) {
       const next = (e as CustomEvent<string>).detail;
@@ -334,17 +327,12 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         setThemePref((cur) => (next !== cur ? next : cur));
       }
     }
-    function onMoodChange(e: Event) {
-      const next = (e as CustomEvent<StageMoodKey>).detail;
-      if (next) setMood(next);
-    }
     function onStagePrefsChange(e: Event) {
       const detail = (e as CustomEvent<{ liveMotion?: boolean; stageView?: StageViewKey }>).detail;
       if (typeof detail?.liveMotion === "boolean") setLiveMotion(detail.liveMotion);
       if (detail?.stageView) setParallaxMode(detail.stageView === "cutout");
     }
     window.addEventListener("ciel-theme-change", onThemeChange);
-    window.addEventListener("ciel-mood-change", onMoodChange);
     window.addEventListener("ciel-stage-prefs-change", onStagePrefsChange);
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -365,13 +353,12 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
 
     return () => {
       window.removeEventListener("ciel-theme-change", onThemeChange);
-      window.removeEventListener("ciel-mood-change", onMoodChange);
       window.removeEventListener("ciel-stage-prefs-change", onStagePrefsChange);
       mq.removeEventListener("change", onMq);
       clearInterval(timer);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
-  }, [initialData.isDemo, initialData.user.stageMood]);
+  }, []);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -450,20 +437,6 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     } else {
       setWidgets(next);
     }
-  }
-
-  function handleSelectMood(nextMood: StageMoodKey, mobileCopy = false) {
-    setMood(nextMood);
-    setChatReply(
-      nextMood === "caring"
-        ? mobileCopy
-          ? '"Beresin task Kantor dulu sebelum lanjut React 2.4 ya."'
-          : '"Santai tapi konsisten ya. Target hari ini tinggal kejar protein & task fokus!"'
-        : mobileCopy
-          ? '"Jangan jajan malam dulu — beresin task fokusmu!"'
-          : '"Jangan kebanyakan jajan malam lho — beresin Kanban Kantor dulu baru main!"'
-    );
-    void applyAndPersistStageMood(nextMood, { syncServer: true });
   }
 
   function handleSelectPreset(presetId: string) {
@@ -1609,8 +1582,8 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                 />
               )}
 
-              {/* Top Floating Overlay Bar */}
-              <div className="absolute top-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2 rounded-full bg-black/55 backdrop-blur-md border border-white/15 p-1">
+              {/* Top Floating Stage View Pill */}
+              <div className="absolute top-2.5 left-2.5 z-20 flex items-center rounded-full bg-black/55 backdrop-blur-md border border-white/15 p-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -1636,22 +1609,6 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                         : "Ciel · Motion OFF"}
                   </span>
                 </button>
-                <div className="flex items-center rounded-full bg-black/40 p-0.5 gap-0.5">
-                  {(["caring", "tsundere"] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => handleSelectMood(m, false)}
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
-                        mood === m
-                          ? "bg-[var(--amber)] text-[var(--amber-ink)]"
-                          : "text-white/80 hover:text-white"
-                      }`}
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
               </div>
             </div>
           </div>
@@ -1888,27 +1845,19 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           <div className="absolute inset-x-2.5 bottom-2.5 rounded-2xl bg-black/65 backdrop-blur-md border border-white/10 p-3 space-y-2">
             <p className="text-xs leading-snug text-white line-clamp-2">{chatReply}</p>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                {(["caring", "tsundere"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => handleSelectMood(m, true)}
-                    className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize cursor-pointer ${
-                      mood === m
-                        ? "bg-[var(--amber)] text-[var(--amber-ink)]"
-                        : "bg-white/10 text-white/85"
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
+              <span
+                suppressHydrationWarning
+                className="inline-flex items-center gap-1.5 text-[10px] font-mono text-white/75"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
+                Ciel · {phaseShort}
+              </span>
               <Link
                 href="/chat"
-                className="text-[10px] font-mono text-white/80 hover:text-white"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--amber)] hover:underline"
               >
-                Gemini Free · Mirror
+                <span>Buka Chat</span>
+                <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
           </div>
