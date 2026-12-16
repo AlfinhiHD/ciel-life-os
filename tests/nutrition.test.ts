@@ -6,6 +6,8 @@ import {
   computeCalorieBalanceSummary,
   computeSmokingSavings,
   hasVisceralWaistRisk,
+  inferMealSlotFromTextAndTime,
+  isDetailedFoodForHealthCrossLog,
   matchTkpiPreset,
 } from "../lib/nutrition.ts";
 
@@ -60,8 +62,78 @@ test("matchTkpiPreset & computeSmokingSavings return accurate deterministic valu
   assert.ok(ayam);
   assert.equal(ayam.calories, 565);
   assert.equal(ayam.proteinG, 42);
+
+  // Bare "kopi" must NOT assume Kopi Susu Oat Less Sugar
+  assert.equal(matchTkpiPreset("pagi ini beli kopi 15.540 spay"), null);
+  assert.equal(matchTkpiPreset("beli kopi americano 20k"), null);
+  const kopiOat = matchTkpiPreset("minum kopi susu oat less sugar");
+  assert.ok(kopiOat);
+  assert.equal(kopiOat.calories, 135);
+
   assert.equal(
     computeSmokingSavings({ cleanDaysDeltaSticks: 87, pricePerPack: 34000, sticksPerPack: 16 }),
     184875
+  );
+});
+
+test("isDetailedFoodForHealthCrossLog & inferMealSlotFromTextAndTime cross-log only detailed meals", () => {
+  assert.equal(
+    isDetailedFoodForHealthCrossLog({
+      item: "Nasi ayam thai basil dengan telur",
+      category: "Makan Pokok",
+      type: "expense",
+      intent: "NEED",
+    }),
+    true
+  );
+  assert.equal(
+    isDetailedFoodForHealthCrossLog({
+      item: "Es kopi susu gula aren",
+      category: "Jajan & Kopi",
+      type: "expense",
+      intent: "WANT",
+    }),
+    true
+  );
+  assert.equal(
+    isDetailedFoodForHealthCrossLog({
+      item: "Kopi americano",
+      category: "Jajan & Kopi",
+      type: "expense",
+      intent: "WANT",
+    }),
+    true
+  );
+
+  // Generic entries & non-food / gift entries must NOT auto-log fake calories
+  assert.equal(isDetailedFoodForHealthCrossLog({ item: "makan malam", category: "Makan Pokok" }), false);
+  assert.equal(isDetailedFoodForHealthCrossLog({ item: "makan siang", category: "Makan Pokok" }), false);
+  assert.equal(isDetailedFoodForHealthCrossLog({ item: "Kopi", category: "Jajan & Kopi" }), false);
+  assert.equal(isDetailedFoodForHealthCrossLog({ item: "Rokok Surya", category: "Jajan & Kopi" }), false);
+  assert.equal(isDetailedFoodForHealthCrossLog({ item: "Bensin Pertamax", category: "Transport" }), false);
+  assert.equal(
+    isDetailedFoodForHealthCrossLog({
+      item: "Traktir ayam bakar",
+      category: "Makan Pokok",
+      intent: "GIFT",
+    }),
+    false
+  );
+
+  assert.equal(
+    inferMealSlotFromTextAndTime("sarapan bubur ayam", "2026-12-16T08:00:00+07:00", "Makan Pokok"),
+    "breakfast"
+  );
+  assert.equal(
+    inferMealSlotFromTextAndTime("Nasi ayam thai basil dengan telur", "2026-12-16T13:25:00+07:00", "Makan Pokok"),
+    "lunch"
+  );
+  assert.equal(
+    inferMealSlotFromTextAndTime("Es kopi susu gula aren", "2026-12-16T13:25:00+07:00", "Jajan & Kopi"),
+    "snack"
+  );
+  assert.equal(
+    inferMealSlotFromTextAndTime("Sate ayam 10 tusuk", "2026-12-16T19:30:00+07:00", "Makan Pokok"),
+    "dinner"
   );
 });

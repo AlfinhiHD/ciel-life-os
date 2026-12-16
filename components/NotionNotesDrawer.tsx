@@ -2,11 +2,13 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  Bold,
   CheckSquare,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Code,
   Code2,
   Download,
   GripHorizontal,
@@ -15,7 +17,9 @@ import {
   Heading2,
   Heading3,
   ImagePlus,
+  Italic,
   List,
+  ListOrdered,
   Maximize2,
   Minimize2,
   Minus,
@@ -25,6 +29,7 @@ import {
   Quote,
   Redo2,
   Save,
+  Strikethrough,
   Trash2,
   Undo2,
   X,
@@ -34,6 +39,7 @@ import {
   compressImageFileToDataUrl,
   extractVideoEmbed,
 } from "@/lib/media-embed";
+import { renderInlineMarkdown } from "./MarkdownLesson";
 import { ScrollTabs } from "./ScrollTabs";
 import { showCielToast } from "@/components/CielToast";
 import { EmptyState } from "./EmptyState";
@@ -55,6 +61,7 @@ type BlockKind =
   | "text"
   | "todo"
   | "bullet"
+  | "numbered"
   | "callout"
   | "code"
   | "divider"
@@ -84,6 +91,7 @@ const SLASH_COMMANDS: SlashCommand[] = [
   { kind: "text", badge: "¶", label: "Teks Biasa", hint: "Paragraf catatan", keywords: "text paragraph paragraf biasa" },
   { kind: "todo", badge: "☑", label: "To-Do Checklist", hint: "Kotak centang tugas", keywords: "todo checkbox checklist tugas" },
   { kind: "bullet", badge: "•", label: "Bullet List", hint: "Daftar poin ringkas", keywords: "bullet list daftar poin" },
+  { kind: "numbered", badge: "1.", label: "Daftar Bernomor", hint: "Urutan langkah 1, 2, 3", keywords: "numbered ordered list angka nomor langkah" },
   { kind: "callout", badge: "❝", label: "Callout Sorotan", hint: "Kotak highlight penting", keywords: "callout quote catatan sorotan" },
   { kind: "code", badge: "</>", label: "Blok Kode", hint: "Snippet kode monospace", keywords: "code kode snippet sql ts" },
   { kind: "image", badge: "IMG", label: "Sisipkan Gambar", hint: "Upload atau paste gambar", keywords: "image gambar foto screenshot png" },
@@ -92,14 +100,15 @@ const SLASH_COMMANDS: SlashCommand[] = [
 ];
 
 export function parseNoteBlocks(md: string): NoteBlock[] {
-  const lines = (md || "").split("\n");
+  const lines = (md || "").replace(/\r\n/g, "\n").split("\n");
   const blocks: NoteBlock[] = [];
   let i = 0;
 
   while (i < lines.length) {
     const line = lines[i];
-    if (line.trim().startsWith("```")) {
-      const lang = line.trim().slice(3).trim();
+    const trimmed = line.trim();
+    if (trimmed.startsWith("```")) {
+      const lang = trimmed.slice(3).trim();
       const codeLines: string[] = [];
       i += 1;
       while (i < lines.length && !lines[i].trim().startsWith("```")) {
@@ -111,7 +120,7 @@ export function parseNoteBlocks(md: string): NoteBlock[] {
       continue;
     }
 
-    const imgMatch = line.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
     if (imgMatch) {
       blocks.push({
         kind: "image",
@@ -122,7 +131,7 @@ export function parseNoteBlocks(md: string): NoteBlock[] {
       continue;
     }
 
-    const vidTagMatch = line.trim().match(/^@\[video\]\(([^)]+)\)$/i);
+    const vidTagMatch = trimmed.match(/^@\[video\]\(([^)]+)\)$/i);
     if (vidTagMatch) {
       blocks.push({
         kind: "video",
@@ -134,34 +143,46 @@ export function parseNoteBlocks(md: string): NoteBlock[] {
     }
 
     if (
-      /^https?:\/\/\S+$/i.test(line.trim()) &&
-      extractVideoEmbed(line.trim())?.provider === "youtube"
+      /^https?:\/\/\S+$/i.test(trimmed) &&
+      extractVideoEmbed(trimmed)?.provider === "youtube"
     ) {
       blocks.push({
         kind: "video",
-        text: line.trim(),
-        src: line.trim(),
+        text: trimmed,
+        src: trimmed,
       });
       i += 1;
       continue;
     }
 
-    if (line.trim() === "---" || line.trim() === "***") {
+    const h3Match = line.match(/^###(?:\s+(.*))?$/);
+    const h2Match = line.match(/^##(?:\s+(.*))?$/);
+    const h1Match = line.match(/^#(?:\s+(.*))?$/);
+    const todoMatch = line.match(/^\s*-\s+\[([xX ])\]\s*(.*)$/);
+    const bulletMatch = line.match(/^\s*[-*•]\s+(.*)$/);
+    const numberedMatch = line.match(/^\s*\d+\.\s+(.*)$/);
+    const calloutMatch = line.match(/^\s*>\s?(.*)$/);
+
+    if (/^[-_*─━═—]{3,}$/.test(trimmed)) {
       blocks.push({ kind: "divider", text: "" });
-    } else if (line.startsWith("### ")) {
-      blocks.push({ kind: "h3", text: line.slice(4) });
-    } else if (line.startsWith("## ")) {
-      blocks.push({ kind: "h2", text: line.slice(3) });
-    } else if (line.startsWith("# ")) {
-      blocks.push({ kind: "h1", text: line.slice(2) });
-    } else if (/^- \[[xX]\] /.test(line)) {
-      blocks.push({ kind: "todo", checked: true, text: line.slice(6) });
-    } else if (line.startsWith("- [ ] ")) {
-      blocks.push({ kind: "todo", checked: false, text: line.slice(6) });
-    } else if (line.startsWith("- ") || line.startsWith("* ")) {
-      blocks.push({ kind: "bullet", text: line.slice(2) });
-    } else if (line.startsWith("> ")) {
-      blocks.push({ kind: "callout", text: line.slice(2) });
+    } else if (h3Match) {
+      blocks.push({ kind: "h3", text: h3Match[1] ?? "" });
+    } else if (h2Match) {
+      blocks.push({ kind: "h2", text: h2Match[1] ?? "" });
+    } else if (h1Match) {
+      blocks.push({ kind: "h1", text: h1Match[1] ?? "" });
+    } else if (todoMatch) {
+      blocks.push({
+        kind: "todo",
+        checked: todoMatch[1].toLowerCase() === "x",
+        text: todoMatch[2] ?? "",
+      });
+    } else if (bulletMatch) {
+      blocks.push({ kind: "bullet", text: bulletMatch[1] ?? "" });
+    } else if (numberedMatch) {
+      blocks.push({ kind: "numbered", text: numberedMatch[1] ?? "" });
+    } else if (calloutMatch) {
+      blocks.push({ kind: "callout", text: calloutMatch[1] ?? "" });
     } else {
       blocks.push({ kind: "text", text: line });
     }
@@ -172,8 +193,14 @@ export function parseNoteBlocks(md: string): NoteBlock[] {
 }
 
 export function serializeNoteBlocks(blocks: NoteBlock[]): string {
+  let numberedRun = 0;
   return blocks
     .map((b) => {
+      if (b.kind === "numbered") {
+        numberedRun += 1;
+        return `${numberedRun}. ${b.text}`;
+      }
+      numberedRun = 0;
       switch (b.kind) {
         case "h1":
           return `# ${b.text}`;
@@ -265,6 +292,7 @@ export function NotionNotesDrawer({
 }: NotionNotesDrawerProps) {
   const [editorMode, setEditorMode] = useState<"blocks" | "markdown">("blocks");
   const [activeBlockIdx, setActiveBlockIdx] = useState<number>(0);
+  const [focusedBlockIdx, setFocusedBlockIdx] = useState<number | null>(null);
   const [slashIdx, setSlashIdx] = useState<number | null>(null);
   const [slashHighlight, setSlashHighlight] = useState(0);
   const [videoPromptOpen, setVideoPromptOpen] = useState(false);
@@ -477,6 +505,7 @@ export function NotionNotesDrawer({
         at: Date.now(),
       };
       setSlashIdx(null);
+      setFocusedBlockIdx(null);
       setHistoryTick((t) => t + 1);
     }
   }, [activeNoteId, title, contentMd]);
@@ -547,7 +576,7 @@ export function NotionNotesDrawer({
     blockInputRefs.current.forEach((el) => {
       if (el) autoSize(el);
     });
-  }, [blocks, panelMode, size, editorMode]);
+  }, [blocks, panelMode, size, editorMode, focusedBlockIdx]);
 
   const activeQuery =
     slashIdx !== null && blocks[slashIdx]?.text.startsWith("/")
@@ -570,9 +599,12 @@ export function NotionNotesDrawer({
   }
 
   function focusBlock(idx: number) {
+    setActiveBlockIdx(idx);
+    setFocusedBlockIdx(idx);
     window.setTimeout(() => {
       const el = blockInputRefs.current[idx];
       if (el) {
+        autoSize(el);
         el.focus();
         const len = el.value.length;
         el.setSelectionRange(len, len);
@@ -698,6 +730,7 @@ export function NotionNotesDrawer({
         text: "\n",
         todo: "\n- [ ] Tugas baru",
         bullet: "\n- Poin baru",
+        numbered: "\n1. Langkah baru",
         callout: "\n> **Catatan:** ",
         code: "\n```\n// tulis kode\n```",
         divider: "\n---\n",
@@ -726,38 +759,123 @@ export function NotionNotesDrawer({
     const end = el.selectionEnd ?? 0;
     const val = el.value;
     const selected = val.slice(start, end);
+    const lLen = markerLeft.length;
+    const rLen = markerRight.length;
 
     let nextValue: string;
     let nextSelStart: number;
     let nextSelEnd: number;
 
+    const wrappedOutside =
+      start >= lLen &&
+      val.slice(start - lLen, start) === markerLeft &&
+      val.slice(end, end + rLen) === markerRight;
+
     if (
       selected &&
       selected.startsWith(markerLeft) &&
       selected.endsWith(markerRight) &&
-      selected.length >= markerLeft.length + markerRight.length
+      selected.length >= lLen + rLen
     ) {
-      const unwrapped = selected.slice(markerLeft.length, selected.length - markerRight.length);
+      const unwrapped = selected.slice(lLen, selected.length - rLen);
       nextValue = val.slice(0, start) + unwrapped + val.slice(end);
       nextSelStart = start;
       nextSelEnd = start + unwrapped.length;
+    } else if (selected && wrappedOutside) {
+      nextValue = val.slice(0, start - lLen) + selected + val.slice(end + rLen);
+      nextSelStart = start - lLen;
+      nextSelEnd = nextSelStart + selected.length;
     } else if (selected) {
       const wrapped = `${markerLeft}${selected}${markerRight}`;
       nextValue = val.slice(0, start) + wrapped + val.slice(end);
-      nextSelStart = start + markerLeft.length;
+      nextSelStart = start + lLen;
       nextSelEnd = nextSelStart + selected.length;
     } else {
       const wrapped = `${markerLeft}${placeholder}${markerRight}`;
       nextValue = val.slice(0, start) + wrapped + val.slice(end);
-      nextSelStart = start + markerLeft.length;
+      nextSelStart = start + lLen;
       nextSelEnd = nextSelStart + placeholder.length;
     }
 
     updateFn(nextValue);
     window.setTimeout(() => {
+      autoSize(el);
       el.focus();
       el.setSelectionRange(nextSelStart, nextSelEnd);
     }, 0);
+  }
+
+  function applyToolbarInlineFormat(
+    markerLeft: string,
+    markerRight: string,
+    placeholder: string
+  ) {
+    if (editorMode === "markdown" && rawTextareaRef.current) {
+      applyInlineFormat(
+        rawTextareaRef.current,
+        markerLeft,
+        markerRight,
+        placeholder,
+        (nextText) => recordAndApply(title, nextText, true)
+      );
+      return;
+    }
+
+    const idx =
+      focusedBlockIdx !== null && focusedBlockIdx >= 0 && focusedBlockIdx < blocks.length
+        ? focusedBlockIdx
+        : activeBlockIdx >= 0 && activeBlockIdx < blocks.length
+        ? activeBlockIdx
+        : 0;
+    const target = blocks[idx];
+    if (
+      !target ||
+      target.kind === "divider" ||
+      target.kind === "image" ||
+      target.kind === "video" ||
+      target.kind === "code"
+    ) {
+      return;
+    }
+
+    const el = blockInputRefs.current[idx];
+    if (el && focusedBlockIdx === idx) {
+      applyInlineFormat(el, markerLeft, markerRight, placeholder, (nextText) => {
+        const next = blocks.map((b, i) => (i === idx ? { ...b, text: nextText } : b));
+        commitBlocks(next, true);
+      });
+      return;
+    }
+
+    const trimmedText = target.text.trim();
+    const lLen = markerLeft.length;
+    const rLen = markerRight.length;
+    if (trimmedText) {
+      const isWrapped =
+        trimmedText.startsWith(markerLeft) &&
+        trimmedText.endsWith(markerRight) &&
+        trimmedText.length > lLen + rLen;
+      const nextText = isWrapped
+        ? trimmedText.slice(lLen, trimmedText.length - rLen)
+        : `${markerLeft}${target.text}${markerRight}`;
+      const next = blocks.map((b, i) => (i === idx ? { ...b, text: nextText } : b));
+      commitBlocks(next, true);
+      return;
+    }
+
+    setActiveBlockIdx(idx);
+    setFocusedBlockIdx(idx);
+    const wrapped = `${markerLeft}${placeholder}${markerRight}`;
+    const next = blocks.map((b, i) => (i === idx ? { ...b, text: wrapped } : b));
+    commitBlocks(next, true);
+    window.setTimeout(() => {
+      const nextEl = blockInputRefs.current[idx];
+      if (nextEl) {
+        autoSize(nextEl);
+        nextEl.focus();
+        nextEl.setSelectionRange(lLen, lLen + placeholder.length);
+      }
+    }, 20);
   }
 
   function handleShortcutKeyDown(
@@ -811,6 +929,11 @@ export function NotionNotesDrawer({
     if (k === "k") {
       e.preventDefault();
       applyInlineFormat(e.currentTarget, "[", "](https://)", "tautan", updateTarget);
+      return true;
+    }
+    if (k === "x" && e.shiftKey) {
+      e.preventDefault();
+      applyInlineFormat(e.currentTarget, "~~", "~~", "coret", updateTarget);
       return true;
     }
 
@@ -1301,8 +1424,59 @@ export function NotionNotesDrawer({
             </div>
           </div>
 
-          {/* Clean Icon Toolbar + Undo/Redo */}
+          {/* Clean Icon Toolbar: Inline Format + Block Types + Undo/Redo */}
           <div className="flex flex-wrap items-center gap-0.5 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-2 py-1">
+            {(
+              [
+                {
+                  id: "bold",
+                  label: "Tebal / Bold (Ctrl+B)",
+                  Icon: Bold,
+                  left: "**",
+                  right: "**",
+                  ph: "tebal",
+                },
+                {
+                  id: "italic",
+                  label: "Miring / Italic (Ctrl+I)",
+                  Icon: Italic,
+                  left: "*",
+                  right: "*",
+                  ph: "miring",
+                },
+                {
+                  id: "strike",
+                  label: "Coret / Strikethrough (Ctrl+Shift+X)",
+                  Icon: Strikethrough,
+                  left: "~~",
+                  right: "~~",
+                  ph: "coret",
+                },
+                {
+                  id: "inline-code",
+                  label: "Kode Inline (Ctrl+E)",
+                  Icon: Code,
+                  left: "`",
+                  right: "`",
+                  ph: "kode",
+                },
+              ] as const
+            ).map(({ id, label, Icon, left, right, ph }) => (
+              <button
+                key={id}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => applyToolbarInlineFormat(left, right, ph)}
+                title={label}
+                aria-label={label}
+                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--amber)] cursor-pointer transition-colors"
+              >
+                <Icon className="w-3.5 h-3.5" />
+              </button>
+            ))}
+
+            <span className="mx-1 h-4 w-px bg-[var(--border-subtle)]" />
+
             {(
               [
                 { kind: "h1", label: "Heading 1 (# )", Icon: Heading1 },
@@ -1310,6 +1484,7 @@ export function NotionNotesDrawer({
                 { kind: "h3", label: "Heading 3 (### )", Icon: Heading3 },
                 { kind: "todo", label: "Checklist ([] )", Icon: CheckSquare },
                 { kind: "bullet", label: "Bullet List (- )", Icon: List },
+                { kind: "numbered", label: "Daftar Bernomor (1. )", Icon: ListOrdered },
                 { kind: "callout", label: "Callout (> )", Icon: Quote },
                 { kind: "code", label: "Kode (```)", Icon: Code2 },
                 { kind: "divider", label: "Pembatas (---)", Icon: Minus },
@@ -1320,6 +1495,7 @@ export function NotionNotesDrawer({
               <button
                 key={kind}
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => applyToolbarCommand(kind)}
                 title={label}
                 aria-label={label}
@@ -1333,6 +1509,7 @@ export function NotionNotesDrawer({
 
             <button
               type="button"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={handleUndo}
               disabled={!canUndo}
               title="Undo (Ctrl+Z)"
@@ -1343,6 +1520,7 @@ export function NotionNotesDrawer({
             </button>
             <button
               type="button"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={handleRedo}
               disabled={!canRedo}
               title="Redo (Ctrl+Shift+Z)"
@@ -1528,218 +1706,338 @@ export function NotionNotesDrawer({
                       />
                     </div>
                   ) : (
-                    <div
-                      className={`flex items-start gap-2.5 rounded-xl px-2 py-0.5 transition-colors ${
-                        block.kind === "callout"
-                          ? "bg-[var(--amber-tint)] border-l-4 border-[var(--amber)] px-3 py-2 my-1"
-                          : "hover:bg-[var(--surface)]/45"
-                      }`}
-                    >
-                      {block.kind === "todo" ? (
-                        <span className="w-4 h-[22px] flex items-center justify-center shrink-0">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(block.checked)}
-                            onChange={() => {
-                              const next = blocks.map((b, i) =>
-                                i === idx ? { ...b, checked: !b.checked } : b
-                              );
-                              commitBlocks(next, true);
-                            }}
-                            className="accent-[var(--amber)] w-3.5 h-3.5 rounded cursor-pointer"
-                          />
-                        </span>
-                      ) : null}
+                    (() => {
+                      const isEditing =
+                        focusedBlockIdx === idx ||
+                        (blocks.length === 1 && idx === 0 && block.text === "");
+                      const isEmptySpacer =
+                        !isEditing &&
+                        block.kind === "text" &&
+                        block.text.trim() === "";
+                      const blockTextClass =
+                        block.kind === "h1"
+                          ? "text-xl font-bold tracking-tight text-[var(--text-primary)] leading-snug py-0.5"
+                          : block.kind === "h2"
+                          ? "text-base font-bold text-[var(--text-primary)] leading-snug py-0.5"
+                          : block.kind === "h3"
+                          ? "text-sm font-semibold text-[var(--text-primary)] leading-snug"
+                          : block.kind === "todo" && block.checked
+                          ? "text-sm leading-[22px] line-through text-[var(--text-muted)]"
+                          : "text-sm leading-[22px] text-[var(--text-secondary)]";
 
-                      {block.kind === "bullet" ? (
-                        <span
-                          aria-hidden="true"
-                          className="w-4 h-[22px] flex items-center justify-center shrink-0"
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
-                        </span>
-                      ) : null}
-
-                      <textarea
-                        rows={1}
-                        ref={(el) => {
-                          blockInputRefs.current[idx] = el;
-                        }}
-                        value={block.text}
-                        onFocus={() => setActiveBlockIdx(idx)}
-                        onInput={(e) => autoSize(e.currentTarget)}
-                        onPaste={(e) => {
-                          const items = e.clipboardData?.items;
-                          if (items) {
-                            const imageFiles: File[] = [];
-                            for (const item of Array.from(items)) {
-                              if (item.type.startsWith("image/")) {
-                                const file = item.getAsFile();
-                                if (file) imageFiles.push(file);
-                              }
-                            }
-                            if (imageFiles.length > 0) {
-                              e.preventDefault();
-                              void handleInsertImageFiles(imageFiles, idx);
-                              return;
-                            }
-                          }
-                          const pastedText = e.clipboardData?.getData("text/plain")?.trim() || "";
-                          if (
-                            block.text.trim() === "" &&
-                            /^https?:\/\/\S+$/i.test(pastedText) &&
-                            extractVideoEmbed(pastedText)?.provider === "youtube"
-                          ) {
-                            e.preventDefault();
-                            insertVideoEmbed(pastedText, idx);
-                          }
-                        }}
-                        onChange={(e) => {
-                          const val = e.target.value;
-
-                          // Live Notion-style markdown prefix triggers
-                          if (block.kind === "text") {
-                            if (val === "# ") {
-                              commitBlocks(
-                                blocks.map((b, i) => (i === idx ? { kind: "h1", text: "" } : b)),
-                                true
-                              );
-                              return;
-                            }
-                            if (val === "## ") {
-                              commitBlocks(
-                                blocks.map((b, i) => (i === idx ? { kind: "h2", text: "" } : b)),
-                                true
-                              );
-                              return;
-                            }
-                            if (val === "### ") {
-                              commitBlocks(
-                                blocks.map((b, i) => (i === idx ? { kind: "h3", text: "" } : b)),
-                                true
-                              );
-                              return;
-                            }
-                            if (val === "- " || val === "* ") {
-                              commitBlocks(
-                                blocks.map((b, i) => (i === idx ? { kind: "bullet", text: "" } : b)),
-                                true
-                              );
-                              return;
-                            }
-                            if (val === "[] " || val === "[ ] ") {
-                              commitBlocks(
-                                blocks.map((b, i) =>
-                                  i === idx ? { kind: "todo", text: "", checked: false } : b
-                                ),
-                                true
-                              );
-                              return;
-                            }
-                            if (val === "> ") {
-                              commitBlocks(
-                                blocks.map((b, i) => (i === idx ? { kind: "callout", text: "" } : b)),
-                                true
-                              );
-                              return;
-                            }
-                            if (val === "```") {
-                              commitBlocks(
-                                blocks.map((b, i) =>
-                                  i === idx ? { kind: "code", text: "", lang: "ts" } : b
-                                ),
-                                true
-                              );
-                              return;
-                            }
-                            if (val === "---") {
-                              const next = [...blocks];
-                              next.splice(idx, 1, { kind: "divider", text: "" }, { kind: "text", text: "" });
-                              commitBlocks(next, true);
-                              focusBlock(idx + 1);
-                              return;
-                            }
-                          }
-
-                          const next = blocks.map((b, i) =>
-                            i === idx ? { ...b, text: val } : b
-                          );
-                          commitBlocks(next);
-                          if (val.startsWith("/")) {
-                            setSlashIdx(idx);
-                            setSlashHighlight(0);
-                          } else if (slashIdx === idx) {
-                            setSlashIdx(null);
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (handleShortcutKeyDown(e, idx)) return;
-
-                          if (slashIdx === idx && filteredSlash.length > 0) {
-                            if (e.key === "ArrowDown") {
-                              e.preventDefault();
-                              setSlashHighlight((h) => (h + 1) % filteredSlash.length);
-                              return;
-                            }
-                            if (e.key === "ArrowUp") {
-                              e.preventDefault();
-                              setSlashHighlight(
-                                (h) => (h - 1 + filteredSlash.length) % filteredSlash.length
-                              );
-                              return;
-                            }
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              convertBlock(idx, filteredSlash[slashHighlight].kind);
-                              return;
-                            }
-                          }
-
-                          if (e.key === "Enter" && !e.shiftKey) {
-                            e.preventDefault();
-                            if (
-                              (block.kind === "bullet" || block.kind === "todo") &&
-                              block.text.trim() === ""
-                            ) {
-                              convertBlock(idx, "text", false);
-                              return;
-                            }
-                            const continueKind =
-                              block.kind === "todo" || block.kind === "bullet"
-                                ? block.kind
-                                : "text";
-                            insertBlockAfter(idx, continueKind);
-                          } else if (
-                            e.key === "Backspace" &&
-                            block.text === "" &&
-                            blocks.length > 1
-                          ) {
-                            e.preventDefault();
-                            if (block.kind !== "text") {
-                              convertBlock(idx, "text", false);
-                            } else {
-                              deleteBlock(idx);
-                            }
-                          }
-                        }}
-                        placeholder={
-                          idx === 0
-                            ? "Ketik catatan, '-' bullet, '#' judul, '/' menu blok..."
-                            : "Ketik '/' untuk blok..."
+                      let numberedOrdinal = 1;
+                      if (block.kind === "numbered") {
+                        for (let k = idx - 1; k >= 0; k -= 1) {
+                          if (blocks[k]?.kind === "numbered") numberedOrdinal += 1;
+                          else break;
                         }
-                        className={`w-full bg-transparent focus:outline-none resize-none overflow-hidden ${
-                          block.kind === "h1"
-                            ? "text-xl font-bold tracking-tight text-[var(--text-primary)] leading-snug py-0.5"
-                            : block.kind === "h2"
-                            ? "text-base font-bold text-[var(--text-primary)] leading-snug py-0.5"
-                            : block.kind === "h3"
-                            ? "text-sm font-semibold text-[var(--text-primary)] leading-snug"
-                            : block.kind === "todo" && block.checked
-                            ? "text-sm leading-[22px] line-through text-[var(--text-muted)]"
-                            : "text-sm leading-[22px] text-[var(--text-secondary)]"
-                        }`}
-                      />
-                    </div>
+                      }
+
+                      if (isEmptySpacer) {
+                        return (
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            aria-label="Baris kosong — klik untuk mengetik"
+                            onClick={() => focusBlock(idx)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                focusBlock(idx);
+                              }
+                            }}
+                            className="h-3.5 rounded-lg hover:bg-[var(--surface)]/35 cursor-text transition-colors"
+                          />
+                        );
+                      }
+
+                      return (
+                        <div
+                          className={`flex items-start gap-2.5 rounded-xl px-2 py-0.5 transition-colors ${
+                            block.kind === "callout"
+                              ? "bg-[var(--amber-tint)]/75 border border-[var(--amber-border)] px-3 py-2 my-1"
+                              : "hover:bg-[var(--surface)]/45"
+                          }`}
+                        >
+                          {block.kind === "todo" ? (
+                            <span className="w-4 h-[22px] flex items-center justify-center shrink-0">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(block.checked)}
+                                onChange={() => {
+                                  const next = blocks.map((b, i) =>
+                                    i === idx ? { ...b, checked: !b.checked } : b
+                                  );
+                                  commitBlocks(next, true);
+                                }}
+                                className="accent-[var(--amber)] w-3.5 h-3.5 rounded cursor-pointer"
+                              />
+                            </span>
+                          ) : null}
+
+                          {block.kind === "bullet" ? (
+                            <span
+                              aria-hidden="true"
+                              className="w-4 h-[22px] flex items-center justify-center shrink-0"
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
+                            </span>
+                          ) : null}
+
+                          {block.kind === "numbered" ? (
+                            <span
+                              aria-hidden="true"
+                              className="min-w-4 h-[22px] flex items-center justify-end shrink-0 text-xs font-mono font-semibold text-[var(--amber)] tabular-nums"
+                            >
+                              {numberedOrdinal}.
+                            </span>
+                          ) : null}
+
+                          {isEditing ? (
+                            <textarea
+                              rows={1}
+                              ref={(el) => {
+                                blockInputRefs.current[idx] = el;
+                              }}
+                              value={block.text}
+                              onFocus={() => {
+                                setActiveBlockIdx(idx);
+                                setFocusedBlockIdx(idx);
+                              }}
+                              onBlur={() => {
+                                setFocusedBlockIdx((cur) => (cur === idx ? null : cur));
+                              }}
+                              onInput={(e) => autoSize(e.currentTarget)}
+                              onPaste={(e) => {
+                                const items = e.clipboardData?.items;
+                                if (items) {
+                                  const imageFiles: File[] = [];
+                                  for (const item of Array.from(items)) {
+                                    if (item.type.startsWith("image/")) {
+                                      const file = item.getAsFile();
+                                      if (file) imageFiles.push(file);
+                                    }
+                                  }
+                                  if (imageFiles.length > 0) {
+                                    e.preventDefault();
+                                    void handleInsertImageFiles(imageFiles, idx);
+                                    return;
+                                  }
+                                }
+                                const pastedText =
+                                  e.clipboardData?.getData("text/plain")?.trim() || "";
+                                if (
+                                  block.text.trim() === "" &&
+                                  /^https?:\/\/\S+$/i.test(pastedText) &&
+                                  extractVideoEmbed(pastedText)?.provider === "youtube"
+                                ) {
+                                  e.preventDefault();
+                                  insertVideoEmbed(pastedText, idx);
+                                }
+                              }}
+                              onChange={(e) => {
+                                const val = e.target.value;
+
+                                // Live Notion-style markdown prefix triggers
+                                if (block.kind === "text") {
+                                  if (val === "# ") {
+                                    commitBlocks(
+                                      blocks.map((b, i) =>
+                                        i === idx ? { kind: "h1", text: "" } : b
+                                      ),
+                                      true
+                                    );
+                                    return;
+                                  }
+                                  if (val === "## ") {
+                                    commitBlocks(
+                                      blocks.map((b, i) =>
+                                        i === idx ? { kind: "h2", text: "" } : b
+                                      ),
+                                      true
+                                    );
+                                    return;
+                                  }
+                                  if (val === "### ") {
+                                    commitBlocks(
+                                      blocks.map((b, i) =>
+                                        i === idx ? { kind: "h3", text: "" } : b
+                                      ),
+                                      true
+                                    );
+                                    return;
+                                  }
+                                  if (val === "- " || val === "* ") {
+                                    commitBlocks(
+                                      blocks.map((b, i) =>
+                                        i === idx ? { kind: "bullet", text: "" } : b
+                                      ),
+                                      true
+                                    );
+                                    return;
+                                  }
+                                  if (/^\d+\.\s$/.test(val)) {
+                                    commitBlocks(
+                                      blocks.map((b, i) =>
+                                        i === idx ? { kind: "numbered", text: "" } : b
+                                      ),
+                                      true
+                                    );
+                                    return;
+                                  }
+                                  if (val === "[] " || val === "[ ] ") {
+                                    commitBlocks(
+                                      blocks.map((b, i) =>
+                                        i === idx
+                                          ? { kind: "todo", text: "", checked: false }
+                                          : b
+                                      ),
+                                      true
+                                    );
+                                    return;
+                                  }
+                                  if (val === "> ") {
+                                    commitBlocks(
+                                      blocks.map((b, i) =>
+                                        i === idx ? { kind: "callout", text: "" } : b
+                                      ),
+                                      true
+                                    );
+                                    return;
+                                  }
+                                  if (val === "```") {
+                                    commitBlocks(
+                                      blocks.map((b, i) =>
+                                        i === idx
+                                          ? { kind: "code", text: "", lang: "ts" }
+                                          : b
+                                      ),
+                                      true
+                                    );
+                                    return;
+                                  }
+                                  if (val === "---") {
+                                    const next = [...blocks];
+                                    next.splice(
+                                      idx,
+                                      1,
+                                      { kind: "divider", text: "" },
+                                      { kind: "text", text: "" }
+                                    );
+                                    commitBlocks(next, true);
+                                    focusBlock(idx + 1);
+                                    return;
+                                  }
+                                }
+
+                                const next = blocks.map((b, i) =>
+                                  i === idx ? { ...b, text: val } : b
+                                );
+                                commitBlocks(next);
+                                if (val.startsWith("/")) {
+                                  setSlashIdx(idx);
+                                  setSlashHighlight(0);
+                                } else if (slashIdx === idx) {
+                                  setSlashIdx(null);
+                                }
+                              }}
+                              onKeyDown={(e) => {
+                                if (handleShortcutKeyDown(e, idx)) return;
+
+                                if (slashIdx === idx && filteredSlash.length > 0) {
+                                  if (e.key === "ArrowDown") {
+                                    e.preventDefault();
+                                    setSlashHighlight(
+                                      (h) => (h + 1) % filteredSlash.length
+                                    );
+                                    return;
+                                  }
+                                  if (e.key === "ArrowUp") {
+                                    e.preventDefault();
+                                    setSlashHighlight(
+                                      (h) =>
+                                        (h - 1 + filteredSlash.length) %
+                                        filteredSlash.length
+                                    );
+                                    return;
+                                  }
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    convertBlock(idx, filteredSlash[slashHighlight].kind);
+                                    return;
+                                  }
+                                }
+
+                                if (e.key === "Enter" && !e.shiftKey) {
+                                  e.preventDefault();
+                                  if (
+                                    (block.kind === "bullet" ||
+                                      block.kind === "numbered" ||
+                                      block.kind === "todo") &&
+                                    block.text.trim() === ""
+                                  ) {
+                                    convertBlock(idx, "text", false);
+                                    return;
+                                  }
+                                  const continueKind =
+                                    block.kind === "todo" ||
+                                    block.kind === "bullet" ||
+                                    block.kind === "numbered"
+                                      ? block.kind
+                                      : "text";
+                                  insertBlockAfter(idx, continueKind);
+                                } else if (
+                                  e.key === "Backspace" &&
+                                  block.text === "" &&
+                                  blocks.length > 1
+                                ) {
+                                  e.preventDefault();
+                                  if (block.kind !== "text") {
+                                    convertBlock(idx, "text", false);
+                                  } else {
+                                    deleteBlock(idx);
+                                  }
+                                }
+                              }}
+                              placeholder={
+                                idx === 0 && blocks.length === 1
+                                  ? "Ketik catatan, '-' bullet, '#' judul, '/' menu blok..."
+                                  : "Ketik '/' untuk blok atau Ctrl+B untuk tebal..."
+                              }
+                              className={`w-full bg-transparent focus:outline-none resize-none overflow-hidden ${blockTextClass}`}
+                            />
+                          ) : (
+                            <div
+                              role="textbox"
+                              tabIndex={0}
+                              aria-label={`Edit blok ${block.kind}`}
+                              onClick={() => focusBlock(idx)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  focusBlock(idx);
+                                }
+                              }}
+                              className={`w-full min-h-[22px] whitespace-pre-wrap break-words cursor-text ${blockTextClass}`}
+                            >
+                              {block.text ? (
+                                renderInlineMarkdown(block.text)
+                              ) : (
+                                <span className="text-[var(--text-muted)]/60">
+                                  {block.kind === "h1"
+                                    ? "Heading 1"
+                                    : block.kind === "h2"
+                                    ? "Heading 2"
+                                    : block.kind === "h3"
+                                    ? "Heading 3"
+                                    : "Tulis di sini..."}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()
                   )}
 
                   {/* Floating Slash Menu Popup */}
@@ -1757,6 +2055,7 @@ export function NotionNotesDrawer({
                           <button
                             key={cmd.kind}
                             type="button"
+                            onMouseDown={(e) => e.preventDefault()}
                             onClick={() => convertBlock(idx, cmd.kind)}
                             className={`w-full text-left flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs cursor-pointer ${
                               cIdx === slashHighlight

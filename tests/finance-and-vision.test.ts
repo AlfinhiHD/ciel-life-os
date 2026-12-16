@@ -421,6 +421,25 @@ test("fallbackAnalyzeMessage, pending replies, and finance-bot routing helpers w
   assert.equal(multi.transactions.length, 1);
   assert.equal(multi.transactions[0].amount, 22000);
 
+  const kopiSpay = fallbackAnalyzeMessage("pagi ini beli kopi 15.540 spay", profile, [], ref);
+  assert.equal(kopiSpay.action, "LOG_TRANSACTIONS");
+  assert.equal(kopiSpay.transactions.length, 1);
+  assert.equal(kopiSpay.transactions[0].amount, 15540);
+  assert.equal(kopiSpay.transactions[0].walletId, "shopeepay");
+  assert.equal(kopiSpay.transactions[0].item.toLowerCase(), "kopi");
+
+  const thaiBasil = fallbackAnalyzeMessage(
+    "siang makan siang nasi ayam thai basil dengan telur 14.610 spay",
+    profile,
+    [],
+    ref
+  );
+  assert.equal(thaiBasil.action, "LOG_TRANSACTIONS");
+  assert.equal(thaiBasil.transactions.length, 1);
+  assert.equal(thaiBasil.transactions[0].amount, 14610);
+  assert.equal(thaiBasil.transactions[0].walletId, "shopeepay");
+  assert.equal(thaiBasil.transactions[0].item.toLowerCase(), "nasi ayam thai basil dengan telur");
+
   const debtSettle = fallbackAnalyzeMessage("aku udah bayar utang Raka 50k dari bni", profile, [], ref);
   assert.equal(debtSettle.action, "EXECUTE_OPS");
   assert.equal(debtSettle.debtUpdates[0]?.op, "settle");

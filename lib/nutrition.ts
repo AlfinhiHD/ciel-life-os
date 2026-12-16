@@ -197,8 +197,92 @@ export function matchTkpiPreset(text: string): TkpiPreset | null {
     }
   }
   if (lower.includes("ayam bakar")) return TKPI_PRESETS[0];
-  if (lower.includes("kopi")) return TKPI_PRESETS[4];
+  if (lower.includes("kopi") && lower.includes("oat")) return TKPI_PRESETS[4];
   return null;
+}
+
+const NON_FOOD_CROSSLOG_RE =
+  /\b(?:rokok|surya|sampoerna|marlboro|gudang\s*garam|djarum|camel|esse|dunhill|vape|pod|liquid|cartridge|bensin|pertalite|pertamax|parkir|tol|ojol|laundry|sabun|shampo|shampoo|tisu|tissue|galon|obat|vitamin|kabel|charger|baju|sepatu|celana|buku|voucher|topup|top\s*up|pulsa|kuota|listrik|token|netflix|spotify|kos|kost|wifi|internet)\b/i;
+
+const GENERIC_MEAL_WRAPPER_RE =
+  /\b(?:makan|makanan|sarapan|pagi|siang|sore|malam|malem|subuh|lunch|dinner|breakfast|brunch|jajan|jajanan|cemilan|camilan|snack|ngemil|minum|minuman|beli|pesen|pesan|order|gofood|grabfood|shopeefood|di|ke|dan|dengan|plus|sama|pakai|pake|untuk|buat|tadi|ini|hari|kemarin|warteg|kantin|resto|warung)\b/gi;
+
+const BARE_GENERIC_FOOD_RE =
+  /^(?:kopi|coffee|ngopi|teh|es\s+teh|air|air\s+putih|minum|jajan|snack|cemilan|camilan|makan|lauk|gorengan|makanan|minuman)$/;
+
+const SPECIFIC_FOOD_DETAIL_RE =
+  /\b(?:nasi|ayam|telur|telor|daging|sapi|ikan|lele|udang|cumi|bebek|tahu|tempe|mie|mi|bihun|kwetiau|bakso|soto|rawon|gulai|rendang|sate|sop|sup|bubur|lontong|ketupat|gado|ketoprak|pecel|penyet|geprek|bakar|goreng|rebus|kukus|panggang|tumis|sayur|kangkung|bayam|brokoli|salad|pasta|spaghetti|ramen|udon|sushi|katsu|teriyaki|basil|burger|pizza|kebab|sandwich|roti|toast|croissant|donat|martabak|pempek|siomay|batagor|dimsum|cilok|cireng|seblak|lumpia|risoles|pastel|pisang|apel|jeruk|mangga|alpukat|pepaya|semangka|yogurt|oat|oatmeal|granola|susu|latte|cappuccino|americano|espresso|mocha|matcha|boba|thai\s*tea|jus|smoothie|es\s*krim|gelato|coklat|cokelat|kue|cake|brownies|cookies|puding|kentang|fries|steak|salmon|tuna|dada|paha|fillet|wagyu|chicken|beef|egg|rice|noodle|bowl|bento|wrap|taco|burrito|curry|kari|laksa|pho|bibimbap|bulgogi|kimchi|gula\s*aren|indomie|sarden|kornet|sosis|nugget|bakmi|kwetiaw|capcay|fuyunghai|nasgor|miegor)\b/i;
+
+/**
+ * Determine whether a Finance expense item describes a specific/detailed meal or drink
+ * suitable for auto-logging to Health (e.g., "Nasi ayam thai basil dengan telur" -> true,
+ * generic "makan malam" or bare "kopi" -> false so calories are never hallucinated).
+ */
+export function isDetailedFoodForHealthCrossLog(input: {
+  item: string;
+  category?: string;
+  type?: string;
+  intent?: string;
+}): boolean {
+  if (input.type === "income") return false;
+  if (input.intent === "ASSET" || input.intent === "GIFT") return false;
+
+  const cat = String(input.category || "").toLowerCase().trim();
+  const allowedCategory =
+    !cat ||
+    cat.includes("makan") ||
+    cat.includes("jajan") ||
+    cat.includes("kopi") ||
+    cat.includes("minum") ||
+    cat.includes("kuliner");
+  if (!allowedCategory) return false;
+
+  const raw = String(input.item || "").toLowerCase().replace(/\s+/g, " ").trim();
+  if (!raw || NON_FOOD_CROSSLOG_RE.test(raw)) return false;
+
+  const detail = raw
+    .replace(GENERIC_MEAL_WRAPPER_RE, " ")
+    .replace(/[^a-z0-9\s]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (detail.length < 3) return false;
+  if (BARE_GENERIC_FOOD_RE.test(detail)) return false;
+  return SPECIFIC_FOOD_DETAIL_RE.test(detail);
+}
+
+/** Infer meal slot from explicit text cues or WIB hour of the logged transaction. */
+export function inferMealSlotFromTextAndTime(
+  text: string,
+  createdAt: Date | string,
+  category?: string
+): "breakfast" | "lunch" | "dinner" | "snack" {
+  const lower = String(text || "").toLowerCase();
+  if (/\b(?:sarapan|breakfast|makan\s+pagi)\b/.test(lower)) return "breakfast";
+  if (/\b(?:makan\s+siang|lunch|maksi)\b/.test(lower)) return "lunch";
+  if (/\b(?:makan\s+malam|makan\s+malem|dinner)\b/.test(lower)) return "dinner";
+  const hasMainMealCue = /\b(?:nasi|bubur|soto|bakso|mie|mi|ayam|daging|ikan|warteg|padang|ramen|steak|bento|bowl)\b/.test(lower);
+  if (
+    !hasMainMealCue &&
+    (/\b(?:kopi|latte|cappuccino|americano|matcha|boba|snack|cemilan|camilan|donat|croissant|kue|es\s*krim|gelato|cookies|brownies|jus|smoothie)\b/.test(lower) ||
+      String(category || "").toLowerCase().includes("jajan"))
+  ) {
+    return "snack";
+  }
+  const d = new Date(createdAt);
+  const wibHour = Number.isNaN(d.getTime())
+    ? 12
+    : Number(
+        new Intl.DateTimeFormat("en-GB", {
+          hour: "2-digit",
+          hour12: false,
+          timeZone: "Asia/Jakarta",
+        }).format(d)
+      );
+  if (wibHour >= 5 && wibHour <= 10) return "breakfast";
+  if (wibHour >= 11 && wibHour <= 15) return "lunch";
+  if (wibHour >= 17 && wibHour <= 22) return "dinner";
+  return "snack";
 }
 
 /** Calculate rupiah saved from staying under smoking daily quota. */

@@ -6,6 +6,7 @@ import {
 } from "@/lib/auth";
 import { generateCielText, normalizeImageMimeType } from "@/lib/ai/provider";
 import { isNeonConfigured } from "@/lib/db";
+import { hasExpenseNominal } from "@/lib/finance-ai";
 import {
   handleFinanceTelegramCallback,
   handleFinanceTelegramMessage,
@@ -375,7 +376,7 @@ export async function POST(req: NextRequest) {
   let replyMarkup: unknown;
   const replyMeta: Record<string, unknown> = {};
   const tkpi = !largestPhoto && text ? matchTkpiPreset(text) : null;
-  const hasMoneyToken = /\b\d+(?:[.,]\d+)?\s?(?:k|rb|ribu|jt|juta)\b/i.test(text);
+  const hasMoneyToken = hasExpenseNominal(text);
 
   if (topic === "finance") {
     reply = "Database Neon belum aktif untuk mencatat transaksi finance.";

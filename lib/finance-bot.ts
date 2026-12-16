@@ -1,3 +1,4 @@
+import { generateCielText } from "./ai/provider.ts";
 import { createMagicLoginToken, resolveAppUrl } from "./auth.ts";
 import {
   buildMidMonthPreAuditTelegramMessage,
@@ -41,6 +42,13 @@ import {
   parseReceiptImage,
   type ParsedFinanceTx,
 } from "./finance-ai.ts";
+import {
+  inferMealSlotFromTextAndTime,
+  isDetailedFoodForHealthCrossLog,
+  matchTkpiPreset,
+  parseAiFoodScanJson,
+  type ParsedFoodEstimate,
+} from "./nutrition.ts";
 import { buildMidMonthAuditPdf } from "./pdf-report.ts";
 import {
   addFinanceAdvisorHistory,
@@ -50,6 +58,7 @@ import {
   getFinanceBotMeta,
   getFinanceOverview,
   insertChatMessage,
+  insertFoodLog,
   mutateFinanceProfile,
   patchFinanceBotMeta,
   recordFinanceTransaction,
@@ -91,6 +100,109 @@ export interface TelegramFinanceMessageContext {
   photoMimeType?: string;
   photoFileId?: string;
   messageTime: Date;
+  source?: "telegram" | "web";
+}
+
+export interface CrossLoggedFoodSummary {
+  id: string;
+  title: string;
+  grams: number;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
+  mealSlot: "breakfast" | "lunch" | "dinner" | "snack";
+}
+
+const WEB_MANAGED_SINKS = new WeakMap<
+  string[],
+  { financeDelta: number; crossLoggedFoods: CrossLoggedFoodSummary[] }
+>();
+
+async function crossLogDetailedFoodsToHealth(
+  userId: string,
+  savedItems: DiabloTransaction[]
+): Promise<{ notes: string[]; logged: CrossLoggedFoodSummary[] }> {
+  const candidates = savedItems
+    .filter((s) =>
+      isDetailedFoodForHealthCrossLog({
+        item: s.item,
+        category: s.category,
+        type: s.type,
+        intent: s.intent,
+      })
+    )
+    .slice(0, 2);
+
+  if (candidates.length === 0) return { notes: [], logged: [] };
+
+  const notes: string[] = [];
+  const logged: CrossLoggedFoodSummary[] = [];
+
+  for (const s of candidates) {
+    try {
+      let est: ParsedFoodEstimate | null = matchTkpiPreset(s.item);
+      if (!est) {
+        const ai = await generateCielText({
+          prompt: `Estimasi gizi 1 porsi makanan/minuman Indonesia berdasarkan referensi TKPI Kemenkes RI.
+Menu: "${s.item}"${s.notes ? ` (${s.notes})` : ""}.
+Balas HANYA JSON valid tanpa markdown tambahan:
+{"title":"nama menu rapi","grams":300,"calories":480,"proteinG":25,"carbsG":55,"fatG":15,"fiberG":4}`,
+          maxTokens: 220,
+        });
+        est = parseAiFoodScanJson(ai.text);
+      }
+      if (!est || est.calories <= 0) continue;
+
+      const mealSlot = inferMealSlotFromTextAndTime(
+        `${s.item} ${s.notes || ""}`,
+        s.createdAt,
+        s.category
+      );
+      const savedFood = await insertFoodLog({
+        userId,
+        mealSlot,
+        title: est.title,
+        grams: est.grams,
+        calories: est.calories,
+        proteinG: est.proteinG,
+        carbsG: est.carbsG,
+        fatG: est.fatG,
+        fiberG: est.fiberG,
+        tkpiVerified: true,
+        source: "finance_crosslog",
+        notes: `Auto dari #finance (${formatRupiah(s.amount)} · ${s.walletName || "Kas"})`,
+        loggedAt: s.createdAt,
+      });
+
+      logged.push({
+        id: savedFood.id,
+        title: savedFood.title,
+        grams: savedFood.grams,
+        calories: savedFood.calories,
+        proteinG: savedFood.proteinG,
+        carbsG: savedFood.carbsG,
+        fatG: savedFood.fatG,
+        fiberG: savedFood.fiberG,
+        mealSlot: savedFood.mealSlot,
+      });
+      notes.push(
+        `🍽️ Auto-catat Health: *${savedFood.title}* (~${savedFood.grams}g) · *${savedFood.calories} kcal* (P ${savedFood.proteinG}g · K ${savedFood.carbsG}g · L ${savedFood.fatG}g)`
+      );
+    } catch (err) {
+      console.warn("[Ciel Finance->Health cross-log] skipped:", err);
+    }
+  }
+
+  return { notes, logged };
+}
+
+/** Convert Telegram legacy Markdown (*bold*, _italic_) into standard Markdown for Web Chat. */
+export function telegramMarkdownToStandard(text: string): string {
+  return String(text || "")
+    .replace(/(?<!\*)\*([^\s*\n](?:[^*\n]*[^\s*\n])?)\*(?!\*)/g, "**$1**")
+    .replace(/(?<![\w])_([^\s_\n](?:[^_\n]*[^\s_\n])?)_(?![\w])/g, "*$1*");
 }
 
 function isPendingFresh(pending?: { createdAt?: string } | null): boolean {
@@ -158,6 +270,9 @@ async function sendFinanceReply(params: {
   sink?: string[];
 }) {
   if (params.sink) params.sink.push(params.text);
+  if (params.sink && WEB_MANAGED_SINKS.has(params.sink)) {
+    return;
+  }
   const sent = await sendTelegramMessage({
     chatId: params.chatId,
     messageThreadId: params.threadId,
@@ -178,7 +293,7 @@ async function sendFinanceReply(params: {
       topic: "finance",
       sender: "ciel",
       source: "telegram",
-      body: params.mirrorBody || params.text.replace(/[*_`]/g, ""),
+      body: params.mirrorBody || telegramMarkdownToStandard(params.text),
       telegramMessageId: sent.messageId,
       telegramThreadId: params.threadId,
     }).catch(() => {});
@@ -1017,10 +1132,21 @@ async function saveAndConfirmTransactions(
     footerNote += `📉 Dana harian bersih: *${formatRupiah(freshOv.budget.remainingBudget)}*\n🎯 Jatah aman: *${safeDailyStr}/hari*`;
   }
 
+  const isWebSink = Boolean(opts.sink && WEB_MANAGED_SINKS.has(opts.sink));
+  if (isWebSink && opts.sink) {
+    const metaSink = WEB_MANAGED_SINKS.get(opts.sink);
+    if (metaSink) {
+      metaSink.financeDelta += savedItems.reduce(
+        (sum, s) => sum + (s.type === "income" ? s.amount : -s.amount),
+        0
+      );
+    }
+  }
+
   let replyMarkup: unknown;
   let switchHint = "";
   const unlockedWallets = freshOv.wallets.filter((w) => !w.locked);
-  if (savedItems.length === 1 && unlockedWallets.length > 1) {
+  if (!isWebSink && savedItems.length === 1 && unlockedWallets.length > 1) {
     const tx = savedItems[0];
     const otherWallets = unlockedWallets.filter((w) => w.id !== tx.walletId && (tx.type !== "income" || w.role !== "credit"));
     if (otherWallets.length > 0) {
@@ -1050,10 +1176,19 @@ async function saveAndConfirmTransactions(
     }
   }
 
+  const healthCross = await crossLogDetailedFoodsToHealth(userId, savedItems);
+  if (isWebSink && opts.sink && healthCross.logged.length > 0) {
+    const metaSink = WEB_MANAGED_SINKS.get(opts.sink);
+    if (metaSink) {
+      metaSink.crossLoggedFoods.push(...healthCross.logged);
+    }
+  }
+
   const cleanExtraNote = opts.extraNote ? normalizeAssistantNote(opts.extraNote) : "";
   const extraNotes = [
     ...debtNotes,
     opts.payBillId ? "🏷 Tagihan rutin ditandai *LUNAS* & jadwal maju ke siklus berikutnya." : "",
+    ...healthCross.notes,
     ...anomalyWarnings,
     cleanExtraNote ? `💬 ${cleanExtraNote}` : "",
   ]
@@ -1212,7 +1347,7 @@ async function sendMidMonthAuditReply(
   }
   const { text, replyMarkup } = buildMidMonthTelegramReport(audit, webUrl);
   await sendFinanceReply({ chatId, threadId, text, replyMarkup, mirrorUserId: userId, sink: opts.sink });
-  if (opts.withPdf !== false) {
+  if (chatId && opts.withPdf !== false) {
     const pdfBuf = buildMidMonthAuditPdf(audit, ov);
     await sendTelegramDocument({
       chatId,
@@ -1824,23 +1959,28 @@ export function isFinanceSlashCommand(text: string): boolean {
   return FINANCE_GLOBAL_COMMANDS.includes(firstToken);
 }
 
-export async function handleFinanceTelegramMessage(ctx: TelegramFinanceMessageContext): Promise<void> {
+export async function handleFinanceTelegramMessage(
+  ctx: TelegramFinanceMessageContext,
+  externalSink?: string[]
+): Promise<void> {
   const { userId, chatId, messageId, threadId, text, photoBase64, photoMimeType, photoFileId, messageTime } = ctx;
   const lower = text.toLowerCase();
   const hasNominal = hasExpenseNominal(text);
-  const sentSink: string[] = [];
+  const sentSink: string[] = externalSink || [];
 
-  // Record user message to Ciel 2-way mirror chat
-  await insertChatMessage({
-    userId,
-    topic: "finance",
-    sender: "user",
-    source: "telegram",
-    body: text || "[Foto struk/mutasi]",
-    telegramMessageId: messageId,
-    telegramThreadId: threadId,
-    telegramFileId: photoFileId,
-  }).catch(() => {});
+  // Record user message to Ciel 2-way mirror chat (Web route inserts its own userMessage)
+  if (ctx.source !== "web") {
+    await insertChatMessage({
+      userId,
+      topic: "finance",
+      sender: "user",
+      source: "telegram",
+      body: text || "[Foto struk/mutasi]",
+      telegramMessageId: messageId,
+      telegramThreadId: threadId,
+      telegramFileId: photoFileId,
+    }).catch(() => {});
+  }
 
   const [ov, meta] = await Promise.all([getFinanceOverview(userId, false), getFinanceBotMeta(userId)]);
   const tgName = [ctx.firstName, ctx.lastName].filter(Boolean).join(" ");
@@ -3006,4 +3146,42 @@ export async function handleFinanceTelegramMessage(ctx: TelegramFinanceMessageCo
   await addFinanceAdvisorHistory(userId, { question: cleanQuestion, reply: advResult.reply, verdict: advResult.verdict }).catch(() => {});
   await sendFinanceReply({ chatId, threadId, text: advResult.reply, mirrorUserId: userId, sink: sentSink });
   await finalizeHistory();
+}
+
+export async function handleFinanceWebMessage(params: {
+  userId: string;
+  text: string;
+  messageTime?: Date;
+}): Promise<{
+  replyText: string;
+  rawTelegramText: string;
+  financeDelta: number;
+  crossLoggedFoods: CrossLoggedFoodSummary[];
+}> {
+  const sink: string[] = [];
+  const state = { financeDelta: 0, crossLoggedFoods: [] as CrossLoggedFoodSummary[] };
+  WEB_MANAGED_SINKS.set(sink, state);
+  try {
+    await handleFinanceTelegramMessage(
+      {
+        userId: params.userId,
+        chatId: 0,
+        messageId: 0,
+        text: params.text,
+        messageTime: params.messageTime || new Date(),
+        source: "web",
+      },
+      sink
+    );
+  } finally {
+    WEB_MANAGED_SINKS.delete(sink);
+  }
+  const rawTelegramText = sink.join("\n\n").trim();
+  const replyText = telegramMarkdownToStandard(rawTelegramText);
+  return {
+    replyText,
+    rawTelegramText,
+    financeDelta: state.financeDelta,
+    crossLoggedFoods: state.crossLoggedFoods,
+  };
 }

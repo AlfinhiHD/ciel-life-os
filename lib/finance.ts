@@ -2396,6 +2396,7 @@ export function parseFinanceQuickText(
     .replace(/\b(?:pakai|via|lewat|pake|dari|masuk|ke)\s+[a-z0-9_.\s()-]+$/i, "")
     .replace(/\b(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:jt|juta|k|rb|ribu)?\b/gi, "")
     .replace(/\b\d{1,3}(?:\.\d{3})+\b/g, "")
+    .replace(/\b(?:spaylater|paylater|shopeepay|shopee\s*pay|spay|saqu|bni|cash|tunai|dana)\s*$/i, "")
     .replace(/\s+/g, " ")
     .trim();
 

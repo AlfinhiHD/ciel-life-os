@@ -340,7 +340,7 @@ export function cleanItemName(str: string): string {
 
   s = s.replace(/\b(?:buat\s+makan|buat\s+ngemil|buat\s+jajan|buat\s+sarapan)\b/gi, " ");
   s = s.replace(
-    /\b(?:pake|pakai|via|dari\s+rekening|dari\s+saldo|masuk(?:\s+ke)?|ke)\s+(?:bank\s+saqu|saqu\s*booster|saku\s*booster|saqu\s*wishlist|saku\s*wishlist|pos\s*wishlist|saqu\s*utama|saku\s*utama|saqu\s*kos|pos\s*kos|saku\s*kos|saqu|saku|booster|bni|wondr|wonder|cash|tunai|gotrade|shopeepay|shoppepay|spaylater|paylater|spl)\b/gi,
+    /\b(?:pake|pakai|via|dari\s+rekening|dari\s+saldo|masuk(?:\s+ke)?|ke)\s+(?:bank\s+saqu|saqu\s*booster|saku\s*booster|saqu\s*wishlist|saku\s*wishlist|pos\s*wishlist|saqu\s*utama|saku\s*utama|saqu\s*kos|pos\s*kos|saku\s*kos|saqu|saku|booster|bni|wondr|wonder|cash|tunai|gotrade|shopeepay|shoppepay|shopee\s*pay|spay|spaylater|paylater|spl)\b/gi,
     " "
   );
 
@@ -356,7 +356,7 @@ export function cleanItemName(str: string): string {
   if (/^(?:makan\s+)?(?:sore)$/i.test(s)) return "makan sore";
 
   const stripRegex =
-    /^(?:oiya|o\s*iya|oya|eh|tuh|nih|trs|terus|juga|dan|sama|ama|plus|tambah|lalu|tadi|barusan|baru\s+aja|pagi|siang|sore|malem|malam|subuh|aku|gue|gua|saya|kita|kami|beliin|beli|belanja|bayar|pesen|pesan|order|ngopi|jajan|dapet|dapat|terima|dikasih|dapatin|duit|uang|pemasukan|dari|kurangin|potong|jam|pukul)\s+/i;
+    /^(?:oiya|o\s*iya|oya|eh|tuh|nih|trs|terus|juga|dan|sama|ama|plus|tambah|lalu|tadi|barusan|baru\s+aja|pagi\s+ini|siang\s+ini|sore\s+ini|malem\s+ini|malam\s+ini|pagi|siang|sore|malem|malam|subuh|ini|aku|gue|gua|saya|kita|kami|beliin|beli|belanja|bayar|pesen|pesan|order|ngopi|jajan|dapet|dapat|terima|dikasih|dapatin|duit|uang|pemasukan|dari|kurangin|potong|jam|pukul)\s+/i;
   let prev = "";
   while (s !== prev) {
     prev = s;
@@ -375,7 +375,7 @@ export function cleanItemName(str: string): string {
   s = s.replace(/\s+makan$/i, (m, offset: number, whole: string) =>
     offset > 0 && /\S/.test(whole.slice(0, offset)) ? "" : m
   );
-  s = s.replace(/\s+(?:aja|itu|dong|nih|deh|ya|tuh|pake|pakai|dari|via|masuk|ke)$/gi, "");
+  s = s.replace(/\s+(?:aja|itu|dong|nih|deh|ya|tuh|pake|pakai|dari|via|masuk|ke|spay|shopeepay|shoppepay|spaylater|paylater|spl)$/gi, "");
   s = cleanPunctuation(s);
 
   if (/^(?:siang|maksi)$/i.test(s)) return "makan siang";
@@ -1234,7 +1234,7 @@ function parseSingleTransaction(
     .replace(/[-*•]/g, " ")
     .replace(/\b(aku|hari|ini|udah|itu|aja|lagi|dan|lalu|terus|sama|juga)\b/gi, "")
     .replace(
-      /\b(qris|gopay|ovo|shopeepay|shoppepay|dana|bca|mandiri|bni|wondr|wonder|bank\s*saqu|saqu\s*booster|saku\s*booster|saqu\s*wishlist|saku\s*wishlist|pos\s*wishlist|saqu\s*utama|saku\s*utama|saqu\s*kos|pos\s*kos|saku\s*kos|saqu|saku|booster|gotrade|transfer|cash|tunai|spaylater|paylater|spl)\b/gi,
+      /\b(qris|gopay|ovo|shopeepay|shoppepay|spay|dana|bca|mandiri|bni|wondr|wonder|bank\s*saqu|saqu\s*booster|saku\s*booster|saqu\s*wishlist|saku\s*wishlist|pos\s*wishlist|saqu\s*utama|saku\s*utama|saqu\s*kos|pos\s*kos|saku\s*kos|saqu|saku|booster|gotrade|transfer|cash|tunai|spaylater|paylater|spl)\b/gi,
       ""
     );
 
@@ -1333,7 +1333,7 @@ function fallbackExpenseParser(text: string, referenceDate = new Date(), wallets
     const nextStart = matches[i + 1] ? matches[i + 1].start : normalizedText.length;
     const afterSlice = normalizedText.slice(matches[i].end, nextStart);
     const trailingMod = afterSlice.match(
-      /^\s*(?:(?:qris|gopay|ovo|dana|shopeepay|shoppepay|cash|tunai|transfer|tf|bca|mandiri|bni|wondr|wonder|bank\s*saqu|saqu\s*booster|saku\s*booster|saqu\s*wishlist|saku\s*wishlist|pos\s*wishlist|saqu\s*utama|saku\s*utama|saqu\s*kos|pos\s*kos|saku\s*kos|saqu|saku|booster|bri|spaylater|paylater|spl|pagi|siang|sore|malem|malam|subuh|(?:jam|pukul)\s*\d{1,2}(?:[.:]\d{2})?(?:\s*(?:pagi|siang|sore|malem|malam|subuh))?|\b(?:[01]?\d|2[0-3])[.:][0-5]\d(?:\s*(?:wib|wita|wit))?)\b[\s,;.•*-]*)+/i
+      /^\s*(?:(?:qris|gopay|ovo|dana|shopeepay|shoppepay|spay|cash|tunai|transfer|tf|bca|mandiri|bni|wondr|wonder|bank\s*saqu|saqu\s*booster|saku\s*booster|saqu\s*wishlist|saku\s*wishlist|pos\s*wishlist|saqu\s*utama|saku\s*utama|saqu\s*kos|pos\s*kos|saku\s*kos|saqu|saku|booster|bri|spaylater|paylater|spl|pagi|siang|sore|malem|malam|subuh|(?:jam|pukul)\s*\d{1,2}(?:[.:]\d{2})?(?:\s*(?:pagi|siang|sore|malem|malam|subuh))?|\b(?:[01]?\d|2[0-3])[.:][0-5]\d(?:\s*(?:wib|wita|wit))?)\b[\s,;.•*-]*)+/i
     );
     const chunkEnd = matches[i].end + (trailingMod ? trailingMod[0].length : 0);
     const chunk = normalizedText.slice(prevEnd, chunkEnd);

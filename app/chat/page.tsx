@@ -43,6 +43,7 @@ interface MealMetadata {
   fiberG?: number;
   financeDelta?: number;
   tkpiGrounded?: boolean;
+  autoLogged?: boolean;
 }
 
 interface IntegrationsStatus {
@@ -200,6 +201,7 @@ function extractMealMeta(
     fiberG,
     financeDelta,
     tkpiGrounded: tkpiGrounded || calories !== undefined || proteinG !== undefined,
+    autoLogged: Boolean(meta.autoLogged || meta.foodId),
   };
 }
 
@@ -840,6 +842,23 @@ export default function ChatPage() {
           ...(json.userMessage ? [json.userMessage] : []),
           ...(json.cielMessage ? [json.cielMessage] : []),
         ]);
+        const metaCal = asFiniteNumber(json.cielMessage?.metadata?.calories);
+        const metaProt = asFiniteNumber(json.cielMessage?.metadata?.proteinG) ?? 0;
+        if (metaCal && json.cielMessage?.metadata?.autoLogged) {
+          setSnapshot((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  calories: {
+                    ...prev.calories,
+                    caloriesIn: prev.calories.caloriesIn + metaCal,
+                    proteinG: Math.round(prev.calories.proteinG + metaProt),
+                    netDelta: prev.calories.netDelta + metaCal,
+                  },
+                }
+              : prev
+          );
+        }
         if (json.softQuotaWarning) setWarning(json.softQuotaWarning);
       }
 
@@ -1288,21 +1307,28 @@ export default function ChatPage() {
                             </div>
 
                             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                              <button
-                                type="button"
-                                disabled={busyMealAction !== ""}
-                                onClick={() =>
-                                  handleMealAction(m.id, mealMeta, m.body, "full")
-                                }
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                              >
-                                {busyMealAction === `${m.id}:full` ? (
-                                  <Loader2 className="w-3 h-3 motion-safe:animate-spin" />
-                                ) : savedActions[`${m.id}:full`] ? (
+                              {mealMeta.autoLogged ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[11px] font-semibold text-[var(--sage)]">
                                   <Check className="w-3 h-3" />
-                                ) : null}
-                                Simpan Porsi 1x
-                              </button>
+                                  Tercatat di Health
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={busyMealAction !== ""}
+                                  onClick={() =>
+                                    handleMealAction(m.id, mealMeta, m.body, "full")
+                                  }
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                                >
+                                  {busyMealAction === `${m.id}:full` ? (
+                                    <Loader2 className="w-3 h-3 motion-safe:animate-spin" />
+                                  ) : savedActions[`${m.id}:full`] ? (
+                                    <Check className="w-3 h-3" />
+                                  ) : null}
+                                  Simpan Porsi 1x
+                                </button>
+                              )}
 
                               <button
                                 type="button"

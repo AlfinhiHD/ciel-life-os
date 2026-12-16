@@ -33,6 +33,13 @@ test("parseFinanceQuickText parses k/rb/jt, wallet matches, income & intent accu
   assert.equal(invest.intent, "ASSET");
   assert.equal(invest.walletId, "saqu");
 
+  const kopiDot = parseFinanceQuickText("pagi ini beli kopi 15.540 spay", SAMPLE_WALLETS);
+  assert.ok(kopiDot);
+  assert.equal(kopiDot.type, "expense");
+  assert.equal(kopiDot.amount, 15540);
+  assert.equal(kopiDot.walletId, "cash");
+  assert.equal(kopiDot.item, "pagi ini beli kopi");
+
   assert.equal(parseFinanceQuickText("cuma ngobrol tanpa nominal", SAMPLE_WALLETS), null);
 });
 

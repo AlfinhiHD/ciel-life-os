@@ -17,7 +17,6 @@
   <text x="680.5" y="480" text-anchor="middle" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">2026-10</text>
   <line x1="803.0" y1="76" x2="803.0" y2="458" stroke="#2C2836" stroke-width="0.8" />
   <text x="803.0" y="480" text-anchor="middle" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">2026-12</text>
-  <text x="812.0" y="480" text-anchor="middle" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">2026-12</text>
   <line x1="68" y1="436.8" x2="812" y2="436.8" stroke="#2C2836" stroke-width="1"  />
   <text x="58" y="440.8" text-anchor="end" fill="#9B94AB" font-size="11.5" font-family="system-ui,sans-serif">-40%</text>
   <line x1="68" y1="394.3" x2="812" y2="394.3" stroke="#2C2836" stroke-width="1"  />
@@ -47,8 +46,8 @@
     <text x="576.6" y="119.1" text-anchor="middle" fill="#F5F1E8" font-size="10" font-family="system-ui,sans-serif">$243.37 -> turun -49.2%</text>
   
   <text x="824" y="181.3" fill="#67C587" font-size="12.5" font-weight="700" font-family="system-ui,sans-serif">AAPL  +21.1%</text><text x="824" y="195.3" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Vol 25.4%</text>
-  <text x="824" y="246.9" fill="#76A9FA" font-size="12.5" font-weight="700" font-family="system-ui,sans-serif">QQQM  +3.3%</text><text x="824" y="260.9" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Vol 23.8%</text>
-  <text x="824" y="277.6" fill="#EBD282" font-size="12.5" font-weight="700" font-family="system-ui,sans-serif">VOO   +2.7%</text><text x="824" y="291.6" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Vol 15.4%</text>
+  <text x="824" y="241.5" fill="#76A9FA" font-size="12.5" font-weight="700" font-family="system-ui,sans-serif">QQQM  +3.3%</text><text x="824" y="255.0" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Vol 23.8%</text>
+  <text x="824" y="279.0" fill="#EBD282" font-size="12.5" font-weight="700" font-family="system-ui,sans-serif">VOO   +2.7%</text><text x="824" y="292.5" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Vol 15.4%</text>
   <text x="824" y="400.2" fill="#EF6F6C" font-size="12.5" font-weight="700" font-family="system-ui,sans-serif">NVDA  -30.4%</text><text x="824" y="414.2" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Vol 51.8%</text>
   <text x="68" y="506" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Pelajaran Core-Satellite: ETF VOO bergerak paling tenang (Vol 15.4%, Max DD -12.1%), sedangkan saham satuan bisa outperform (+21.1%) atau anjlok dalam (-49.2% dari puncak).</text>
 </svg>

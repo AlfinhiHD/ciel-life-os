@@ -649,12 +649,15 @@ export async function insertFoodLog(params: {
   telegramFileId?: string;
   source?: string;
   notes?: string;
+  loggedAt?: string | Date;
 }): Promise<FoodLogRecord> {
   const id = newId("food");
+  const parsedDate = params.loggedAt ? new Date(params.loggedAt) : new Date();
+  const loggedAt = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
   await queryRows(
     `INSERT INTO health.food_logs
-       (id, user_id, meal_slot, title, grams, calories, protein_g, carbs_g, fat_g, fiber_g, tkpi_verified, telegram_file_id, source, notes)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+       (id, user_id, meal_slot, title, grams, calories, protein_g, carbs_g, fat_g, fiber_g, tkpi_verified, telegram_file_id, source, notes, logged_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
     [
       id,
       params.userId,
@@ -670,6 +673,7 @@ export async function insertFoodLog(params: {
       params.telegramFileId || "",
       params.source || "web",
       params.notes || "",
+      loggedAt,
     ]
   );
   return {
@@ -686,7 +690,7 @@ export async function insertFoodLog(params: {
     telegramFileId: params.telegramFileId,
     source: params.source || "web",
     notes: params.notes,
-    loggedAt: new Date().toISOString(),
+    loggedAt: loggedAt.toISOString(),
   };
 }
 
