@@ -16,6 +16,18 @@
           "dueDate": "2026-12-28",
           "file": "modules/1.1-setup-tradingview-dan-superchart.md",
           "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8",
+          "sources": [
+            {
+              "title": "Rizki Aditama: Panduan TradingView Dasar dan Sinkronisasi Cloud",
+              "url": "https://www.youtube.com/watch?v=OfU3Gnlf1F8",
+              "note": "Setup daftar ticker, favorite toolbar, dan timeframe di TradingView"
+            },
+            {
+              "title": "TradingView Official Supercharts",
+              "url": "https://www.tradingview.com/",
+              "note": "Platform grafik standar untuk saham AS (NASDAQ/AMEX), Earnings badge E, dan Paper Trading"
+            }
+          ],
           "timestamps": [
             {
               "time": "00:32",
@@ -47,6 +59,18 @@
           "dueDate": "2026-12-29",
           "file": "modules/1.2-anatomi-candlestick-dan-timeframe.md",
           "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+          "sources": [
+            {
+              "title": "Rizki Aditama: Trading Masterclass (Candlestick Body & Wick)",
+              "url": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+              "note": "Pembacaan bentuk candlestick, psikologi pembeli vs penjual, dan aturan tunggu close"
+            },
+            {
+              "title": "SEC EDGAR Apple Inc. (CIK 0000320193)",
+              "url": "https://www.sec.gov/edgar/browse/?CIK=0000320193",
+              "note": "Rujukan emiten NASDAQ:AAPL pada data candle harian November 2026"
+            }
+          ],
           "timestamps": [
             {
               "time": "09:45",
@@ -68,6 +92,18 @@
           "dueDate": "2026-12-29",
           "file": "modules/1.3-tools-wajib-tradingview.md",
           "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8",
+          "sources": [
+            {
+              "title": "Rizki Aditama: Alat Gambar TradingView, Bar Replay, Alert & Paper Trading",
+              "url": "https://www.youtube.com/watch?v=OfU3Gnlf1F8",
+              "note": "Langkah praktis memakai Trendline, Fibonacci bersih, Long Position, Replay 1D, dan akun demo"
+            },
+            {
+              "title": "TradingView Official Supercharts",
+              "url": "https://www.tradingview.com/",
+              "note": "Referensi fitur Bar Replay Daily gratis dan Trading Panel Paper Trading"
+            }
+          ],
           "timestamps": [
             {
               "time": "03:55",
@@ -115,6 +151,18 @@
           "dueDate": "2026-12-30",
           "file": "modules/2.1-market-structure-dan-tren.md",
           "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+          "sources": [
+            {
+              "title": "Rizki Aditama: Market Structure & 3 Jenis Tren Pasar",
+              "url": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+              "note": "Identifikasi Higher High/Higher Low, Lower High/Lower Low, dan Break of Structure"
+            },
+            {
+              "title": "TradingView Official Supercharts",
+              "url": "https://www.tradingview.com/",
+              "note": "Penggunaan timeframe 1D dan 1W untuk zoom-out tren primer saham AS"
+            }
+          ],
           "timestamps": [
             {
               "time": "22:36",
@@ -131,6 +179,13 @@
           "dueDate": "2026-12-30",
           "file": "modules/2.2-support-resistance-dan-trendline.md",
           "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+          "sources": [
+            {
+              "title": "Rizki Aditama: Support, Resistance & Break-Retest",
+              "url": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+              "note": "Penentuan zona lantai/atap, Trendline valid, dan penyaringan false breakout"
+            }
+          ],
           "timestamps": [
             {
               "time": "28:30",
@@ -145,7 +200,24 @@
           "type": "article",
           "durationMin": 13,
           "dueDate": "2026-12-31",
-          "file": "modules/2.3-moving-average-volume-dan-rsi.md"
+          "file": "modules/2.3-moving-average-volume-dan-rsi.md",
+          "sources": [
+            {
+              "title": "TradingView Official Supercharts",
+              "url": "https://www.tradingview.com/",
+              "note": "Konfigurasi MA20/MA50/MA200, Volume, dan RSI(14) pada paket gratis"
+            },
+            {
+              "title": "SEC EDGAR Apple Inc. (CIK 0000320193)",
+              "url": "https://www.sec.gov/edgar/browse/?CIK=0000320193",
+              "note": "Konteks fundamental emiten AAPL pada perbandingan vs MA200"
+            },
+            {
+              "title": "SEC EDGAR NVIDIA Corp. (CIK 0001045810)",
+              "url": "https://www.sec.gov/edgar/browse/?CIK=0001045810",
+              "note": "Konteks emiten NVDA pada analisis downtrend di bawah MA200"
+            }
+          ]
         }
       ]
     },
@@ -161,6 +233,18 @@
           "dueDate": "2027-01-01",
           "file": "modules/3.1-position-sizing-dan-risk-reward.md",
           "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+          "sources": [
+            {
+              "title": "Rizki Aditama: Money Management & Matematika Risk:Reward 1:2",
+              "url": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+              "note": "Pembatasan risiko 1-2% per transaksi dan rumus break-even win rate"
+            },
+            {
+              "title": "Repo Jakeschincariol/day-trader-skill (trader-budget & trader-risk)",
+              "url": "https://github.com/Jakeschincariol/day-trader-skill",
+              "note": "Referensi aturan sizing deterministik, larangan menggeser SL ke bawah, dan target realistis"
+            }
+          ],
           "timestamps": [
             {
               "time": "36:29",
@@ -191,6 +275,18 @@
           "dueDate": "2027-01-02",
           "file": "modules/3.2-psikologi-dan-jurnal-memory.md",
           "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+          "sources": [
+            {
+              "title": "Rizki Aditama: Psychology Trading & Fokus Membangun Skill",
+              "url": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+              "note": "Mengatasi FOMO, revenge trading, loss aversion, dan kepatuhan proses"
+            },
+            {
+              "title": "Repo TauricResearch/TradingAgents (Bull vs Bear Research Pattern)",
+              "url": "https://github.com/TauricResearch/TradingAgents",
+              "note": "Adaptasi kewajiban menulis Tesis Bear untuk menekan confirmation bias"
+            }
+          ],
           "timestamps": [
             {
               "time": "43:22",
@@ -215,11 +311,23 @@
       "items": [
         {
           "id": "4.1",
-          "title": "Study Case 1: Bedah Aktual Apple (AAPL) — Pullback di Uptrend Primer",
+          "title": "Study Case 1: Bedah Aktual Apple (AAPL): Pullback di Uptrend Primer",
           "type": "article",
           "durationMin": 16,
           "dueDate": "2027-01-03",
           "file": "modules/4.1-study-case-aapl-aktual.md",
+          "sources": [
+            {
+              "title": "SEC EDGAR Apple Inc. Form 10-K FY2026 (CIK 0000320193)",
+              "url": "https://www.sec.gov/edgar/browse/?CIK=0000320193",
+              "note": "Angka resmi Revenue $478.83B, Gross Margin 48.8%, dan Diluted EPS $8.98 (filed 3 Nov 2026)"
+            },
+            {
+              "title": "TradingView Supercharts NASDAQ:AAPL",
+              "url": "https://www.tradingview.com/",
+              "note": "Verifikasi grafik harian 1D, MA200 $309.30, RSI(14) 36.3, dan support $325.33"
+            }
+          ],
           "diagram": {
             "title": "Checklist 5 Langkah Bedah Saham AAPL",
             "nodes": [
@@ -237,11 +345,23 @@
         },
         {
           "id": "4.2",
-          "title": "Study Case 2: Bedah Aktual NVIDIA (NVDA) — Bisnis Meroket vs Saham Turun -49%",
+          "title": "Study Case 2: Bedah Aktual NVIDIA (NVDA): Bisnis Meroket vs Saham Turun -49%",
           "type": "article",
           "durationMin": 16,
           "dueDate": "2027-01-04",
           "file": "modules/4.2-study-case-nvda-aktual.md",
+          "sources": [
+            {
+              "title": "SEC EDGAR NVIDIA Corp. Form 10-Q Q3 FY2027 (CIK 0001045810)",
+              "url": "https://www.sec.gov/edgar/browse/?CIK=0001045810",
+              "note": "Angka resmi Revenue $115.84B (+103.2% YoY) dan anomali Q1 FY2027 Net > Operating Income"
+            },
+            {
+              "title": "TradingView Supercharts NASDAQ:NVDA",
+              "url": "https://www.tradingview.com/",
+              "note": "Verifikasi struktur downtrend LH/LL, jarak -38.2% di bawah MA200, dan volatilitas 51.8%"
+            }
+          ],
           "diagram": {
             "title": "Paradoks NVDA Des 2026: Fundamental vs Harga",
             "nodes": [
@@ -263,6 +383,23 @@
           "dueDate": "2027-01-05",
           "file": "modules/4.3-bonus-tradingmcp-ai-copilot.md",
           "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk",
+          "sources": [
+            {
+              "title": "Morin Trades: Official TradingView MCP Server Guide (Beta Sep 2026)",
+              "url": "https://www.youtube.com/watch?v=RyOKcP6gOUk",
+              "note": "Setup OAuth 2.1, syarat Essential+, dan prompt screener serta kalender makro"
+            },
+            {
+              "title": "Spesifikasi Resmi Model Context Protocol (MCP)",
+              "url": "https://modelcontextprotocol.io",
+              "note": "Standar konektivitas Remote HTTP & Local Stdio untuk Antigravity/Cursor/Claude"
+            },
+            {
+              "title": "TradingMCP Open-Source (Local Stdio Gratis)",
+              "url": "https://github.com/atilaahmettaner/tradingview-mcp",
+              "note": "Alternatif self-hosted gratis berbasis Python/uv untuk akun TradingView Free"
+            }
+          ],
           "timestamps": [
             {
               "time": "00:00",

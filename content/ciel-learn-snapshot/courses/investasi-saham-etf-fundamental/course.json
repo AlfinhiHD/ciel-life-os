@@ -16,6 +16,18 @@
           "dueDate": "2026-12-20",
           "file": "modules/1.1-peta-pasar-dan-core-satellite.md",
           "videoUrl": "https://www.youtube.com/watch?v=SH4ELXfLz9U",
+          "sources": [
+            {
+              "title": "Pandeka Perkasa: Mengenal ETF & Saham AS di Gotrade",
+              "url": "https://www.youtube.com/watch?v=SH4ELXfLz9U",
+              "note": "Pengenalan paket ETF S&P 500 vs Nasdaq dan cara kerja investasi di Gotrade"
+            },
+            {
+              "title": "SEC Investor.gov: Portal Edukasi Pasar Modal Resmi",
+              "url": "https://www.investor.gov/",
+              "note": "Panduan dasar kepemilikan saham, ETF, dan mekanisme pasar AS"
+            }
+          ],
           "timestamps": [
             {
               "time": "00:13",
@@ -61,6 +73,18 @@
           "dueDate": "2026-12-20",
           "file": "modules/1.2-etf-overlap-dan-spot-vs-forex.md",
           "videoUrl": "https://www.youtube.com/watch?v=AX7DW5m0Q9E",
+          "sources": [
+            {
+              "title": "Pandeka Perkasa: Analisis ETF, Expense Ratio & Fund Overlap",
+              "url": "https://www.youtube.com/watch?v=AX7DW5m0Q9E",
+              "note": "Cara membedah isi ETF VOO vs QQQM serta mengecek tumpang tindih sektor"
+            },
+            {
+              "title": "SEC Investor.gov: Edukasi ETF (Exchange-Traded Funds)",
+              "url": "https://www.investor.gov/",
+              "note": "Definisi regulasi ETF terbuka, biaya tahunan, dan perdagangan intraday"
+            }
+          ],
           "timestamps": [
             {
               "time": "00:27",
@@ -91,6 +115,13 @@
           "durationMin": 10,
           "dueDate": "2026-12-21",
           "file": "modules/1.3-mekanisme-order-dan-spread.md",
+          "sources": [
+            {
+              "title": "SEC Investor.gov: Limit Order & Stop Order",
+              "url": "https://www.investor.gov/",
+              "note": "Penjelasan resmi mekanisme Market, Limit, dan Stop Order saat pasar volatil/gap"
+            }
+          ],
           "diagram": {
             "title": "Alur Eksekusi Order Saham AS",
             "nodes": [
@@ -127,6 +158,23 @@
           "durationMin": 14,
           "dueDate": "2026-12-22",
           "file": "modules/2.1-membaca-laporan-keuangan-sec.md",
+          "sources": [
+            {
+              "title": "SEC EDGAR: Database Resmi Filing Perusahaan Publik AS",
+              "url": "https://www.sec.gov/edgar/searchedgar/companysearch",
+              "note": "Pencarian langsung laporan tahunan 10-K dan kuartalan 10-Q resmi"
+            },
+            {
+              "title": "SEC EDGAR Apple Inc. (CIK 0000320193)",
+              "url": "https://www.sec.gov/edgar/browse/?CIK=0000320193",
+              "note": "Sumber data resmi Revenue, Gross/Operating Margin, dan Diluted EPS FY2022-FY2026"
+            },
+            {
+              "title": "SEC EDGAR NVIDIA Corp. (CIK 0001045810)",
+              "url": "https://www.sec.gov/edgar/browse/?CIK=0001045810",
+              "note": "Sumber kasus anomali Net Income > Operating Income di 10-Q Q1 FY2027"
+            }
+          ],
           "diagram": {
             "title": "Alur Laba Perusahaan dari Atas ke Bawah (Income Statement)",
             "nodes": [
@@ -148,7 +196,19 @@
           "type": "article",
           "durationMin": 12,
           "dueDate": "2026-12-23",
-          "file": "modules/2.2-valuasi-dasar-pe-dan-market-cap.md"
+          "file": "modules/2.2-valuasi-dasar-pe-dan-market-cap.md",
+          "sources": [
+            {
+              "title": "SEC Investor.gov: Edukasi P/E Ratio & Valuasi Saham",
+              "url": "https://www.investor.gov/",
+              "note": "Definisi P/E Ratio, EPS, dan perbandingan saham antar sektor"
+            },
+            {
+              "title": "SEC EDGAR Apple Inc. (CIK 0000320193)",
+              "url": "https://www.sec.gov/edgar/browse/?CIK=0000320193",
+              "note": "Rujukan Diluted EPS FY2026 ($8.98) untuk contoh hitung Trailing P/E"
+            }
+          ]
         },
         {
           "id": "2.3",
@@ -156,7 +216,19 @@
           "type": "article",
           "durationMin": 11,
           "dueDate": "2026-12-24",
-          "file": "modules/2.3-katalis-earnings-dan-8k.md"
+          "file": "modules/2.3-katalis-earnings-dan-8k.md",
+          "sources": [
+            {
+              "title": "SEC EDGAR: Panduan Pencarian Filing 8-K",
+              "url": "https://www.sec.gov/edgar/searchedgar/companysearch",
+              "note": "Sumber resmi item kejadian material Form 8-K (2.02, 4.02, 5.02, 3.01, 1.03)"
+            },
+            {
+              "title": "SEC Investor.gov: Risiko Stop Order Saat Pasar Gap",
+              "url": "https://www.investor.gov/",
+              "note": "Penjelasan mengapa stop order dieksekusi di harga pasar tersedia saat gap down"
+            }
+          ]
         }
       ]
     },
@@ -171,6 +243,18 @@
           "durationMin": 12,
           "dueDate": "2026-12-25",
           "file": "modules/3.1-checklist-audit-fundamental-aktual.md",
+          "sources": [
+            {
+              "title": "SEC EDGAR Apple Inc. (CIK 0000320193)",
+              "url": "https://www.sec.gov/edgar/browse/?CIK=0000320193",
+              "note": "Filing 10-K FY2026 Apple Inc. (filed 3 Nov 2026)"
+            },
+            {
+              "title": "SEC EDGAR NVIDIA Corp. (CIK 0001045810)",
+              "url": "https://www.sec.gov/edgar/browse/?CIK=0001045810",
+              "note": "Filing 10-Q Q3 FY2027 NVIDIA Corp. (filed 9 Des 2026)"
+            }
+          ],
           "diagram": {
             "title": "Jalur 5 Menit Menentukan Layak Watchlist",
             "nodes": [
@@ -190,7 +274,7 @@
           "id": "3.2",
           "title": "Ujian Akhir Course 1: Pondasi ETF & Fundamental SEC",
           "type": "quiz",
-          "durationMin": 8,
+          "durationMin": 9,
           "dueDate": "2026-12-26",
           "file": "quizzes/3.2-ujian-akhir-fundamental.json"
         }

@@ -2,68 +2,80 @@
   "id": "2.4",
   "title": "Kuis Ekosistem Fitur, Memory & MCP Antigravity",
   "passingScore": 75,
-  "durationSeconds": 360,
+  "durationSeconds": 420,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Apa perbedaan teknis utama antara jalur Remote MCP (Streamable HTTP) dan Local MCP (Stdio) saat dipasang di ~/.gemini/config/mcp_config.json Google Antigravity?",
+      "prompt": "Sebuah tim butuh kalkulator Position Sizing interaktif dalam 5 menit untuk demo ke klien, namun nantinya alat ini dipakai 40 anggota tim dengan riwayat jurnal dan akun masing-masing. Pilihan arsitektur paling tepat adalah:",
       "options": [
-        "Remote MCP hanya memakai endpoint url HTTPS dan autentikasi OAuth 2.1 tanpa install runtime lokal, sedangkan Local MCP menjalankan proses lokal lewat command dan args (seperti uvx/npx)",
-        "Remote MCP tidak bisa mengakses internet, sedangkan Local MCP hanya jalan di iOS",
-        "Remote MCP wajib menempelkan password mentah di prompt chat setiap sesi",
-        "Tidak ada perbedaan; keduanya selalu berbayar dan membutuhkan Docker"
+        "Memakai Artifacts Mini Web App untuk prototipe dan demo cepat, lalu membangun ulang di Next.js + PostgreSQL untuk multi-user",
+        "Membangun penuh langsung di Mini Web App Artifacts dan mengandalkan localStorage browser sebagai penyimpanan tim",
+        "Mengekspor dashboard kalkulator menjadi Artifacts Slides PPTX supaya setiap anggota tim bisa mengisi angka per slide",
+        "Mengunggah file Excel transaksi ke dalam Project lalu menjalankan Deep Research setiap pagi untuk sinkronisasi riwayat tim"
       ],
       "correctIndex": 0,
-      "explanation": "Remote MCP (seperti https://mcp.tradingview.com/mcp) memakai transport Streamable HTTP + OAuth 2.1 yang cepat dipasang, sedangkan Local MCP menjalankan proses Stdio lokal di mesin pengguna."
+      "explanation": "Mini Web App di Artifacts berjalan di sisi klien browser (tanpa database atau login privat lintas perangkat), sehingga tepat untuk demo cepat sebelum naik kelas ke aplikasi full-stack + database."
     },
     {
       "id": "q2",
-      "prompt": "Mengapa menumpuk detail 3 proyek bisnis berbeda ke dalam Global Memory justru merusak kualitas jawaban AI?",
+      "prompt": "Kamu memasang Scheduled Task harian untuk merangkum berita riset sektor teknologi agar sudah siap dibaca sebelum rapat pagi pukul 07.00 WIB tanpa menimbun ratusan file terpisah. Pengaturan terbaiknya adalah:",
       "options": [
-        "Karena Global Memory tidak mendukung bahasa Indonesia",
-        "Karena memicu context bloat dan cross-contamination (konteks proyek A bocor ke proyek B serta memboroskan token); detail proyek wajib diisolasi di Projects/Workspace masing-masing",
-        "Karena Global Memory otomatis menghapus semua file di laptop",
-        "Karena Projects tidak bisa membaca file Markdown"
+        "Jadwalkan tepat pukul 07.00 WIB, set approval ke Manual di mode Voice, dan buat dokumen hasil terpisah bernomor tanggal",
+        "Pasang jadwal pukul 06.55 dengan mengaktifkan Always allow pada semua alat tulis agar eksekusi tidak tertahan dialog",
+        "Set jadwal pukul 06.00 (buffer ~1 jam), arahkan memperbarui 1 dokumen sama di Project, uji Run Now, dan Pause saat cuti",
+        "Jalankan Deep Research otomatis per jam agar dokumen tetap terbaru sepanjang hari meskipun belum sempat dibuka"
       ],
-      "correctIndex": 1,
-      "explanation": "Global Memory sebaiknya hanya menyimpan preferensi umum pengguna, sedangkan dokumen & aturan proyek diisolasi di Projects terpisah untuk mencegah context bloat."
+      "correctIndex": 2,
+      "explanation": "Jadwal cloud memiliki jendela presisi sekitar +-1 jam sehingga butuh buffer awal; menimpa 1 dokumen mencegah sampah file, Run Now memverifikasi hasil awal, dan Pause mencegah pemborosan kuota mingguan."
     },
     {
       "id": "q3",
-      "prompt": "Apa yang membedakan Outcome-Weighted Memory (seperti pola tradememory-protocol & post-mortem) dari sekadar log aktivitas mentah?",
+      "prompt": "Seorang freelancer memegang 3 klien berbeda (Klinik Gigi, Toko Roti, dan Jasa Logistik). Supaya praktis, semua daftar harga dan aturan tiga klien tersebut disimpan ke dalam Global Memory. Masalah utama yang timbul adalah:",
       "options": [
-        "Outcome-Weighted Memory menyimpan ukuran file gambar dalam megabyte",
-        "Outcome-Weighted Memory mencatat hasil nyata dan akar penyebab kegagalan (post-mortem) sehingga keputusan berikutnya mencegah pengulangan kesalahan yang sama",
-        "Outcome-Weighted Memory otomatis mengizinkan semua aksi MCP tanpa persetujuan",
-        "Keduanya sama persis selama disimpan dalam format PDF"
+        "Global Memory membatasi panjang teks hanya 500 kata sehingga file katalog klien ketiga otomatis terhapus diam-diam",
+        "Sistem tidak dapat memproses file CSV atau JSON apabila dokumen tersebut diakses melalui Global Memory dibanding chat biasa",
+        "Platform memaksa pemakaian model Haiku secara otomatis setiap kali Global Memory berisi lebih dari dua entitas bisnis",
+        "Memicu context bloat dan cross-contamination antar klien sekaligus membengkakkan pemakaian token; tiap klien wajib masuk Project terpisah"
       ],
-      "correctIndex": 1,
-      "explanation": "Append-only log hanya mencatat apa yang pernah terjadi; Outcome-Weighted Memory mengaitkan keputusan dengan hasil riil & post-mortem agar agent dan manusia belajar secara sistematis."
+      "correctIndex": 3,
+      "explanation": "Global Memory ikut dimuat di semua sesi chat. Memasukkan detail banyak klien memicu context bloat serta kebocoran aturan antar klien; pisahkan tiap bisnis ke Project/Workspace terisolasi."
     },
     {
       "id": "q4",
-      "prompt": "Kamu menghubungkan server MCP yang memiliki tool untuk membaca data sekaligus tool untuk mengubah data / mengirim email. Pengaturan izin mana yang paling aman?",
+      "prompt": "Sebuah agent coding mencatat 200 baris riwayat mentah seperti 'Selasa: edit auth.ts, Rabu: edit route.ts' namun tidak pernah menyimpan hasil test atau akar error-nya. Dibanding Outcome-Weighted Memory, kelemahan catatan tersebut adalah:",
       "options": [
-        "Set seluruh tool ke 'Always allow' agar tidak pernah muncul popup",
-        "Biarkan tool tulis/ubah/kirim pada mode 'Needs approval' (Allow once) sehingga manusia selalu memeriksa parameter sebelum aksi berdampak dieksekusi",
-        "Tempelkan password akun email di chat agar AI bisa login langsung tanpa OAuth",
-        "Matikan seluruh firewall komputer"
+        "Log aktivitas mentah tanpa kaitan hasil dan post-mortem gagal memberi umpan balik penyebab error sehingga kesalahan sama terulang",
+        "Log harian berbasis teks biasa tidak bisa di-parse oleh harness IDE kecuali telah disegel memakai fingerprint hash SHA-256",
+        "Agent tetap sanggup belajar mencegah regresi selama histori mentah tersebut diunggah ulang ke Artifacts tiap akhir pekan",
+        "Log perubahan file hanya bermanfaat jika digabungkan ke Global Memory dan ditulis ulang dalam bahasa Inggris oleh model Opus"
       ],
-      "correctIndex": 1,
-      "explanation": "Aksi baca bisa berjalan cepat, tetapi aksi tulis, kirim pesan, deploy, atau finansial wajib menggunakan 'Needs approval' agar tidak ada eksekusi keliru tanpa kontrol manusia."
+      "correctIndex": 0,
+      "explanation": "Append-only log hanya mencatat peristiwa yang sudah terjadi. Outcome-Weighted Memory menyimpan keputusan + hasil riil + post-mortem akar penyebab supaya aturan pencegahan baru aktif di masa depan."
     },
     {
       "id": "q5",
-      "prompt": "Kamu memasang Scheduled Task untuk ringkasan berita harian yang ingin sudah siap dibaca pukul 07.00 pagi tanpa menumpuk 300 file baru dalam setahun. Strategi mana yang paling tepat?",
+      "prompt": "Developer ingin menghubungkan TradingView ke ~/.gemini/config/mcp_config.json di Google Antigravity memakai akun TradingView paket Free dan mendapati server punya tool untuk membaca chart sekaligus mengubah Watchlist. Tindakan faktual dan aman adalah:",
       "options": [
-        "Jadwalkan pukul 07.00 tepat, buat dokumen baru tiap hari, dan biarkan aktif saat cuti 2 minggu",
-        "Pasang buffer ~1 jam lebih awal (06.00), arahkan untuk memperbarui 1 dokumen yang sama, uji langsung dengan Run Now, dan Pause saat sedang tidak dipakai",
-        "Gunakan mode Deep Research setiap 15 menit",
-        "Ganti Scheduled Task dengan Voice Mode sepanjang malam"
+        "Pasang endpoint https://mcp.tradingview.com/mcp lalu tempel cookie login browser TradingView langsung ke kolom env JSON",
+        "Official TradingView MCP butuh paket Essential+ (OAuth 2.1); untuk akun Free pakai Local Stdio seperti tradingmcp-local dan jaga tool ubah di 'Needs approval'",
+        "Aktifkan kedua server TradingView MCP sekaligus dengan status Always allow supaya chart dan watchlist tersinkronisasi tanpa popup",
+        "Ganti transport url menjadi command npx pada https://mcp.tradingview.com/mcp karena akun Free hanya dibatasi pada jalur HTTP"
       ],
       "correctIndex": 1,
-      "explanation": "Buffer ~1 jam mengantisipasi jendela eksekusi jadwal, memperbarui 1 dokumen menjaga arsip bersih, Run Now memvalidasi prompt seketika, dan Pause menghemat kuota saat libur."
+      "explanation": "Official TradingView MCP memakai Streamable HTTP + OAuth 2.1 dan mensyaratkan Essential+. Alternatif gratisnya adalah Local Stdio open-source (seperti uvx tradingmcp setelah audit repo), dan tool ubah wajib tetap 'Needs approval'."
+    },
+    {
+      "id": "q6",
+      "prompt": "Saat mengatur mcp_config.json, seorang pengguna langsung memasang 12 MCP server sekaligus (TradingView, GitHub, Vercel, Neon, Linear, Gmail, Calendar, serta 5 MCP komunitas random via npx). Kritik arsitektur paling tepat adalah:",
+      "options": [
+        "Minimal 10 MCP server harus selalu menyala di workspace agar Delegator Agent bisa memilih jalur paralel tanpa delay startup",
+        "Seluruh skema tool ke-12 server membanjiri context window dan memicu serangan/bug dari repo komunitas belum diaudit; cukup 1 tool per organ",
+        "Google Antigravity hanya mengizinkan server berbasis Remote HTTP saja dan memblokir seluruh perintah berbasis Local Stdio npx/uvx",
+        "Menambahkan banyak MCP server otomatis mempercepat respons model karena AI tidak perlu membaca dokumentasi tool lewat HTTP"
+      ],
+      "correctIndex": 1,
+      "explanation": "Setiap MCP aktif menyuntikkan definisi tool-nya ke context window (memicu context bloat), dan server komunitas npx/uvx wajib diaudit kodenya lebih dulu. Prinsipnya: 1 tool terbaik per organ."
     }
   ]
 }

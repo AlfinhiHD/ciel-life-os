@@ -16,7 +16,6 @@ import {
   Download,
   ExternalLink,
   FileText,
-  Flame,
   ListTree,
   Loader2,
   Mic,
@@ -48,8 +47,15 @@ import type {
   LearnCourseDetail,
   LearnDiagramSpec,
   LearnQuizData,
+  LearnSourceRef,
   LearnTrackItem,
 } from "@/lib/learn";
+import {
+  evaluateLabChecksDeterministic,
+  type LabDeterministicResult,
+  type LabEvaluationResult,
+  type LearnLabCheck,
+} from "@/lib/learn-lab";
 import {
   DEFAULT_EXTERNAL_COURSES,
   type ExternalCourseEntry,
@@ -251,10 +257,10 @@ Kategori: [Tech | Finance | Language | Custom]
 Target Due Date: [YYYY-MM-DD]
 Aturan Wajib:
 - Urutan Fundamental dulu baru praktik/study case; pecah jadi 2 course berjenjang (Dasar & Menengah, ~8-13 item/course) bila topik besar > 15 item
-- Materi faktual, aktual & detail (verifikasi docs/Context7, tanpa angka karangan); jika topik AI/MCP utamakan konfigurasi Google Antigravity (mcp_config.json) + guardrail Needs approval
-- Update catalog.json, courses/<slug>/course.json, & sinkronkan ke content/ciel-learn-snapshot
-- Setiap modul Markdown (.md) wajib punya frontmatter, minimal 1 blok \`\`\`analogi (pakai scene SVG sesuai domain di MarkdownLesson.tsx), 1 blok \`\`\`diagram, tabel perbandingan, ilustrasi/SVG faktual tajam untuk Lightbox zoom, dan 2 poin Saku Catatan (Zero Notion)
-- Minimal 1 file kuis JSON (passingScore 75, 4-6 soal konseptual) + lolos npm run learn:validate, tsc --noEmit, npm test, dan npm run build`;
+- Bahasa Indonesia natural & santai ala mentor praktisi (hindari kalimat kaku) dan DILARANG memakai strip panjang em-dash ("—")
+- Materi faktual & terverifikasi (Context7/docs resmi) + wajib isi \`sources[]\` valid per bab; video + timestamp ditaruh di modal sumber
+- Soal kuis 6-8 butir berbasis studi kasus dengan 4 opsi teknis yang masuk akal dan panjang seimbang; lab dilengkapi \`checks[]\` & rubrik tersembunyi
+- Update catalog.json, courses/<slug>/course.json, sinkronkan ke content/ciel-learn-snapshot, dan lolos validate-learn + tsc + npm test + npm run build`;
 
 function createStarterNote(
   courseSlug?: string,
@@ -1254,10 +1260,10 @@ export function LearnStudioClient({
   const [extCategoryInput, setExtCategoryInput] = useState("Fullstack");
   const [extUrlInput, setExtUrlInput] = useState("");
 
-  // Embedded Lesson Video state
+  // Modal Lesson Video & Timestamp state
   const [videoStartSec, setVideoStartSec] = useState<number>(0);
   const [videoSeekNonce, setVideoSeekNonce] = useState<number>(0);
-  const [videoCollapsed, setVideoCollapsed] = useState<boolean>(false);
+  const [videoModalOpen, setVideoModalOpen] = useState<boolean>(false);
 
   // Level 1 Catalog filters & AI generator modal
   const [libraryTab, setLibraryTab] = useState<"courses" | "external">("courses");
@@ -1313,6 +1319,7 @@ export function LearnStudioClient({
     >
   >({});
   const loadSeqRef = useRef(0);
+  const lastLessonKeyRef = useRef<string>("");
 
   // Quiz & Lab state
   const [answers, setAnswers] = useState<number[]>([]);
@@ -1322,8 +1329,16 @@ export function LearnStudioClient({
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
   const [quizError, setQuizError] = useState("");
   const [attempts, setAttempts] = useState<QuizAttemptRow[]>([]);
+  const [attemptScope, setAttemptScope] = useState<"current" | "all">("current");
   const [selectedAttempt, setSelectedAttempt] = useState<QuizAttemptRow | null>(null);
   const [labCode, setLabCode] = useState("");
+  const [labHintsOpen, setLabHintsOpen] = useState(false);
+  const [labCheckResult, setLabCheckResult] = useState<LabDeterministicResult | null>(null);
+  const [labAiReview, setLabAiReview] = useState<{
+    evaluation: LabEvaluationResult;
+    provider: string;
+  } | null>(null);
+  const [evaluatingLab, setEvaluatingLab] = useState(false);
   const [quizResult, setQuizResult] = useState<{
     scorePct: number;
     passed: boolean;
@@ -1556,6 +1571,20 @@ export function LearnStudioClient({
       setActiveQuizIdx(0);
       setVideoStartSec(0);
       setVideoSeekNonce(0);
+      setVideoModalOpen(false);
+      setLabHintsOpen(false);
+      setLabCheckResult(null);
+      setLabAiReview(null);
+      setEvaluatingLab(false);
+
+      const nextLessonKey = `${slug}:${found?.id || ""}`;
+      if (lastLessonKeyRef.current !== nextLessonKey) {
+        lastLessonKeyRef.current = nextLessonKey;
+        if (typeof window !== "undefined") {
+          const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+          window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+        }
+      }
 
       const overrides = demoModuleOverridesRef.current[slug] || {};
       const persistedIds = completedByCourseRef.current[slug] || [];
@@ -1698,6 +1727,10 @@ export function LearnStudioClient({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        if (videoModalOpen) {
+          setVideoModalOpen(false);
+          return;
+        }
         if (selectedAttempt) {
           setSelectedAttempt(null);
           return;
@@ -1719,7 +1752,7 @@ export function LearnStudioClient({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [course, genModalOpen, miniOpen, selectedAttempt, toggleSyllabusOpen]);
+  }, [course, genModalOpen, miniOpen, selectedAttempt, toggleSyllabusOpen, videoModalOpen]);
 
   const activeNote: NotePage = useMemo(() => {
     const found = notes.find((n) => n.id === activeNoteId) || notes[0];
@@ -2026,6 +2059,7 @@ export function LearnStudioClient({
     prompt: string;
     starterSql: string;
     expectedHints?: string[];
+    checks?: LearnLabCheck[];
   } | null = null;
   if (activeItem?.type === "quiz" && rawContent.trim().startsWith("{")) {
     try {
@@ -2062,6 +2096,14 @@ export function LearnStudioClient({
       setQuizStarted(true);
       return;
     }
+    const missingNums = parsedQuiz.questions
+      .map((_, idx) => (answers[idx] === undefined || answers[idx] < 0 ? idx + 1 : null))
+      .filter((n): n is number => n !== null);
+    if (missingNums.length > 0) {
+      setQuizError(`Lengkapi dulu soal nomor: ${missingNums.join(", ")} sebelum kirim jawaban.`);
+      setActiveQuizIdx(missingNums[0] - 1);
+      return;
+    }
     setSubmittingQuiz(true);
     setQuizError("");
     try {
@@ -2095,6 +2137,9 @@ export function LearnStudioClient({
         }
         setCompletedModuleIds((prev) => {
           const next = prev.includes(activeItem.id) ? prev : [...prev, activeItem.id];
+          if (loadedCoursesRef.current[course.slug]) {
+            loadedCoursesRef.current[course.slug].completedModuleIds = next;
+          }
           setCompletedByCourse((mapPrev) => {
             const updated = { ...mapPrev, [course.slug]: next };
             try {
@@ -2107,16 +2152,20 @@ export function LearnStudioClient({
           return next;
         });
       }
-      setAttempts((prev) => [
-        {
-          id: `qa_${Date.now()}`,
-          quizId: parsedQuiz!.id,
-          scorePct: json.scorePct,
-          passed: json.passed,
-          createdAt: new Date().toISOString(),
-        },
-        ...prev,
-      ]);
+      const newAttempt: QuizAttemptRow = {
+        id: `qa_${Date.now()}`,
+        quizId: parsedQuiz!.id,
+        scorePct: json.scorePct,
+        passed: json.passed,
+        createdAt: new Date().toISOString(),
+      };
+      setAttempts((prev) => {
+        const nextAttempts = [newAttempt, ...prev];
+        if (loadedCoursesRef.current[course.slug]) {
+          loadedCoursesRef.current[course.slug].attempts = nextAttempts;
+        }
+        return nextAttempts;
+      });
       showCielToast({
         message: json.passed
           ? `Lulus kuis! Skor kamu ${json.scorePct}%`
@@ -2129,6 +2178,71 @@ export function LearnStudioClient({
       );
     } finally {
       setSubmittingQuiz(false);
+    }
+  }
+
+  function handleRunLabQuickCheck() {
+    if (!parsedLab) return;
+    const res = evaluateLabChecksDeterministic(parsedLab, labCode);
+    setLabCheckResult(res);
+    showCielToast({
+      message: res.passed
+        ? `Cek cepat lulus (${res.passCount}/${res.total} kriteria)!`
+        : `${res.passCount}/${res.total} kriteria struktur terpenuhi.`,
+      tone: res.passed ? "sage" : "amber",
+    });
+  }
+
+  async function handleEvaluateLabWithAi() {
+    if (!parsedLab || evaluatingLab) return;
+    if (!labCode.trim()) {
+      showCielToast({ message: "Tulis atau lengkapi jawaban lab dulu.", tone: "amber" });
+      return;
+    }
+    setEvaluatingLab(true);
+    try {
+      const byok = window.localStorage.getItem("ciel_byok_gemini") || undefined;
+      const res = await fetch("/api/learn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "evaluate_lab",
+          labTitle: parsedLab.title,
+          labPrompt: parsedLab.prompt,
+          starterSql: parsedLab.starterSql,
+          submission: labCode,
+          expectedHints: parsedLab.expectedHints || [],
+          checks: parsedLab.checks || undefined,
+          byokGeminiKey: byok,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        provider?: string;
+        evaluation?: LabEvaluationResult;
+        error?: string;
+      };
+      if (!res.ok || !json.evaluation) {
+        throw new Error(json.error || `Gagal menilai lab (${res.status}).`);
+      }
+      setLabAiReview({
+        evaluation: json.evaluation,
+        provider: json.provider || "deterministic",
+      });
+      setLabCheckResult(json.evaluation.deterministic);
+      showCielToast({
+        message: json.evaluation.passed
+          ? `Lab lulus dengan skor ${json.evaluation.score}%!`
+          : `Skor lab ${json.evaluation.score}% — cek saran perbaikan.`,
+        tone: json.evaluation.passed ? "sage" : "amber",
+      });
+    } catch (err) {
+      showCielToast({
+        message: err instanceof Error ? err.message : "Gagal mengevaluasi jawaban lab.",
+        tone: "coral",
+      });
+    } finally {
+      setEvaluatingLab(false);
     }
   }
 
@@ -2173,6 +2287,9 @@ export function LearnStudioClient({
         if (resolvedCompleted) next.add(activeItem.id);
         else next.delete(activeItem.id);
         const list = Array.from(next);
+        if (loadedCoursesRef.current[course.slug]) {
+          loadedCoursesRef.current[course.slug].completedModuleIds = list;
+        }
         setCompletedByCourse((mapPrev) => {
           const updated = { ...mapPrev, [course.slug]: list };
           try {
@@ -2190,7 +2307,10 @@ export function LearnStudioClient({
           : `Status "${activeItem.title}" dikembalikan.`
       );
     } catch {
-      // Preserve current completion state if request fails
+      showCielToast({
+        message: "Gagal memperbarui status bab. Coba ulang sebentar lagi.",
+        tone: "coral",
+      });
     } finally {
       setTogglingComplete(false);
     }
@@ -3051,9 +3171,9 @@ export function LearnStudioClient({
   return (
     <CielShell>
       <div style={classroomInsetStyle} className="transition-[padding] duration-150 motion-reduce:transition-none">
-        {/* Classroom Top Bar (Sticky Header) */}
-        <header className="sticky top-2.5 z-30 mb-3.5 md:mb-4 px-3.5 py-2.5 rounded-2xl bg-[var(--surface)]/92 backdrop-blur-md border border-[var(--border-subtle)] shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 min-w-0 max-w-full sm:max-w-[70%]">
+        {/* Classroom Top Bar (Sticky Single-Row Header) */}
+        <header className="sticky top-2.5 z-30 mb-3.5 md:mb-4 px-3 sm:px-3.5 py-2 rounded-2xl bg-[var(--surface)]/92 backdrop-blur-md border border-[var(--border-subtle)] shadow-[var(--shadow-card)] flex flex-nowrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             {!syllabusOpen ? (
               <button
                 type="button"
@@ -3075,21 +3195,23 @@ export function LearnStudioClient({
                 setCourse(null);
                 setCourseError("");
               }}
-              className="inline-flex items-center gap-2 text-xs md:text-sm font-bold text-[var(--text-primary)] hover:text-[var(--amber)] cursor-pointer transition-colors min-w-0 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+              title={`${course.title}${activeItem ? ` · Bab ${activeItem.id}` : ""}`}
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-xs md:text-sm font-bold text-[var(--text-primary)] hover:text-[var(--amber)] cursor-pointer transition-colors min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
             >
               <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{course.title}</span>
               {activeItem ? (
                 <span className="text-[11px] font-mono text-[var(--amber)] shrink-0">
-                  · Bab {activeItem.id}
+                  <span className="hidden sm:inline">· Bab {activeItem.id}</span>
+                  <span className="sm:hidden">· {activeItem.id}</span>
                 </span>
               ) : null}
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             {/* Mobile quick progress pill */}
-            <span className="md:hidden px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-mono tabular-nums text-[var(--amber)] font-semibold">
+            <span className="md:hidden px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-mono tabular-nums text-[var(--sage)] font-semibold">
               {completedCount}/{flatItems.length}
             </span>
 
@@ -3102,11 +3224,6 @@ export function LearnStudioClient({
           >
             <Download className="w-3.5 h-3.5" />
           </button>
-
-          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[11px] font-mono font-semibold">
-            <Flame className="w-3 h-3" />
-            <span>7</span>
-          </span>
 
           <button
             type="button"
@@ -3291,16 +3408,19 @@ export function LearnStudioClient({
                                   : "hover:bg-[var(--inset)] text-[var(--text-secondary)]"
                               }`}
                             >
-                              {selected ? (
-                                isCompleted ? (
-                                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                                ) : (
-                                  <Circle className="w-3.5 h-3.5 shrink-0 opacity-80" />
-                                )
-                              ) : isCompleted ? (
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--sage)] shrink-0" />
+                              {isCompleted ? (
+                                <span
+                                  aria-label="Selesai"
+                                  className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[var(--sage)] text-[#15131A] shrink-0"
+                                >
+                                  <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                </span>
                               ) : (
-                                <Circle className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                                <Circle
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    selected ? "opacity-80" : "text-[var(--text-muted)]"
+                                  }`}
+                                />
                               )}
 
                               <span className="min-w-0 flex-1">
@@ -3535,7 +3655,7 @@ export function LearnStudioClient({
                         })}
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {quizResult ? (
                           <span
                             className={`px-2.5 py-1 rounded-full text-xs font-bold tabular-nums border ${
@@ -3548,112 +3668,364 @@ export function LearnStudioClient({
                           </span>
                         ) : null}
 
-                        <button
-                          type="button"
-                          onClick={handleSubmitQuiz}
-                          disabled={submittingQuiz}
-                          className="px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                        >
-                          {submittingQuiz
-                            ? "Mengirim..."
-                            : quizResult
-                            ? "Ambil Ulang Kuis"
-                            : "Kirim Jawaban"}
-                        </button>
+                        {activeQuizIdx > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setActiveQuizIdx((i) => Math.max(0, i - 1))}
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                          >
+                            <ArrowLeft className="w-3.5 h-3.5" />
+                            <span>Sebelumnya</span>
+                          </button>
+                        ) : null}
+
+                        {activeQuizIdx < parsedQuiz.questions.length - 1 ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveQuizIdx((i) =>
+                                Math.min(parsedQuiz!.questions.length - 1, i + 1)
+                              )
+                            }
+                            className={`inline-flex items-center gap-1 px-4 py-2 rounded-full text-xs font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                              quizResult
+                                ? "bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-primary)] hover:border-[var(--amber-border)]"
+                                : "bg-[var(--amber)] text-[var(--amber-ink)] hover:opacity-95"
+                            }`}
+                          >
+                            <span>Soal Berikutnya</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        ) : null}
+
+                        {quizResult || activeQuizIdx === parsedQuiz.questions.length - 1 ? (
+                          <button
+                            type="button"
+                            onClick={handleSubmitQuiz}
+                            disabled={submittingQuiz}
+                            className="px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                          >
+                            {submittingQuiz
+                              ? "Mengirim..."
+                              : quizResult
+                              ? "Ambil Ulang Kuis"
+                              : "Kirim Jawaban"}
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                   </div>
                 ) : null}
 
-                {/* Tabular Riwayat */}
-                <div className="space-y-2 pt-1">
-                  <h2 className="text-base font-bold text-[var(--text-primary)]">
-                    Riwayat
-                  </h2>
-                  {attempts.length === 0 ? (
-                    <EmptyState
-                      compact
-                      title="Belum ada riwayat kuis"
-                      description="Kirim jawaban pertama di atas untuk mencatat skor lulus dan histori."
-                    />
-                  ) : (
-                    <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] overflow-x-auto">
-                      <table className="w-full text-left text-xs tabular-nums">
-                        <thead>
-                          <tr className="border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
-                            <th className="py-2.5 px-3.5 font-medium">Tanggal</th>
-                            <th className="py-2.5 px-3 font-medium">Persentase</th>
-                            <th className="py-2.5 px-3 font-medium">Status</th>
-                            <th className="py-2.5 px-3.5 font-medium text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[var(--border-subtle)]">
-                          {attempts.slice(0, 6).map((at) => (
-                            <tr key={at.id} className="hover:bg-[var(--surface)]/50">
-                              <td className="py-2.5 px-3.5 text-[var(--text-secondary)] whitespace-nowrap">
-                                {formatAttemptDate(at.createdAt)}
-                              </td>
-                              <td className="py-2.5 px-3 font-bold text-[var(--text-primary)]">
-                                {at.scorePct}%
-                              </td>
-                              <td className="py-2.5 px-3">
-                                <span
-                                  className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                                    at.passed
-                                      ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
-                                      : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
-                                  }`}
-                                >
-                                  {at.passed ? "Lulus" : "Ulang"}
-                                </span>
-                              </td>
-                              <td className="py-2.5 px-3.5 text-right">
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedAttempt(at)}
-                                  className="px-3 py-1 rounded-lg bg-[var(--elevated)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                                >
-                                  Lihat Detail
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                {/* Tabular Riwayat (Filterable per kuis vs seluruh kuis di kelas) */}
+                {(() => {
+                  const quizTitleMap = new Map<string, string>(
+                    flatItems
+                      .filter((it) => it.type === "quiz")
+                      .map((it) => [it.id, it.title])
+                  );
+                  const currentQuizAttempts = attempts.filter(
+                    (at) => at.quizId === parsedQuiz!.id
+                  );
+                  const visibleAttempts =
+                    attemptScope === "current" ? currentQuizAttempts : attempts;
+
+                  return (
+                    <div className="space-y-2 pt-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-base font-bold text-[var(--text-primary)]">
+                          Riwayat
+                        </h2>
+                        <div className="inline-flex items-center gap-1 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] p-0.5 text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() => setAttemptScope("current")}
+                            className={`px-2.5 py-1 rounded-full font-semibold cursor-pointer transition-colors ${
+                              attemptScope === "current"
+                                ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            Kuis Ini ({currentQuizAttempts.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAttemptScope("all")}
+                            className={`px-2.5 py-1 rounded-full font-semibold cursor-pointer transition-colors ${
+                              attemptScope === "all"
+                                ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            Semua Kuis ({attempts.length})
+                          </button>
+                        </div>
+                      </div>
+
+                      {visibleAttempts.length === 0 ? (
+                        <EmptyState
+                          compact
+                          title={
+                            attemptScope === "current"
+                              ? "Belum ada riwayat untuk kuis ini"
+                              : "Belum ada riwayat kuis"
+                          }
+                          description="Selesaikan seluruh soal lalu tekan Kirim Jawaban di soal terakhir untuk mencatat skor."
+                        />
+                      ) : (
+                        <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] overflow-x-auto">
+                          <table className="w-full text-left text-xs tabular-nums">
+                            <thead>
+                              <tr className="border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
+                                <th className="py-2.5 px-3.5 font-medium">Ujian / Bab</th>
+                                <th className="py-2.5 px-3 font-medium">Tanggal</th>
+                                <th className="py-2.5 px-3 font-medium">Persentase</th>
+                                <th className="py-2.5 px-3 font-medium">Status</th>
+                                <th className="py-2.5 px-3.5 font-medium text-right">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[var(--border-subtle)]">
+                              {visibleAttempts.slice(0, 10).map((at) => {
+                                const examName =
+                                  quizTitleMap.get(at.quizId) || `Kuis ${at.quizId}`;
+                                return (
+                                  <tr key={at.id} className="hover:bg-[var(--surface)]/50">
+                                    <td className="py-2.5 px-3.5 max-w-[200px]">
+                                      <span
+                                        title={`${at.quizId} · ${examName}`}
+                                        className="block truncate font-medium text-[var(--text-primary)]"
+                                      >
+                                        <span className="font-mono text-[var(--amber)] mr-1">
+                                          {at.quizId}
+                                        </span>
+                                        {examName}
+                                      </span>
+                                    </td>
+                                    <td className="py-2.5 px-3 text-[var(--text-secondary)] whitespace-nowrap">
+                                      {formatAttemptDate(at.createdAt)}
+                                    </td>
+                                    <td className="py-2.5 px-3 font-bold text-[var(--text-primary)]">
+                                      {at.scorePct}%
+                                    </td>
+                                    <td className="py-2.5 px-3">
+                                      <span
+                                        className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                          at.passed
+                                            ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                                            : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+                                        }`}
+                                      >
+                                        {at.passed ? "Lulus" : "Ulang"}
+                                      </span>
+                                    </td>
+                                    <td className="py-2.5 px-3.5 text-right">
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedAttempt(at)}
+                                        className="px-3 py-1 rounded-lg bg-[var(--elevated)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                                      >
+                                        Lihat Detail
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                  );
+                })()}
               </div>
             ) : parsedLab ? (
-              /* LAB VIEW */
-              <div className="space-y-4.5">
-                <div className="flex items-center justify-between gap-2">
+              /* LAB VIEW (Hybrid Deterministic + Ciel AI Evaluator) */
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h1 className="text-base md:text-lg font-bold text-[var(--text-primary)]">
                     {parsedLab.title}
                   </h1>
                   <button
                     type="button"
-                    onClick={() => setLabCode(parsedLab?.starterSql || "")}
+                    onClick={() => {
+                      setLabCode(parsedLab?.starterSql || "");
+                      setLabCheckResult(null);
+                      setLabAiReview(null);
+                    }}
                     className="px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer hover:border-[var(--amber-border)]"
                   >
                     Reset Starter
                   </button>
                 </div>
-                <p className="text-xs md:text-sm text-[var(--text-secondary)]">
+                <p className="text-xs md:text-sm text-[var(--text-secondary)] leading-relaxed">
                   {parsedLab.prompt}
                 </p>
                 <textarea
-                  rows={6}
+                  rows={8}
                   value={labCode}
                   onChange={(e) => setLabCode(e.target.value)}
-                  className="w-full rounded-2xl bg-[var(--code-bg)] text-[#EBD282] border border-[var(--border-default)] p-3 font-mono text-xs focus:outline-none focus:border-[var(--amber)]"
+                  className="w-full rounded-2xl bg-[var(--code-bg)] text-[#EBD282] border border-[var(--border-default)] p-3.5 font-mono text-xs leading-relaxed focus:outline-none focus:border-[var(--amber)]"
                 />
-                {parsedLab.expectedHints?.length ? (
-                  <ul className="space-y-1 text-xs text-[var(--text-muted)] list-disc pl-4">
-                    {parsedLab.expectedHints.map((h) => (
-                      <li key={h}>{h}</li>
-                    ))}
-                  </ul>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleRunLabQuickCheck}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--sage)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer transition-colors"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[var(--sage)]" />
+                    <span>Cek Struktur Cepat</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleEvaluateLabWithAi}
+                    disabled={evaluatingLab}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 disabled:opacity-60 transition-opacity"
+                  >
+                    {evaluatingLab ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5" />
+                    )}
+                    <span>{evaluatingLab ? "Menilai..." : "Nilai dengan Ciel AI"}</span>
+                  </button>
+
+                  {parsedLab.expectedHints?.length ? (
+                    <button
+                      type="button"
+                      onClick={() => setLabHintsOpen((v) => !v)}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      {labHintsOpen ? (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {labHintsOpen ? "Sembunyikan Petunjuk" : `Lihat Petunjuk (${parsedLab.expectedHints.length})`}
+                      </span>
+                    </button>
+                  ) : null}
+                </div>
+
+                {labCheckResult ? (
+                  <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--text-primary)]">
+                        Hasil Cek Struktur Deterministik
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border ${
+                          labCheckResult.passed
+                            ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                            : "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)]"
+                        }`}
+                      >
+                        {labCheckResult.passCount}/{labCheckResult.total} Lulus
+                      </span>
+                    </div>
+                    <ul className="space-y-1.5 text-xs">
+                      {labCheckResult.items.map((it) => (
+                        <li key={it.label} className="flex items-start gap-2">
+                          <span
+                            className={`mt-0.5 inline-flex items-center justify-center w-4 h-4 rounded-full shrink-0 ${
+                              it.ok
+                                ? "bg-[var(--sage-tint)] text-[var(--sage)]"
+                                : "bg-[var(--coral-tint)] text-[var(--coral)]"
+                            }`}
+                          >
+                            {it.ok ? (
+                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            ) : (
+                              <X className="w-2.5 h-2.5 stroke-[3]" />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <span className={it.ok ? "text-[var(--text-primary)]" : "text-[var(--coral)] font-medium"}>
+                              {it.label}
+                            </span>
+                            {it.detail ? (
+                              <p className="text-[11px] text-[var(--text-muted)]">{it.detail}</p>
+                            ) : null}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {labAiReview ? (
+                  <div
+                    className={`rounded-2xl border p-4 space-y-2.5 ${
+                      labAiReview.evaluation.passed
+                        ? "bg-[var(--sage-tint)]/35 border-[var(--sage-border)]"
+                        : "bg-[var(--amber-tint)]/35 border-[var(--amber-border)]"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-[var(--text-primary)]">
+                          Review Mentor Ciel ({labAiReview.provider === "deterministic" ? "Mode Deterministik" : labAiReview.provider})
+                        </span>
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                          labAiReview.evaluation.passed
+                            ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                            : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+                        }`}
+                      >
+                        Skor {labAiReview.evaluation.score}% ({labAiReview.evaluation.passed ? "Lulus" : "Perlu Revisi"})
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--text-primary)] leading-relaxed">
+                      {labAiReview.evaluation.summary}
+                    </p>
+                    {labAiReview.evaluation.strengths.length > 0 ? (
+                      <div className="text-xs space-y-1">
+                        <div className="font-semibold text-[var(--sage)]">Sudah Bagus:</div>
+                        <ul className="list-disc pl-4 space-y-0.5 text-[var(--text-secondary)]">
+                          {labAiReview.evaluation.strengths.map((s) => (
+                            <li key={s}>{s}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                    {labAiReview.evaluation.improvements.length > 0 ? (
+                      <div className="text-xs space-y-1">
+                        <div className="font-semibold text-[var(--amber)]">Perlu Dilengkapi:</div>
+                        <ul className="list-disc pl-4 space-y-0.5 text-[var(--text-secondary)]">
+                          {labAiReview.evaluation.improvements.map((imp) => (
+                            <li key={imp}>{imp}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                    {labAiReview.evaluation.passed && activeItem && !completedSet.has(activeItem.id) ? (
+                      <button
+                        type="button"
+                        onClick={handleToggleModuleComplete}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--sage)] text-[#15131A] text-xs font-bold cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Tandai Lab Selesai</span>
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {labHintsOpen && parsedLab.expectedHints?.length ? (
+                  <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3.5 space-y-1.5">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--amber)] font-semibold">
+                      Checklist Rubrik Jawaban Ideal
+                    </div>
+                    <ul className="space-y-1 text-xs text-[var(--text-secondary)] list-disc pl-4">
+                      {parsedLab.expectedHints.map((h) => (
+                        <li key={h}>{h}</li>
+                      ))}
+                    </ul>
+                  </div>
                 ) : null}
               </div>
             ) : (
@@ -3669,58 +4041,45 @@ export function LearnStudioClient({
                   const primaryUrl =
                     activeItem?.videoUrl ||
                     activeItem?.timestamps?.find((t) => t.videoUrl)?.videoUrl;
-                  const embed = extractVideoEmbed(primaryUrl, videoStartSec);
-                  if (!embed) return null;
-                  const autoplayQ = videoSeekNonce > 0 && embed.provider === "youtube" ? "&autoplay=1" : "";
+                  const sourcesList: LearnSourceRef[] = activeItem?.sources || [];
+                  const hasVideo = Boolean(extractVideoEmbed(primaryUrl, 0));
+                  const tsCount = activeItem?.timestamps?.length || 0;
+                  if (!hasVideo && sourcesList.length === 0) return null;
+
                   return (
-                    <section className="rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] overflow-hidden">
-                      <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[11px]">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                    <section
+                      aria-label="Sumber Valid dan Video Referensi"
+                      className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3.5 py-2.5 flex flex-wrap items-center gap-2"
+                    >
+                      <span className="inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mr-1">
+                        <BookOpen className="w-3 h-3 text-[var(--amber)]" />
+                        <span>Sumber:</span>
+                      </span>
+
+                      {sourcesList.map((src) => (
+                        <a
+                          key={`${src.title}:${src.url}`}
+                          href={src.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--amber)] transition-colors"
+                        >
+                          <ExternalLink className="w-3 h-3 shrink-0 text-[var(--amber)]" />
+                          <span className="truncate max-w-[220px]">{src.title}</span>
+                        </a>
+                      ))}
+
+                      {hasVideo ? (
+                        <button
+                          type="button"
+                          onClick={() => setVideoModalOpen(true)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--amber-border)] hover:bg-[var(--amber-tint)] text-[11px] font-semibold text-[var(--amber)] cursor-pointer transition-colors ml-auto"
+                        >
                           <Youtube className="w-3.5 h-3.5 text-[var(--coral)]" />
-                          <span>Video Pembelajaran</span>
-                          {videoStartSec > 0 ? (
-                            <span className="font-mono text-[var(--amber)]">
-                              · {formatTimer(videoStartSec)}
-                            </span>
-                          ) : null}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <a
-                            href={embed.watchUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[10px] font-medium text-[var(--text-muted)] hover:text-[var(--amber)]"
-                          >
-                            Buka YouTube
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() => setVideoCollapsed((v) => !v)}
-                            className="text-[10px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-                          >
-                            {videoCollapsed ? "Tampilkan" : "Lipat"}
-                          </button>
-                        </div>
-                      </div>
-                      {!videoCollapsed ? (
-                        <div className="aspect-video w-full bg-black">
-                          {embed.provider === "youtube" ? (
-                            <iframe
-                              key={`${embed.videoId}:${videoStartSec}:${videoSeekNonce}`}
-                              src={`${embed.embedUrl}${autoplayQ}`}
-                              title={activeItem?.title || "Video Materi"}
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                              className="w-full h-full border-0"
-                            />
-                          ) : (
-                            <video
-                              src={embed.embedUrl}
-                              controls
-                              className="w-full h-full"
-                            />
-                          )}
-                        </div>
+                          <span>
+                            {tsCount > 0 ? `Video & Timestamp (${tsCount})` : "Video Referensi"}
+                          </span>
+                        </button>
                       ) : null}
                     </section>
                   );
@@ -3728,46 +4087,6 @@ export function LearnStudioClient({
 
                 {activeItem?.diagram ? (
                   <DiagramCard diagram={activeItem.diagram} />
-                ) : null}
-
-                {activeItem?.timestamps?.length ? (
-                  <div className="flex flex-wrap gap-2">
-                    {activeItem.timestamps.map((ts) => {
-                      const sec = parseClockToSeconds(ts.time);
-                      const hasPlayer = Boolean(ts.videoUrl || activeItem.videoUrl);
-                      return hasPlayer ? (
-                        <button
-                          key={ts.time}
-                          type="button"
-                          onClick={() => {
-                            setVideoCollapsed(false);
-                            setVideoStartSec(sec);
-                            setVideoSeekNonce((n) => n + 1);
-                          }}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-left text-[11px] font-mono cursor-pointer transition-colors ${
-                            videoStartSec === sec && videoSeekNonce > 0
-                              ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] font-semibold"
-                              : "bg-[var(--inset)] border-[var(--border-default)] hover:border-[var(--amber-border)] text-[var(--text-secondary)]"
-                          }`}
-                        >
-                          <Play className="w-2.5 h-2.5 text-[var(--amber)]" />
-                          <span>
-                            {ts.time} · {ts.label}
-                          </span>
-                        </button>
-                      ) : (
-                        <span
-                          key={ts.time}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)]"
-                        >
-                          <Clock className="w-3 h-3 text-[var(--amber)]" />
-                          <span>
-                            {ts.time} · {ts.label}
-                          </span>
-                        </span>
-                      );
-                    })}
-                  </div>
                 ) : null}
 
                 <MarkdownLesson
@@ -3784,7 +4103,7 @@ export function LearnStudioClient({
               </div>
             )}
 
-            {/* Lesson Bottom Prev / Tandai Selesai / Catatan .md (mobile) / Next Bar */}
+            {/* Lesson Bottom Prev / Tandai Selesai / Next Bar */}
             <div className="pt-5 mt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2.5">
               <button
                 type="button"
@@ -3806,10 +4125,10 @@ export function LearnStudioClient({
                     disabled={togglingComplete || loadingCourse}
                     aria-pressed={completedSet.has(activeItem.id)}
                     onClick={handleToggleModuleComplete}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs cursor-pointer transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--sage)] ${
                       completedSet.has(activeItem.id)
-                        ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
-                        : "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] hover:border-[var(--amber)]"
+                        ? "bg-[var(--sage)] border-[var(--sage)] text-[#15131A] font-bold"
+                        : "bg-[var(--sage-tint)] border-[var(--sage)] text-[var(--sage)] hover:bg-[var(--sage)]/20 font-semibold"
                     }`}
                   >
                     {togglingComplete ? (
@@ -3843,6 +4162,110 @@ export function LearnStudioClient({
         </div>
       </div>
       </div>
+
+      {/* Video & Timestamp Reference Modal */}
+      {videoModalOpen && activeItem ? (() => {
+        const primaryUrl =
+          activeItem.videoUrl ||
+          activeItem.timestamps?.find((t) => t.videoUrl)?.videoUrl;
+        const embed = extractVideoEmbed(primaryUrl, videoStartSec);
+        if (!embed) return null;
+        const autoplayQ = videoSeekNonce > 0 && embed.provider === "youtube" ? "&autoplay=1" : "";
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-xs"
+            onClick={() => setVideoModalOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="video-modal-title"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-[1.35rem] bg-[var(--surface)] border border-[var(--amber-border)] p-4 sm:p-5 space-y-4 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[var(--amber)] font-semibold">
+                    <Youtube className="w-3.5 h-3.5 text-[var(--coral)]" />
+                    <span>Video &amp; Timestamp Materi</span>
+                    {videoStartSec > 0 ? <span>· {formatTimer(videoStartSec)}</span> : null}
+                  </div>
+                  <h3 id="video-modal-title" className="text-sm sm:text-base font-bold text-[var(--text-primary)] leading-snug">
+                    {activeItem.title}
+                  </h3>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <a
+                    href={embed.watchUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--amber)]"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    <span>YouTube</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setVideoModalOpen(false)}
+                    aria-label="Tutup modal video"
+                    className="p-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="aspect-video w-full rounded-2xl overflow-hidden border border-[var(--border-default)] bg-black">
+                {embed.provider === "youtube" ? (
+                  <iframe
+                    key={`${embed.videoId}:${videoStartSec}:${videoSeekNonce}`}
+                    src={`${embed.embedUrl}${autoplayQ}`}
+                    title={activeItem.title || "Video Materi"}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="w-full h-full border-0"
+                  />
+                ) : (
+                  <video src={embed.embedUrl} controls className="w-full h-full" />
+                )}
+              </div>
+
+              {activeItem.timestamps?.length ? (
+                <div className="space-y-2">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                    Lompat ke Bagian Spesifik
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {activeItem.timestamps.map((ts) => {
+                      const sec = parseClockToSeconds(ts.time);
+                      return (
+                        <button
+                          key={`${ts.time}:${ts.label}`}
+                          type="button"
+                          onClick={() => {
+                            setVideoStartSec(sec);
+                            setVideoSeekNonce((n) => n + 1);
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-left text-[11px] font-mono cursor-pointer transition-colors ${
+                            videoStartSec === sec && videoSeekNonce > 0
+                              ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] font-semibold"
+                              : "bg-[var(--inset)] border-[var(--border-default)] hover:border-[var(--amber-border)] text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          <Play className="w-2.5 h-2.5 text-[var(--amber)]" />
+                          <span>
+                            {ts.time} · {ts.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        );
+      })() : null}
 
       {/* Persistent Pullable Sticky-Edge Saku Catatan Drawer (Zero Unmount, No Tutup Button) */}
       <NotionNotesDrawer
@@ -3896,6 +4319,14 @@ export function LearnStudioClient({
             </div>
 
             <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-2 text-xs tabular-nums">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[var(--text-muted)]">Ujian</span>
+                <span className="font-semibold text-[var(--text-primary)] text-right truncate max-w-[240px]">
+                  {selectedAttempt.quizId} ·{" "}
+                  {flatItems.find((it) => it.id === selectedAttempt.quizId)?.title ||
+                    `Kuis ${selectedAttempt.quizId}`}
+                </span>
+              </div>
               <div className="flex items-center justify-between">
                 <span className="text-[var(--text-muted)]">Waktu</span>
                 <span className="font-mono text-[var(--text-primary)]">

@@ -12,6 +12,10 @@ import {
 import { parseMarkdownBlocks } from "../lib/learn-markdown.ts";
 import { DEFAULT_EXTERNAL_COURSES } from "../lib/learn-external.ts";
 import { extractVideoEmbed, parseClockToSeconds } from "../lib/media-embed.ts";
+import {
+  evaluateLabChecksDeterministic,
+  type LearnLabData,
+} from "../lib/learn-lab.ts";
 
 test("db/schema.sql defines health.* and life.* schemas without modifying public.*", () => {
   const sql = fs.readFileSync(path.join(process.cwd(), "db", "schema.sql"), "utf8");
@@ -115,6 +119,7 @@ test("getCourseBundleWithContents preloads course detail and all item contents",
     ["ai-mastery-agent-dan-mcp", 12],
     ["investasi-saham-etf-fundamental", 9],
     ["trading-teknikal-dan-risiko", 13],
+    ["orca-ade-multi-agent", 13],
   ] as const) {
     const richCourse = await getCourseBundleWithContents(slug);
     assert.equal(richCourse.course.slug, slug);
@@ -123,7 +128,16 @@ test("getCourseBundleWithContents preloads course detail and all item contents",
     for (const item of richItems) {
       const content = richCourse.itemsContent[item.file];
       assert.ok(typeof content === "string" && content.length > 50, `Expected content for ${slug}/${item.file}`);
+      assert.ok(!/\u2014/.test(content), `${slug}/${item.file} must not contain em-dash`);
+      assert.ok(!/notion/i.test(content), `${slug}/${item.file} must not reference Notion`);
       if (item.type === "article") {
+        assert.ok(
+          Array.isArray(item.sources) && item.sources.length > 0,
+          `${slug}/${item.id} article must define verified sources[]`
+        );
+        for (const src of item.sources) {
+          assert.ok(src.title.trim().length > 0 && /^https:\/\//i.test(src.url));
+        }
         const blocks = parseMarkdownBlocks(content);
         assert.ok(blocks.some((b) => b.kind === "analogy"), `${slug}/${item.file} includes analogy card`);
         assert.ok(blocks.some((b) => b.kind === "diagram"), `${slug}/${item.file} includes inline diagram`);
@@ -134,6 +148,17 @@ test("getCourseBundleWithContents preloads course detail and all item contents",
           }
         }
       }
+    }
+  }
+
+  const allCatalog = await getLearnCatalog();
+  for (const entry of allCatalog) {
+    const bundle = await getCourseBundleWithContents(entry.slug);
+    assert.ok(!/\u2014/.test(JSON.stringify(bundle.course)), `${entry.slug}/course.json must not contain em-dash`);
+    for (const item of bundle.course.tracks.flatMap((t) => t.items)) {
+      const raw = bundle.itemsContent[item.file];
+      assert.ok(!/\u2014/.test(raw), `${entry.slug}/${item.file} must not contain em-dash`);
+      assert.ok(!/notion/i.test(raw), `${entry.slug}/${item.file} must not mention Notion`);
     }
   }
 });
@@ -238,4 +263,55 @@ test("parseMarkdownBlocks preserves single newlines and Unicode dividers in chat
   if (lessonBlocks[0].kind === "paragraph") {
     assert.equal(lessonBlocks[0].text, "Baris satu Baris dua");
   }
+});
+
+test("evaluateLabChecksDeterministic enforces starter modification, JSON syntax, mustNotMatch, and real labs", async () => {
+  const sqlCourse = await getCourseBundleWithContents("postgres-neon-sql");
+  const sqlLab = JSON.parse(sqlCourse.itemsContent["labs/1.2-health-query-lab.json"]) as LearnLabData;
+  assert.equal(evaluateLabChecksDeterministic(sqlLab, sqlLab.starterSql).passed, false);
+
+  const destructiveSql =
+    "SELECT COALESCE(SUM(calories), 0)::int AS calories_in, COALESCE(SUM(protein_g), 0) AS protein\nFROM health.food_logs\nJOIN public.users u ON u.id = $1\nWHERE (logged_at AT TIME ZONE 'Asia/Jakarta')::date = CURRENT_DATE;";
+  const badSqlRes = evaluateLabChecksDeterministic(sqlLab, destructiveSql);
+  assert.equal(badSqlRes.passed, false);
+  assert.ok(badSqlRes.items.some((it) => it.label.includes("public.*") && !it.ok));
+
+  const goodSql =
+    "SELECT COALESCE(SUM(calories), 0)::int AS calories_in,\n       COALESCE(SUM(protein_g), 0)::numeric(8,1) AS protein_g\nFROM health.food_logs\nWHERE user_id = $1\n  AND (logged_at AT TIME ZONE 'Asia/Jakarta')::date = (NOW() AT TIME ZONE 'Asia/Jakarta')::date;";
+  const okSqlRes = evaluateLabChecksDeterministic(sqlLab, goodSql);
+  assert.equal(okSqlRes.passed, true);
+
+  const ai1 = await getCourseBundleWithContents("ai-mastery-nol-ke-mahir");
+  const promptLab = JSON.parse(ai1.itemsContent["labs/3.4-prompt-audit-lab.json"]) as LearnLabData;
+  assert.equal(evaluateLabChecksDeterministic(promptLab, promptLab.starterSql).passed, false);
+  const goodPrompt =
+    "[Peran]: Copywriter UMKM kuliner. [Konteks]: Toko kue Dapur Manis menjual bolu pandan dan brownies ke ibu muda urban. [Tugas]: Buat kalender konten Instagram 30 hari. [Format]: Tabel 5 kolom dengan caption maksimal 70 kata dan CTA WhatsApp. [Contoh & Batasan]: Gaya santai seperti 'Bolu Kangen Mama'; jangan mengarang harga promo atau memakai kata klise.";
+  assert.equal(evaluateLabChecksDeterministic(promptLab, goodPrompt).passed, true);
+
+  const ai2 = await getCourseBundleWithContents("ai-mastery-agent-dan-mcp");
+  const mcpLab = JSON.parse(ai2.itemsContent["labs/2.3-antigravity-mcp-skill-lab.json"]) as LearnLabData;
+  assert.equal(evaluateLabChecksDeterministic(mcpLab, "{ bad json").passed, false);
+  const goodMcp = JSON.stringify(
+    {
+      mcpServers: {
+        "tradingview-official": { url: "https://mcp.tradingview.com/mcp" },
+        "tradingmcp-local": { command: "uvx", args: ["tradingmcp"] },
+      },
+    },
+    null,
+    2
+  );
+  assert.equal(evaluateLabChecksDeterministic(mcpLab, goodMcp).passed, true);
+
+  const orca = await getCourseBundleWithContents("orca-ade-multi-agent");
+  const soulLab = JSON.parse(orca.itemsContent["labs/4.3-rancang-soul-bot-lab.json"]) as LearnLabData;
+  assert.equal(evaluateLabChecksDeterministic(soulLab, soulLab.starterSql).passed, false);
+  const goodSoul = [
+    "# SOUL.md - BugGuard",
+    "- Target repo: ciel-web, trigger hanya dari tiket Linear berlabel bug.",
+    "- Wajib spawn worker di Git worktree terpisah dan buka Pull Request (PR); dilarang keras push langsung ke main.",
+    "- Matikan Full Access pada channel #general dan minta izin manual sebelum menyentuh .env.",
+    "- Setelah PR dibuat, perbarui MEMORY.md dengan akar masalah & command tes; gunakan model flagship untuk investigasi dan fallback multi-akun bila kuota limit habis.",
+  ].join("\n");
+  assert.equal(evaluateLabChecksDeterministic(soulLab, goodSoul).passed, true);
 });

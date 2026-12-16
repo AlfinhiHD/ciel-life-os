@@ -2,80 +2,92 @@
   "id": "3.5",
   "title": "Ujian Akhir Course 1: Fondasi LLM, Context & Keamanan AI",
   "passingScore": 75,
-  "durationSeconds": 420,
+  "durationSeconds": 480,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Mengapa melampirkan 2 contoh output terbaik dalam format Markdown (.md) sering menghasilkan jawaban jauh lebih presisi daripada menulis 'Kamu adalah expert berpengalaman 20 tahun'?",
+      "prompt": "Tim konten mengeluh caption AI tetap terasa kaku dan klise walau mantra peran di awal prompt sudah diperpanjang menjadi 10 baris ('Kamu direktur kreatif berpengalaman 20 tahun...'). Perbaikan paling berdampak untuk mengunci gaya tulisan brand adalah:",
       "options": [
-        "Karena LLM tidak dapat membaca kalimat yang mengandung angka tahun",
-        "Karena konteks konkret dan few-shot examples menghilangkan ambiguitas sehingga AI langsung mengunci standar struktur, nada, dan kualitas tanpa menebak dari rata-rata internet",
-        "Karena format .md secara otomatis mengaktifkan model Opus tanpa biaya",
-        "Karena file .md mematikan seluruh pembatasan keamanan model"
+        "Menambah kata sifat penyemangat dan menaikkan level Effort model dari medium menjadi extra high di setiap chat",
+        "Mengganti prompt menjadi bahasa Inggris sepenuhnya lalu menerjemahkan balik output akhirnya memakai model Haiku",
+        "Melampirkan 2-3 contoh caption final terbaik (few-shot) di file .md beserta daftar batasan gaya bahasa yang dilarang",
+        "Mengunggah brosur PDF company profile lengkap 80 halaman bersama foto acara tahunan perusahaan di awal sesi"
       ],
-      "correctIndex": 1,
-      "explanation": "Context Management bekerja dengan memberi patokan nyata (few-shot + format .md jernih) sehingga LLM tidak lagi menebak selera pengguna secara statistik."
+      "correctIndex": 2,
+      "explanation": "Few-shot examples nyata + larangan eksplisit di file .md langsung mengunci standar nada dan struktur output jauh lebih akurat dibanding mantra peran panjang yang abstrak."
     },
     {
       "id": "q2",
-      "prompt": "Saat kamu diminta merancang strategi proyek besar tetapi bingung informasi apa saja yang perlu diberikan di awal, teknik prompting mana yang paling efektif?",
+      "prompt": "Kamu punya dokumen SOP operasional PDF 90 halaman dengan layout dua kolom, tabel bersarang, dan header berulang yang harus dirujuk rutin tiap minggu. Cara menyiapkan dokumen paling akurat dan hemat token adalah:",
       "options": [
-        "Menulis prompt 3 kata lalu mengulangnya di 5 tab berbeda",
-        "Meminta AI mewawancaraimu dulu (menanyakan 3-5 hal penting) dan menambahkan klausul jujur agar AI mengkritik jika rencanamu punya celah",
-        "Mengunggah seluruh file PDF kantor 500 halaman tanpa disaring",
-        "Langsung menyuruh AI menulis jawaban akhir tanpa menyebutkan audiens"
+        "Mengonversi bagian relevan PDF menjadi Markdown (.md) atau JSON bersih tanpa elemen hiasan halaman sebagai konteks inti",
+        "Mengunggah langsung file PDF mentah di setiap chat baru agar sistem OCR bawaan membaca ulang koordinat aslinya",
+        "Mengambil screenshot tiap 5 halaman menjadi lampiran JPEG lalu mengunggahnya secara berurutan ke mode Chat Biasa",
+        "Mengompres resolusi PDF menggunakan tool daring sampai ukuran filenya turun di bawah 1 MB sebelum diunggah"
       ],
-      "correctIndex": 1,
-      "explanation": "Teknik Reverse Interview + klausul anti-yes-man membuat AI menggali konteks yang kurang sekaligus memberi masukan kritis sebelum menyusun rencana."
+      "correctIndex": 0,
+      "explanation": "PDF dirancang untuk tata letak cetak manusia; parser sering salah sambung antar kolom dan menghabiskan token pada header/footer. Konversi ke .md/.json bersih jauh lebih presisi."
     },
     {
       "id": "q3",
-      "prompt": "Kamu ingin menghitung simulasi pajak, margin laba bersih, dan batas kerugian maksimal (position sizing) dari 500 baris transaksi. Mengapa mengandalkan hitungan teks polos LLM berisiko?",
+      "prompt": "Seorang pemilik kafe ingin mengotomatisasi rekap stok dan follow-up pelanggan via AI, tetapi bingung data apa saja yang perlu diceritakan supaya rancangannya tidak meleset. Teknik prompting awal yang paling efektif adalah:",
       "options": [
-        "Karena LLM bersifat probabilistik sehingga rawan salah hitung atau berhalusinasi angka; hitungan kritis wajib memakai skrip deterministik (Python/Excel/kalkulator) sementara LLM fokus di orkestrasi & sintesis",
-        "Karena LLM tidak bisa membaca angka lebih dari 100",
-        "Karena Excel lebih mahal daripada API LLM",
-        "Karena angka tidak boleh ditampilkan dalam bentuk tabel Markdown"
+        "Meminta AI menuliskan template sistem otomatis versi standar UMKM lalu mengganti nama tokonya di revisi akhir",
+        "Mengetik seluruh kondisi usaha dalam 1 paragraf panjang sekaligus memilih model Fable tanpa menentukan format tabel",
+        "Memilih model tier ringan dulu untuk menguji 10 variasi prompt berbeda secara paralel sebelum membuat ringkasan kebutuhan",
+        "Memakai teknik Reverse Interview: suruh AI ajukan 4-5 pertanyaan kunci dulu plus kritik jujur jika asumsinya masih lemah"
       ],
-      "correctIndex": 0,
-      "explanation": "Prinsip engineering AI modern memisahkan penalaran bahasa (LLM) dari kalkulasi angka deterministik (kode/spreadsheet) agar hasil matematis 100% akurat dan dapat direproduksi."
+      "correctIndex": 3,
+      "explanation": "Reverse Interview + klausul anti-yes-man memaksa AI menggali celah informasi yang kurang dan mengkritik asumsi lemah sebelum memberi usulan."
     },
     {
       "id": "q4",
-      "prompt": "Manakah tindakan yang PALING BERISIKO dari sisi privasi saat memakai layanan AI cloud publik?",
+      "prompt": "Sebuah prompt meminta LLM menganalisis CSV berisi 600 transaksi penjualan lalu menghitung sendiri total pajak progresif, margin bersih, dan batas stop-loss modal dalam jawaban teksnya. Audit engineering mana yang paling tepat?",
       "options": [
-        "Meminta AI merangkum dokumentasi publik resmi",
-        "Mengunggah CSV transaksi setelah seluruh nama dan nomor HP pelanggan diganti menjadi ID acak (CUST-001)",
-        "Menempelkan API key, password database, atau foto KTP pelanggan langsung ke kotak chat",
-        "Menggunakan Mode Incognito setelah mematikan opsi model training di Settings"
+        "Aman dipakai ke laporan keuangan resmi asalkan model disetel ke tier Opus atau Fable dengan mode penalaran tinggi",
+        "Berisiko salah hitung karena LLM bekerja probabilistik; serahkan kalkulasi ke skrip Python/Excel, LLM fokus merangkum",
+        "Tetap valid sepanjang file CSV dikonversi menjadi format tabel Markdown agar pemisah desimal titik tidak berubah",
+        "Cukup aman apabila total baris dalam satu sesi chat dibatasi tidak lebih dari 500 transaksi per permintaan"
       ],
-      "correctIndex": 2,
-      "explanation": "Kredensial (API key, password, PIN, OTP) dan data identitas pribadi (KTP, nomor rekening) tidak boleh dikirim ke kolom chat AI cloud publik."
+      "correctIndex": 1,
+      "explanation": "Golden Rule engineering memisahkan penalaran bahasa (LLM) dari kalkulasi deterministik (kode/Excel). Hitungan keuangan/pajak wajib dijalankan skrip deterministik agar 100% akurat."
     },
     {
       "id": "q5",
-      "prompt": "Seorang pengguna mengeluh kuota 5 jam dan mingguan AI-nya sangat cepat habis setiap hari. Kebiasaan mana yang paling tepat untuk langsung menghemat token secara drastis?",
+      "prompt": "Kamu harus menganalisis anomali pengiriman dari CSV 40.000 baris data pelanggan (berisi Nama, Nomor HP, Alamat, Kota, Tanggal, Status) menggunakan AI cloud publik. Kombinasi tindakan yang menjaga privasi sekaligus menghemat kuota adalah:",
       "options": [
-        "Menyatukan semua urusan (coding, marketing, keuangan, curhat) dalam 1 sesi chat super panjang agar tidak perlu bikin chat baru",
-        "Membuka sesi chat baru untuk tugas baru, menggabungkan pertanyaan terkait sekaligus, menyaring baris Excel yang relevan saja, dan menyesuaikan tier model dengan berat tugas",
-        "Selalu menyalakan model Fable + Effort Extra High untuk semua terjemahan ringan",
-        "Mengunggah ulang file PDF 200 halaman setiap kali mengirim balasan baru"
+        "Ganti Nama/HP/Alamat menjadi ID acak (CUST-001), filter rentang tanggal relevan, dan matikan Model Training di Settings",
+        "Nyalakan Mode Incognito di pojok kanan atas lalu unggah utuh seluruh 40.000 baris XLSX tanpa penyaringan apa pun",
+        "Matikan izin training di Settings lalu pecah file CSV utuh beserta nama asli menjadi 4 sesi chat terpisah per 10.000 baris",
+        "Ubah format file dari CSV mentah ke PDF terproteksi agar server cloud tidak dapat mengekstrak daftar nomor telepon"
       ],
-      "correctIndex": 1,
-      "explanation": "Setiap balasan baru di chat lama mengirim ulang seluruh histori sebelumnya sebagai input token; sesi baru per tugas, penyaringan lampiran, dan pemilihan tier model menghemat kuota berkali-kali lipat."
+      "correctIndex": 0,
+      "explanation": "Anonimisasi PII menghapus risiko kebocoran identitas, penyaringan baris menghemat kuota & mencegah noise context, sementara opt-out Model Training menutup penyimpanan pelatihan model."
     },
     {
       "id": "q6",
-      "prompt": "Setelah lulus Course 1 (Fondasi LLM, Context & Prompting), kamu melihat peluang membangun aplikasi CS otomatis untuk klinik gigi lokal tanpa melatih model LLM sendiri. Di layer ekosistem AI manakah aplikasi tersebut berada?",
+      "prompt": "Pada giliran pesan ke-35 di chat yang membahas strategi marketing, pengguna tiba-tiba menempelkan error log backend di chat yang sama lalu bingung kenapa kuota 5 jam langsung menyusut cepat dan jawaban AI kacau. Penyebab teknisnya adalah:",
       "options": [
-        "Layer 0 — Infrastruktur GPU",
-        "Layer 1 — Foundation Model",
-        "Layer 3 — AI Solutions (Vertical SaaS yang mengemas SOP industri & UX rapi di atas otak Layer 1)",
-        "Bukan bagian dari ekosistem AI karena tidak melatih model sendiri"
+        "Platform memotong kapasitas model otomatis setiap kali terdeteksi perpindahan bahasa Indonesia ke kode pemrograman",
+        "Mode chat web membatasi penggunaan satu sesi maksimal 30 giliran sebelum context window terkunci otomatis",
+        "Model membutuhkan aktivasi fitur Web Search setiap kali membaca stack trace agar error library terbaru terdeteksi",
+        "Setiap balasan mengirim ulang 35 giliran histori sebagai input token sekaligus mencemari konteks baru dengan diskusi lama"
+      ],
+      "correctIndex": 3,
+      "explanation": "Tiap balasan baru mengirim ulang seluruh histori sesi sebagai input token sehingga boros kuota dan mengotori konteks tugas baru. Biasakan 1 tugas = 1 sesi chat baru."
+    },
+    {
+      "id": "q7",
+      "prompt": "Ketika AI mengutip nomor peraturan pajak tertentu lengkap dengan persentase tarif dan pasal spesifik secara sangat meyakinkan, prosedur verifikasi wajib sebelum angka tersebut dimasukkan ke dokumen kerja adalah:",
+      "options": [
+        "Meminta AI mengulang pertanyaan di dua sesi chat baru; jika nomor pasal dan persentasenya identik berarti valid",
+        "Memeriksa kelengkapan format penulisan nomor regulasi dan mengganti tier ke Sonnet jika ada keraguan di satu pasal",
+        "Menagih tautan sumber primer, cek tanggal berlaku, dan cocokkan langsung ke dokumen regulasi resmi sebelum dipakai",
+        "Mengaktifkan mode Voice agar AI membacakan ulang sumber rujukannya dari memori pelatihan secara lebih ringkas"
       ],
       "correctIndex": 2,
-      "explanation": "Layer 3 adalah ruang peluang terbesar bagi builder: mengambil model Layer 1 lalu membungkusnya dengan SOP domain spesifik, integrasi, dan keamanan yang menyelesaikan masalah nyata bisnis."
+      "explanation": "Konsistensi dua jawaban LLM bukan bukti kebenaran faktual. Selalu tagih sumber primer, cek tanggal publikasi/berlaku, dan cocokkan langsung ke dokumen resmi."
     }
   ]
 }

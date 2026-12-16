@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { DEMO_USER_ID, readSessionFromRequest } from "@/lib/auth";
 import { isNeonConfigured, queryRows } from "@/lib/db";
 import {
+  evaluateLabSubmission,
   generateCourseBundleFromTopic,
   getCourseBundleWithContents,
   getCourseItemContent,
   getLearnCatalog,
   mergeCatalogEntries,
   tryWriteLocalLearnBundle,
+  type LearnLabCheck,
   type LearnQuizData,
 } from "@/lib/learn";
 import {
@@ -84,7 +86,7 @@ export async function POST(req: NextRequest) {
   const isDemo = !session || session.isDemo || !isNeonConfigured();
 
   const body = (await req.json().catch(() => ({}))) as {
-    action?: "save_note" | "submit_quiz" | "complete_module" | "generate_course";
+    action?: "save_note" | "submit_quiz" | "complete_module" | "generate_course" | "evaluate_lab";
     courseSlug?: string;
     moduleId?: string;
     completed?: boolean;
@@ -100,7 +102,30 @@ export async function POST(req: NextRequest) {
     dueDate?: string;
     videoUrl?: string;
     byokGeminiKey?: string;
+    labTitle?: string;
+    labPrompt?: string;
+    starterSql?: string;
+    submission?: string;
+    expectedHints?: string[];
+    checks?: LearnLabCheck[];
   };
+
+  if (body.action === "evaluate_lab") {
+    const submission = (body.submission || "").trim();
+    if (!submission) {
+      return NextResponse.json({ error: "Jawaban lab masih kosong." }, { status: 400 });
+    }
+    const { evaluation, provider } = await evaluateLabSubmission({
+      title: body.labTitle || "Lab Praktik",
+      prompt: body.labPrompt || "",
+      starterSql: body.starterSql || "",
+      submission,
+      expectedHints: Array.isArray(body.expectedHints) ? body.expectedHints : [],
+      checks: Array.isArray(body.checks) ? body.checks : undefined,
+      byokGeminiKey: body.byokGeminiKey,
+    });
+    return NextResponse.json({ ok: true, provider, evaluation });
+  }
 
   if (body.action === "generate_course") {
     const topic = (body.topic || "").trim();

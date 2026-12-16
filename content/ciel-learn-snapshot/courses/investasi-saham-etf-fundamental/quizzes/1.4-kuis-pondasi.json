@@ -2,68 +2,80 @@
   "id": "1.4",
   "title": "Kuis 1: Pondasi Saham AS, ETF & Mekanisme Order",
   "passingScore": 75,
-  "durationSeconds": 300,
+  "durationSeconds": 420,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Berdasarkan data pasar aktual 1 tahun (Des 2025 – Des 2026), mengapa strategi Core-Satellite menyarankan 80–90% dana tetap di ETF indeks seperti VOO?",
+      "prompt": "Seorang investor pemula merasa yakin dengan prospek AI, lalu berencana memindahkan 100% tabungan bulanan dari ETF VOO ke satu saham NVIDIA saja karena melihat pertumbuhan pendapatannya tinggi. Berkaca pada data pasar aktual 1 tahun (Des 2025 - Des 2026) dan prinsip Core-Satellite, kritik terkuat atas keputusan tersebut adalah:",
       "options": [
-        "Karena ETF VOO dijamin tidak pernah turun sama sekali",
-        "Karena volatilitas VOO (15.4%) dan max drawdown (-12.1%) jauh lebih stabil dibanding saham satuan volatil seperti NVDA (volatilitas 51.8%, drawdown -49.2%)",
-        "Karena membeli saham satuan dilarang untuk investor ritel Indonesia",
-        "Karena ETF VOO memberikan return 10 kali lipat lebih tinggi dari semua saham satuan setiap tahun"
+        "ETF VOO secara historis melarang investor Indonesia menerima pembagian dividen tahunan sehingga return-nya pasti kalah jauh",
+        "Saham satuan bervolatilitas tinggi seperti NVDA (51.8%) bisa drawdown -49.2% walau bisnisnya kuat; Core-Satellite menjaga 80-90% di ETF",
+        "Menyimpan 100% modal di ETF QQQM jauh lebih aman karena indeks Nasdaq berisi 100 perusahaan berbeda dengan volatilitas lebih rendah daripada VOO",
+        "Membeli saham satuan lewat akun spot Gotrade membuat portofolio otomatis terkena batas leverage 1:100 yang rawan memicu margin call saat koreksi"
       ],
       "correctIndex": 1,
-      "explanation": "Data aktual membuktikan ETF indeks terdiversifikasi ke ~500 perusahaan sehingga guncangan dan penurunan terdalamnya jauh lebih terkendali dibanding taruhan tunggal pada 1 saham."
+      "explanation": "Data aktual membuktikan NVDA sempat turun -49.24% (volatilitas 51.8%) dibanding VOO (-12.14%, volatilitas 15.4%). Core-Satellite menjaga 80-90% modal utama tetap terlindungi di ETF indeks luas."
     },
     {
       "id": "q2",
-      "prompt": "Apa yang dimaksud dengan 'Fund Overlap' ketika kamu membeli VOO dan QQQM secara bersamaan?",
+      "prompt": "Seorang pengguna Gotrade membagi portofolio DCA bulanannya tepat 50% di ETF S&P 500 (VOO) dan 50% lagi di ETF Nasdaq 100 (QQQM) karena mengira ia sudah mendiversifikasi ke dua sektor yang saling menopang. Evaluasi portofolio yang paling tepat adalah:",
       "options": [
-        "Biaya admin kedua ETF digabungkan menjadi 2 kali lipat di setiap transaksi",
-        "Sebagian besar perusahaan raksasa penyusun QQQM (seperti AAPL, MSFT, NVDA) juga merupakan bobot terbesar di VOO, sehingga kepemilikan sektor teknologi menumpuk",
-        "Order VOO otomatis membatalkan order QQQM di aplikasi Gotrade",
-        "Dividen dari kedua ETF dibayarkan pada tanggal yang sama persis"
+        "Strategi tersebut sebenarnya memperbesar bobot sektor Big Tech (portfolio tilt), karena >80% emiten QQQM merupakan bobot terbesar di VOO",
+        "Pembagian 50/50 antara VOO dan QQQM sudah memisahkan portofolio ke 600 perusahaan berbeda tanpa ada satu pun emiten teknologi yang bertumpuk",
+        "Menggabungkan VOO dan QQQM otomatis menurunkan Expense Ratio gabungan menjadi 0.01% sehingga jauh lebih hemat biaya daripada membeli VOO saja",
+        "Saat sektor teknologi terkoreksi tajam, drawdown historis QQQM selalu lebih dangkal dibanding VOO karena Nasdaq hanya berisi 100 emiten pilihan"
       ],
-      "correctIndex": 1,
-      "explanation": "VOO (S&P 500) dan QQQM (Nasdaq-100) memiliki tumpang tindih saham teknologi raksasa yang tinggi, sehingga menggabungkannya berarti melakukan tilt (memperbesar bobot) ke sektor tech."
+      "correctIndex": 0,
+      "explanation": "Fund overlap antara VOO dan QQQM sangat tinggi (lebih dari 80% saham QQQM juga berada di bobot atas VOO). Menggabungkannya bukan diversifikasi bebas korelasi, melainkan memperbesar porsi tech."
     },
     {
       "id": "q3",
-      "prompt": "Apa perbedaan paling krusial antara membeli saham AS spot di Gotrade dengan trading Forex CFD seperti di contoh MetaTrader?",
+      "prompt": "Seorang pelajar yang baru menonton video Trading Masterclass Forex (EUR/USD) mencoba menerapkan aturan ukuran lot 0.1 dan ketahanan margin 100 pips ke pembelian saham Apple fractional senilai $100 di akun cash Gotrade. Penyesuaian konsep yang benar adalah:",
       "options": [
-        "Saham AS spot tidak punya grafik candlestick",
-        "Saham AS spot pada akun cash tidak menggunakan leverage wajib sehingga bebas margin call otomatis, dan kamu memiliki saham asli perusahaan",
-        "Forex CFD hanya bisa dibeli pada malam hari WIB",
-        "Saham AS spot selalu menghasilkan profit lebih cepat dari Forex"
+        "Akun cash Gotrade memakai leverage standar 1:100 sehingga salah membaca ukuran lot tetap akan memicu likuidasi Margin Call otomatis",
+        "Seluruh analisis struktur chart candlestick, Support-Resistance, dan rasio R:R 1:2 dari video Forex sama sekali tidak berlaku untuk saham AS",
+        "Di saham AS spot akun cash (1:1), kita tetap memakai pembacaan struktur/S-R/R:R, tetapi melepas hitung lot/pips/margin call karena tidak ada leverage wajib",
+        "Satuan transaksi saham AS dihitung dalam lot minimal 100 lembar per order sehingga fitur fractional shares tidak tersedia untuk saham Nasdaq"
       ],
-      "correctIndex": 1,
-      "explanation": "Di saham spot akun cash (1:1), kamu membeli aset riil perusahaan tanpa pinjaman leverage broker, sehingga tidak terkena likuidasi margin call otomatis seperti CFD ber-leverage 1:100."
+      "correctIndex": 2,
+      "explanation": "Ilmu membaca candlestick, market structure, S/R, dan manajemen risiko R:R 1:2 berlaku universal di saham AS, namun mekanisme saham spot akun cash 1:1 memakai lembar/dolar pecahan tanpa lot atau margin call CFD."
     },
     {
       "id": "q4",
-      "prompt": "Kapan waktu terbaik bagi pemula di Indonesia untuk mengeksekusi transaksi saham AS agar Bid-Ask Spread paling tipis?",
+      "prompt": "Pada pukul 14.00 WIB (saat bursa AS masih di sesi Overnight sepi), seorang trader mengecek AAPL dan melihat Bid $329.03 vs Ask $329.97 (spread $0.94 atau ~0.29%), lalu ia langsung menekan Market Buy dengan nominal penuh. Risiko praktis yang dihadapinya adalah:",
       "options": [
-        "Sesi Overnight tengah siang WIB saat bursa tutup",
-        "Sesi Regular NYSE/NASDAQ (21:30–04:00 WIB saat musim dingin / 20:30–03:00 WIB saat DST)",
-        "Hari Sabtu pagi agar tidak antre",
-        "Tepat 1 menit sebelum rilis laporan keuangan di After-Hours"
+        "Broker otomatis memotong pajak dividen W-8BEN sebesar 30% di muka setiap kali Market Buy dikirim di luar Regular Session",
+        "Order terisi otomatis di harga penawaran tertinggi dengan selisih spread lebih lebar daripada menunggu Regular Session (21:30 WIB) dan memakai Limit Order",
+        "Seluruh order yang masuk pada sesi Overnight atau Pre-Market di AS otomatis dibatalkan oleh SEC sebelum bursa reguler dibuka",
+        "Market Buy akan langsung mengubah posisinya menjadi kontrak derivatif CFD ber-leverage sampai penutupan sesi New York pukul 04.00 WIB"
       ],
       "correctIndex": 1,
-      "explanation": "Likuiditas tertinggi dan Bid-Ask Spread paling rapat terjadi selama Regular Session bursa AS."
+      "explanation": "Spread di sesi Overnight/sepi jauh lebih lebar akibat tipisnya likuiditas. Memakai Market Buy di jam tersebut merugikan harga fill; lebih sehat bertransaksi saat Regular Session dan memakai Limit Order."
     },
     {
       "id": "q5",
-      "prompt": "Kamu ingin membeli saham AAPL hanya jika harganya turun menyentuh area support $325.00 atau lebih murah. Jenis order mana yang paling tepat?",
+      "prompt": "Kamu sudah merencanakan membeli saham AAPL hanya jika harganya terkoreksi mendekati area support $325.00, lalu ingin langsung memasang proteksi batas rugi bila harga menembus turun ke $312.00 meski kamu tidur malam hari WIB. Pasangan jenis order paling tepat adalah:",
       "options": [
-        "Market Buy Order",
-        "Limit Buy Order di $325.00",
-        "Market Sell Order",
-        "Margin Call Order"
+        "Market Buy Order sekarang agar tidak ketinggalan harga, lalu membiarkan order Stop-Loss dipasang manual jika sempat terbangun pukul 02.00 WIB",
+        "Stop Buy Order di $325.00 agar hanya membeli saat harga melesat naik di atas resistance, dipadukan dengan Market Sell tanpa batas harga",
+        "Limit Sell Order di $325.00 untuk masuk antrean beli murah, lalu menambahkan Target Order otomatis di bawah harga beli sebesar $312.00",
+        "Limit Buy Order di $325.00 agar eksekusi maksimal sesuai rencana, lalu menyiapkan rencana Stop Order di $312.00 setelah posisi terisi"
       ],
-      "correctIndex": 1,
-      "explanation": "Limit Buy Order menjamin ordermu hanya terisi pada harga $325.00 atau lebih rendah, sehingga menghindari slippage dan disiplin sesuai rencana."
+      "correctIndex": 3,
+      "explanation": "Limit Buy di $325.00 menjamin beli hanya di harga rencana atau lebih rendah, sedangkan Stop Order di $312.00 memicu order keluar otomatis melindungi modal selama jam tidur WIB."
+    },
+    {
+      "id": "q6",
+      "prompt": "Dua investor asal Indonesia membeli ETF S&P 500 yang sama (VOO vs SPY) masing-masing senilai $10.000 dengan metode DCA 10 tahun dan menerima dividen kuartalan. Aspek efisiensi biaya struktural mana yang benar?",
+      "options": [
+        "VOO (Expense Ratio 0.03%) lebih hemat biaya tahunan daripada SPY (0.0945%), dan pengisian formulir W-8BEN memangkas potongan pajak dividen AS dari 30% ke 15%",
+        "SPY lebih murah untuk dipegang 10 tahun karena komisi SEC/TAF saat menjualnya 0%, dan formulir W-8BEN otomatis membebaskan dividen dari pajak 0%",
+        "Seluruh biaya konversi kurs IDR ke USD langsung diganti oleh pengelola ETF Vanguard pada pembagian dividen pertama setelah portofolio melewati 12 bulan",
+        "Pajak dividen AS otomatis sudah termasuk pelaporan SPT Tahunan Indonesia sehingga investor tidak perlu lagi melaporkan kepemilikan saham luar negeri"
+      ],
+      "correctIndex": 0,
+      "explanation": "Untuk pegangan jangka panjang, VOO berbiaya tahunan lebih rendah (0.03% vs 0.0945%), dan treaty W-8BEN Indonesia-AS menurunkan withholding tax dividen dari 30% menjadi 15% (pelaporan SPT tetap wajib)."
     }
   ]
 }

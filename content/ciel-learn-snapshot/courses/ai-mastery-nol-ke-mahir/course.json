@@ -16,6 +16,18 @@
           "dueDate": "2026-12-17",
           "file": "modules/1.1-peta-belajar-4-tangga-ai.md",
           "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+          "sources": [
+            {
+              "title": "Raymond Chin: Belajar AI dari Nol Sampai Mahir (Video Utama)",
+              "url": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+              "note": "Rujukan konsep 4 tangga kemahiran AI dan urutan belajar berjenjang"
+            },
+            {
+              "title": "Garry Audie: Kalo Gw Belajar AI dari Nol Lagi",
+              "url": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+              "note": "Rujukan prinsip fokus 10% ilmu inti & hindari kelelahan fitur"
+            }
+          ],
           "timestamps": [
             {
               "time": "00:00",
@@ -51,6 +63,23 @@
           "dueDate": "2026-12-17",
           "file": "modules/1.2-glosarium-dan-referensi.md",
           "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+          "sources": [
+            {
+              "title": "Dokumentasi Resmi Pengguna Claude (Support Center)",
+              "url": "https://support.claude.com",
+              "note": "Rujukan istilah Projects, Artifacts, dan fitur privasi pengguna"
+            },
+            {
+              "title": "Dokumentasi Developer Claude (docs.claude.com)",
+              "url": "https://docs.claude.com",
+              "note": "Rujukan resmi Context Window, prompt engineering, dan kapabilitas tool"
+            },
+            {
+              "title": "Spesifikasi Resmi Model Context Protocol (MCP)",
+              "url": "https://modelcontextprotocol.io",
+              "note": "Standar terbuka konektivitas data dua arah untuk AI Agent"
+            }
+          ],
           "timestamps": [
             {
               "time": "00:00",
@@ -78,6 +107,18 @@
           "dueDate": "2026-12-17",
           "file": "modules/2.1-llm-harness-dan-agent.md",
           "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+          "sources": [
+            {
+              "title": "Raymond Chin: Bedah LLM vs Harness Pembentuk AI Agent",
+              "url": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+              "note": "Penjelasan analogi otak (LLM) + badan/perkakas (Harness)"
+            },
+            {
+              "title": "Repo day-trader-skill (Arsitektur Modular Agent)",
+              "url": "https://github.com/Jakeschincariol/day-trader-skill",
+              "note": "Referensi praktis pemisahan orkestrasi LLM dan skrip alat"
+            }
+          ],
           "timestamps": [
             {
               "time": "01:25",
@@ -116,6 +157,13 @@
           "dueDate": "2026-12-17",
           "file": "modules/2.2-lanskap-4-layer-ai.md",
           "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+          "sources": [
+            {
+              "title": "Garry Audie: Membedah 4 Layer Industri AI Modern",
+              "url": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+              "note": "Pembagian Layer 0 GPU hingga Layer 3 Vertical AI Solutions"
+            }
+          ],
           "timestamps": [
             {
               "time": "00:47",
@@ -154,6 +202,13 @@
           "dueDate": "2026-12-17",
           "file": "modules/2.3-closed-vs-open-model-lokal.md",
           "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+          "sources": [
+            {
+              "title": "Raymond Chin: Closed Cloud vs Open Model Lokal",
+              "url": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+              "note": "Pembahasan perbedaan privasi web DeepSeek/Qwen vs self-hosted Ollama"
+            }
+          ],
           "timestamps": [
             {
               "time": "04:17",
@@ -180,6 +235,18 @@
           "dueDate": "2026-12-18",
           "file": "modules/2.4-ai-trinity-dan-tier-claude.md",
           "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+          "sources": [
+            {
+              "title": "Garry Audie: Strategi Memilih AI Trinity (ChatGPT, Claude, Gemini)",
+              "url": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+              "note": "Tiga prinsip uji model flagship dibanding versi gratis default"
+            },
+            {
+              "title": "Dokumentasi Resmi Model & Tier Claude",
+              "url": "https://docs.claude.com",
+              "note": "Rujukan perbandingan tier model dan pemakaian effort/thinking"
+            }
+          ],
           "timestamps": [
             {
               "time": "04:02",
@@ -202,7 +269,7 @@
           "id": "2.5",
           "title": "Kuis Fundamental & Lanskap AI",
           "type": "quiz",
-          "durationMin": 5,
+          "durationMin": 7,
           "dueDate": "2026-12-18",
           "file": "quizzes/2.5-fundamental-ai.json"
         }
@@ -220,6 +287,18 @@
           "dueDate": "2026-12-18",
           "file": "modules/3.1-context-management.md",
           "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+          "sources": [
+            {
+              "title": "Garry Audie: Context Management (.md, .json & Few-Shot)",
+              "url": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+              "note": "Rujukan teknik memberi contoh output nyata dan merapikan konteks .md"
+            },
+            {
+              "title": "Dokumentasi Prompt & Context Engineering Anthropic",
+              "url": "https://docs.claude.com",
+              "note": "Panduan teknis struktur prompt, XML/Markdown, dan multishot prompting"
+            }
+          ],
           "timestamps": [
             {
               "time": "07:24",
@@ -258,6 +337,13 @@
           "dueDate": "2026-12-18",
           "file": "modules/3.2-rumus-5-bahan-prompt-dan-iterasi.md",
           "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "sources": [
+            {
+              "title": "AI Zaman Now: Rumus 5 Bahan Prompt & Iterasi Terarah",
+              "url": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+              "note": "Panduan praktis Role, Context, Task, Format, dan Constraints"
+            }
+          ],
           "timestamps": [
             {
               "time": "28:30",
@@ -289,6 +375,18 @@
           "dueDate": "2026-12-18",
           "file": "modules/3.3-batasan-ai-privasi-hemat-kuota.md",
           "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "sources": [
+            {
+              "title": "AI Zaman Now: Privasi, Mode Incognito & Strategi Hemat Kuota",
+              "url": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+              "note": "Aturan keamanan data sensitif serta pengelolaan batas 5 jam & mingguan"
+            },
+            {
+              "title": "day-trader-skill (Referensi Kalkulasi Deterministik)",
+              "url": "https://github.com/Jakeschincariol/day-trader-skill",
+              "note": "Contoh nyata memisahkan orkestrasi bahasa LLM dari skrip hitung Python"
+            }
+          ],
           "timestamps": [
             {
               "time": "49:34",
@@ -318,13 +416,20 @@
           "type": "lab",
           "durationMin": 10,
           "dueDate": "2026-12-18",
-          "file": "labs/3.4-prompt-audit-lab.json"
+          "file": "labs/3.4-prompt-audit-lab.json",
+          "sources": [
+            {
+              "title": "AI Zaman Now: Studi Kasus Refactor Prompt Toko Kue",
+              "url": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+              "note": "Rujukan studi kasus Dapur Manis untuk prompt terstruktur 5 bahan"
+            }
+          ]
         },
         {
           "id": "3.5",
           "title": "Ujian Akhir Course 1: Fondasi LLM, Context & Keamanan AI",
           "type": "quiz",
-          "durationMin": 7,
+          "durationMin": 8,
           "dueDate": "2026-12-18",
           "file": "quizzes/3.5-prompt-context-safety.json"
         }

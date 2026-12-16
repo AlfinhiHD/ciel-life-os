@@ -2,80 +2,104 @@
   "id": "4.2",
   "title": "Ujian Akhir Course 2: MCP Antigravity, 4-Organ Agent & High-Stakes Safety",
   "passingScore": 75,
-  "durationSeconds": 480,
+  "durationSeconds": 600,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Dalam Kerangka 4 Organ AI Agent (@Axel_bitblaze69), organ manakah yang paling sering dilupakan orang saat membangun bot, padahal menjadi penentu utama agar sistem tidak mengulang kesalahan yang sama?",
+      "prompt": "Sebuah tim otomasi menyambungkan satu prompt LLM langsung ke API eksekusi order atau kirim email massal (Hands). Ketika data pasar berubah mendadak atau parameter pelanggan meleset, ratusan aksi keliru langsung terkirim dalam hitungan detik. Dalam kerangka 4 Organ Agent, komponen arsitektur apa yang absen?",
       "options": [
-        "Eyes — karena bot tidak butuh data pasar/eksternal",
-        "Memory — khususnya Outcome-Weighted Memory & Post-Mortem Audit atas hasil nyata dan kegagalan sebelumnya",
-        "Hands — karena semua bot sebaiknya langsung auto-execute tanpa approval",
-        "Hanya warna tema antarmuka web"
+        "Ketiadaan organ Eyes (data aktual terverifikasi), Brains (debat pro-kontra + veto risiko + hitungan deterministik), dan Memory (post-mortem audit)",
+        "Ketiadaan upgrade ke tier model Fable dengan tingkat Effort Extra High agar prompt tunggal mampu membaca niat pengguna lebih akurat",
+        "Kurangnya penulisan komentar penjelas di dalam file SKILL.md serta penggunaan format PDF dibanding JSON sebagai lampiran brief",
+        "Belum adanya koneksi multi-channel Telegram Voice Mode sehingga operator kesulitan membatalkan antrean eksekusi lewat HP"
       ],
-      "correctIndex": 1,
-      "explanation": "Memory (#1) yang mencatat outcome nyata dan post-mortem mencegah sistem terus-menerus mengulang kesalahan seperti overfit, bug berulang, atau bad sizing."
+      "correctIndex": 0,
+      "explanation": "Memberi agent tangan (Hands) tanpa mata data aktual (Eyes), otak uji risiko & skrip deterministik (Brains), dan ingatan evaluasi kesalahan (Memory) hanya mempercepat kerusakan saat kondisi berubah."
     },
     {
       "id": "q2",
-      "prompt": "Mengapa pola Multi-Agent Debate ('Disagreement is the insight' ala TradingAgents: Bull vs Bear + Risk Veto) lebih sehat dibanding memakai 1 prompt tunggal untuk keputusan penting?",
+      "prompt": "Saat ditanya 'Kenapa rencana ekspansi produk X ini layak jalan bulan depan?', AI menyusun 8 argumen sangat optimis meski margin keuntungannya tipis. Cara merombak organ Brains ala Multi-Agent Debate (TradingAgents) agar bebas jebakan yes-man adalah:",
       "options": [
-        "Karena memaksa pengujian argumen dari sudut pandang pro dan kontra plus verifikasi batas risiko sehingga mengurangi confirmation bias / perilaku yes-man LLM",
-        "Karena mengurangi jumlah kata menjadi 1 kalimat",
-        "Karena menghilangkan kebutuhan akan data faktual dari Eyes",
-        "Karena membuat biaya token selalu Rp 0"
+        "Memindahkan prompt ke sesi baru memakai mode Deep Research agar AI menarik minimal 100 artikel tren bisnis yang mendukung",
+        "Meminta AI membandingkan 3 gaya copywriting berbeda dalam bentuk Artifacts Slides sebelum dikirim ke manajemen",
+        "Membagi peran Advokat (Bull) vs Skeptis (Bear) yang saling menyerang asumsi, ditutup Risk Auditor yang bisa menjatuhkan VETO",
+        "Menambahkan mantra peran CEO berpengalaman 20 tahun dan menurunkan batas panjang output maksimal menjadi 120 kata saja"
       ],
-      "correctIndex": 0,
-      "explanation": "Satu prompt tunggal rentan confirmation bias; keputusan yang bertahan melewati debat pro-kontra dan Risk Manager Veto jauh lebih tangguh."
+      "correctIndex": 2,
+      "explanation": "Prinsip 'Disagreement is the insight': memecah penalaran ke Advokat Pro, Skeptis Kontra, dan Risk Veto membongkar kelemahan finansial/teknis yang tidak muncul pada 1 prompt optimis."
     },
     {
       "id": "q3",
-      "prompt": "Dalam pola Gold-Standard High-Stakes Skill (seperti jakeschincariol/day-trader-skill), apa fungsi utama SHA-256 Fingerprint antara tahap validasi (risk check) dan tahap eksekusi?",
+      "prompt": "Di alur skill high-stakes ala Jakeschincariol/day-trader-skill, tahap analisis menulis `state/plan.json` lalu tahap validasi menulis `state/risk.json` (File-Based State Bus) ketimbang hanya mengoper angka lewat pesan teks antar giliran chat. Manfaat engineering utamanya adalah:",
       "options": [
-        "Untuk mempercepat rendering grafik di browser",
-        "Mengikat status PASS ke payload aksi persisnya: jika 1 digit angka atau parameter berubah diam-diam sebelum eksekusi, hash tidak cocok dan eksekusi otomatis diblokir",
-        "Untuk menerjemahkan file Python menjadi PDF",
-        "Untuk mematikan kebutuhan persetujuan manusia"
+        "File JSON di dalam folder state/ otomatis dieksekusi oleh GPU lokal sehingga tidak mengonsumsi kuota mingguan sama sekali",
+        "Menjamin kontrak data antar langkah tetap 100% eksplisit, tidak dibulatkan atau terlupakan LLM di chat panjang, serta bisa di-hash",
+        "Memungkinkan seluruh skrip Python berjalan langsung di dalam tab Chrome tanpa membutuhkan runtime terminal atau Node.js",
+        "Menghapus kebutuhan akan seksi What It Never Does di SKILL.md karena parser JSON sudah otomatis memblokir aksi ilegal"
       ],
       "correctIndex": 1,
-      "explanation": "Cryptographic SHA-256 fingerprint memastikan payload yang dieksekusi 100% identik dengan payload yang baru saja lolos rule check deterministik."
+      "explanation": "File-Based State Bus menghilangkan efek 'telepon rusak' di percakapan panjang: angka/parameter tersimpan persis di disk dalam skema JSON yang siap divalidasi dan disegel hash."
     },
     {
       "id": "q4",
-      "prompt": "Apa saja 3 gerbang wajib dalam Three-Gate Execution Safety untuk aksi berisiko tinggi pada AI Agent?",
+      "prompt": "Pada pukul 09.00, skrip Gate 1 menyetujui tiket transaksi $500 dan menyimpan SHA-256 hash ke `state/validation.json`. Dua puluh menit kemudian, nominal pada tiket berubah menjadi $5.000 atau data harga pasar berusia lebih dari batas kesegaran 15 menit. Perilaku sistem eksekutor yang benar adalah:",
       "options": [
-        "Prompt panjang, Mode Voice, dan Dark Mode",
-        "(1) Validasi rule deterministik PASS + SHA-256 cocok, (2) persetujuan eksplisit manusia ('yes' untuk 1 aksi spesifik, tolak 'yes to all'/ambigu), dan (3) izin tool MCP 'Needs approval' (klik 'Allow once')",
-        "(1) Set semua tool ke 'Always allow', (2) matikan test, (3) hapus log",
-        "Cukup 1 kata 'ok' untuk mengeksekusi 10 aksi sekaligus"
+        "Menjalankan eksekusi memakai saldo terbaru selama persetujuan awal jam 09.00 masih tertulis berstatus PASS di disk",
+        "Menurunkan nominal secara otomatis kembali ke $500 tanpa memberi notifikasi agar order tetap dieksekusi sebelum sesi tutup",
+        "Membatalkan status PASS (mismatch SHA-256) sekaligus memblokir aksi karena Anti-Stale Guard mendeteksi data telah basi",
+        "Mengirim prompt ke Haiku untuk menilai apakah selisih dari $500 ke $5.000 masih masuk batas toleransi fluktuasi harian"
       ],
-      "correctIndex": 1,
-      "explanation": "Three-Gate Execution Safety memadukan validasi deterministik terikat hash, konfirmasi eksplisit manusia per 1 aksi, dan gerbang sistem 'Needs approval' di client MCP."
+      "correctIndex": 2,
+      "explanation": "SHA-256 Fingerprint mengikat status PASS pada payload persisnya (1 digit berubah -> hangus), sementara Anti-Stale Guard menolak eksekusi bila timestamp data melebihi batas kesegaran."
     },
     {
       "id": "q5",
-      "prompt": "Kamu ingin memasang Official TradingView MCP (https://mcp.tradingview.com/mcp) di Google Antigravity, tetapi akun TradingView-mu masih paket Free. Pilihan faktual mana yang benar?",
+      "prompt": "Saat memasuki Gerbang 2 (Explicit Single-Action Human Approval) pada eksekusi sensitif, operator menjawab ringkasan tiket dengan pesan: 'ok mantap, jalankan semua sekalian ya'. Bagaimana parser persetujuan kelas produksi harus merespons?",
       "options": [
-        "Official TradingView MCP wajib paket Essential ke atas (OAuth 2.1); untuk akun Free, gunakan alternatif Local Stdio MCP open-source gratis seperti tradingmcp-local di ~/.gemini/config/mcp_config.json",
-        "Official TradingView MCP otomatis gratis untuk semua akun tanpa login",
-        "Google Antigravity tidak mendukung protokol MCP sama sekali",
-        "Tempel password TradingView langsung di kolom chat agar bisa bypass paket berbayar"
+        "Melanjutkan langsung ke Gerbang 3 asalkan tombol izin di Google Antigravity sudah diatur ke mode Auto / Always allow",
+        "Menjalankan tiket pertama saja lalu meminta konfirmasi ulang setiap 60 detik untuk tiket-tiket berikutnya secara bertahap",
+        "Menganggapnya sah karena frasa 'ok mantap' menunjukkan persetujuan sadar dari pengguna aktif yang membuka sesi chat",
+        "Menolak konfirmasi dan menghentikan eksekusi karena parser melarang kata ambigu ('ok'/'sure') serta persetujuan massal ('semua')"
       ],
-      "correctIndex": 0,
-      "explanation": "Official TradingView MCP mensyaratkan paket Essential+ via OAuth 2.1; alternatif gratisnya adalah Local Stdio MCP (seperti uvx tradingmcp) yang dikonfigurasi di mcp_config.json."
+      "correctIndex": 3,
+      "explanation": "Gerbang 2 hanya menerima persetujuan eksplisit untuk tepat 1 aksi spesifik ('yes'); jawaban ambigu ('ok', 'maybe') maupun persetujuan borongan ('semua', 'yes to all') wajib ditolak."
     },
     {
       "id": "q6",
-      "prompt": "Dalam eksperimen membangun aplikasi fullstack 65 task dengan otak identik (DeepSeek V4.1 Flash), mengapa biaya token OpenCode ($1,44) sedikit lebih tinggi daripada Hermes Agent ($0,98) namun hasil kodenya lebih minim bug?",
+      "prompt": "Kamu meninjau draf `SKILL.md` baru untuk automasi migrasi schema database. Klausul yang paling mencerminkan praktik Gold Standard pada seksi `What It Never Does` dan konfigurasi awal adalah:",
       "options": [
-        "Karena OpenCode mengenakan tarif pajak 50% per baris kode",
-        "Karena OpenCode sebagai dedicated coding harness menanyakan klarifikasi desain, menulis serta menjalankan E2E test otomatis, lalu melakukan iterasi perbaikan atas bug yang ditemukan test",
-        "Karena Hermes Agent tidak bisa mengakses database PostgreSQL",
-        "Karena OpenCode tidak mengikuti PRD yang diberikan"
+        "Set `dry_run: true` secara default, wajib 3-Gate approval sebelum DDL produksi, dan dilarang mengedit `tsconfig.json`/test untuk menutup error",
+        "Aktifkan langsung `dry_run: false` pada jam kerja, matikan test integrasi yang lambat di CI, dan tulis hasil prediksi ke Global Memory",
+        "Izinkan skrip mengubah parameter koneksi secara dinamis tanpa memperbarui hash JSON apabila database staging sedang penuh",
+        "Simpan string password database di dalam blok markdown contoh SKILL.md agar agen lokal dapat langsung terhubung saat pengujian offline"
+      ],
+      "correctIndex": 0,
+      "explanation": "High-stakes SKILL.md mengunci mode simulasi default (`dry_run: true`), mematuhi Zero-Touch Infra Guard (tidak mengutak-atik config/test), dan mewajibkan 3-Gate sebelum menyentuh produksi."
+    },
+    {
+      "id": "q7",
+      "prompt": "Dalam eksperimen Raf Dev membangun dashboard fullstack 65 task menggunakan otak identik (DeepSeek V4.1 Flash max), OpenCode mengeluarkan biaya token $1,44 dibanding Hermes Agent ($0,98) namun kualitas UI serta ketangguhan fungsinya lebih tinggi. Akar penyebab perbedaan itu adalah:",
+      "options": [
+        "Hermes Agent memakai jalur komunikasi VPS Telegram sehingga mengompres seluruh prompt pengguna menjadi ringkasan satu paragraf",
+        "DeepSeek API mengenakan tarif token lebih tinggi untuk sesi CLI IDE dibanding sesi bot asisten pribadi Telegram berbasis cloud",
+        "OpenCode memanggil model Fable secara tersembunyi untuk tahap kode React sedangkan Hermes murni memakai DeepSeek V4.1 Flash",
+        "OpenCode proaktif menanyakan klarifikasi desain visual, menulis E2E test, dan mengiterasi perbaikan bug dari hasil tes nyata"
+      ],
+      "correctIndex": 3,
+      "explanation": "Ekstra $0,46 pada OpenCode terpakai untuk klarifikasi tema UI sebelum ngoding serta loop menulis dan menjalankan E2E test hingga bug tersisa bersih."
+    },
+    {
+      "id": "q8",
+      "prompt": "Agent coding berjalan di VPS terpisah untuk membangun aplikasi web + PostgreSQL. Ketika kamu ingin memeriksa langsung tampilan dan fungsionalitasnya dari browser HP maupun laptop secara aman sebelum deploy publik, langkah terbaik di tahap testing workflow 5 tahap adalah:",
+      "options": [
+        "Menyalakan akses publik port database PostgreSQL beserta server Next.js langsung di IP VPS supaya bisa dites tanpa SSH",
+        "Membuka URL HTTPS sementara ke localhost VPS lewat Cloudflare Tunnel sembari tetap menjalankan test deterministik di terminal",
+        "Mengunduh folder penuh `node_modules` dari VPS via Telegram ke laptop lokal lalu menjalankannya manual dengan `npm run dev`",
+        "Mengubah aplikasi menjadi satu file HTML statis di Artifacts Canvas dan menonaktifkan sementara seluruh API routes backend"
       ],
       "correctIndex": 1,
-      "explanation": "Token tambahan pada OpenCode terpakai untuk klarifikasi visual, pembuatan E2E test, dan iterasi perbaikan bug—yang jauh lebih murah dibanding waktu debugging manual."
+      "explanation": "Cloudflare Tunnel membuka URL HTTPS sementara menuju localhost di VPS secara aman untuk verifikasi browser/HP tanpa membuka port database atau server secara sembarangan."
     }
   ]
 }

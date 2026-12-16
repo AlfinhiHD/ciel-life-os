@@ -2,80 +2,104 @@
   "id": "4.4",
   "title": "Ujian Akhir Study Case: Integrasi Fundamental, Teknikal & Risiko",
   "passingScore": 75,
-  "durationSeconds": 420,
+  "durationSeconds": 600,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Berdasarkan Study Case aktual per pertengahan Desember 2026, mengapa AAPL dinilai memiliki struktur teknikal yang jauh lebih sehat daripada NVDA meskipun pertumbuhan Revenue YoY NVDA (+103%) jauh lebih tinggi?",
+      "prompt": "Per pertengahan Desember 2026, AAPL mencatat pertumbuhan Revenue FY2026 +15.1% sementara NVDA mencatat pertumbuhan Revenue Q3 FY2027 +103.2% YoY dengan Gross Margin 74.8%. Meski omzet NVDA melaju jauh lebih kencang, mengapa struktur chart AAPL ($332.67) dinilai jauh lebih sehat untuk ditinjau ketimbang NVDA ($123.62)?",
       "options": [
-        "Karena Apple memiliki harga per lembar lebih tinggi daripada NVIDIA",
-        "Karena AAPL masih berada di atas MA200 ($309.30) dalam tren primer naik dan hanya pullback sehat ~8-9%, sedangkan NVDA berada dalam downtrend curam (-49% dari puncak) jauh di bawah MA20, MA50, dan MA200",
-        "Karena NVIDIA mengalami kerugian operasional di Q3 FY2027",
-        "Karena AAPL tidak memiliki risiko penurunan harga sama sekali"
+        "Karena Apple memiliki rasio P/E jauh di bawah rata-rata S&P 500 dibanding NVIDIA yang valuasinya sudah mendekati 100x laba tahunan",
+        "Karena harga per lembar AAPL lebih tinggi sehingga otomatis mencerminkan volatilitas harian lebih rendah dibanding saham di kisaran $120",
+        "Karena NVIDIA mencatatkan kerugian operasional pada Q3 FY2027 sehingga institusi menarik dana dari saham semikonduktor secara serentak",
+        "Karena AAPL masih bertahan di atas MA200 ($309.30) dalam pullback terukur, sedangkan NVDA turun -49.2% di downtrend LH/LL jauh di bawah MA200 ($199.97)"
       ],
-      "correctIndex": 1,
-      "explanation": "Pertumbuhan omzet masa lalu (kaca spion) tidak mengalahkan realitas tren harga saat ini. AAPL mempertahankan struktur primer di atas MA200, sedangkan NVDA masih dalam fase downtrend (LH/LL)."
+      "correctIndex": 3,
+      "explanation": "Laporan kuartalan merekam masa lalu (kaca spion), sedangkan chart menunjukkan arah uang saat ini. AAPL mempertahankan tren primer di atas MA200, sedangkan NVDA masih tertekan -38.2% di bawah MA200."
     },
     {
       "id": "q2",
-      "prompt": "Dalam Study Case AAPL (Skenario B: Entry $328, Stop-Loss $314, Target $356), kamu memiliki modal Satellite $500 dengan aturan Max Loss 2% ($10). Berapa nilai dolar pembelian yang paling tepat?",
+      "prompt": "Pada Study Case AAPL Skenario B (Entry $328.00, Stop-Loss $314.00, Target $356.00) dengan modal Satellite $500 dan Max Risk 2% ($10), berapa porsi pembelian paling disiplin di Gotrade (fractional) beserta alasan teknikal jaraknya?",
       "options": [
-        "$500 penuh agar cepat profit",
-        "Sekitar $234 (~0.71 lembar fractional share di Gotrade), karena risiko per lembar $14 sehingga $10 / $14 = 0.714 lembar",
-        "$50 karena hanya boleh beli 10% modal",
-        "$328 (tepat 1 lembar penuh tanpa peduli batas rugi)"
+        "Membeli ~$234 (~0.714 lembar dari $10 / risiko $14), karena SL ditempatkan aman di bawah zona support $325 dan target tetap memberi R:R 1:2",
+        "Membeli penuh $500 (~1.52 lembar) lalu menggeser Stop-Loss sangat ketat ke $321.50 supaya risiko total tetap persis $10 meski tanpa sisa kas penyangga",
+        "Membeli tepat $100 (~0.30 lembar) karena aturan dasar selalu membatasi maksimal alokasi satu saham sebesar 20% dari total saldo Satellite",
+        "Membeli penuh 1.0 lembar ($328) dengan Stop-Loss diletakkan persis di angka $325.33 supaya jarak rugi tidak melebihi toleransi modal kecil"
       ],
-      "correctIndex": 1,
-      "explanation": "Risiko per lembar = $328 - $314 = $14. Untuk menjaga rugi maksimal di $10, jumlah beli = $10 / $14 = 0.714 lembar (x $328 ≈ $234). Jika kena SL, kerugianmu tetap terkunci ~$10."
+      "correctIndex": 0,
+      "explanation": "Jangan paksa mempersempit Stop-Loss hanya demi membeli lebih banyak lembar. Dengan SL logis $314 (risiko $14/lembar), Max Risk $10 memberi porsi 0.714 lembar (~$234) dan menyisakan kas penyangga."
     },
     {
       "id": "q3",
-      "prompt": "Pada Study Case AAPL, jika ternyata candle Daily (1D) jebol dan CLOSED di bawah zona Support $325 dengan volume jual besar, apa tindakan yang paling sesuai rencana?",
+      "prompt": "Kamu sudah memetakan Skenario B pada Study Case AAPL (menunggu pantulan hijau di zona Support $325-$328). Namun besok pagi pukul 06.00 WIB terlihat candle Daily kemarin justru ditutup merah solid di $321.50 dengan lonjakan volume jual di atas rata-rata 20 hari. Tindakan paling patuh rencana adalah:",
       "options": [
-        "Tetap beli karena sekarang lebih murah lagi",
-        "SKIP dulu — jangan memaksakan entry, dan pindahkan pantauan ke level Support kuat berikutnya di sekitar MA200 ($309.30)",
-        "Geser Stop-Loss ke $250 agar tidak tersentuh",
-        "Ubah timeframe ke 1 menit untuk mencari sinyal beli cepat"
+        "Langsung pasang Limit Buy lebih dalam di $321.50 lalu lebarkan target profit sementara Stop-Loss diturunkan ke $290.00 supaya R:R kembali 1:2",
+        "Memperkecil timeframe grafik ke 15 menit lalu mencari candle hijau cepat sebelum pembukaan Regular Session bursa New York nanti malam",
+        "SKIP entry dan batalkan rencana beli $328; pindahkan area pantauan ke pertahanan kuat berikutnya di sekitar MA200 ($309.30) atau tunggu struktur pulih",
+        "Tetap masuk separuh porsi karena fundamental 10-K FY2026 Apple masih sangat solid dan jadwal Earnings terdekat masih lebih dari sebulan lagi"
       ],
-      "correctIndex": 1,
-      "explanation": "Jika syarat pantulan di Support $325 batal (jebol dengan candle closed + volume), aturan disiplin adalah SKIP dan menunggu reaksi pasar di zona pertahanan berikutnya (MA200)."
+      "correctIndex": 2,
+      "explanation": "Ketika zona Support $325 dijebol oleh candle Daily closed beserta volume besar, syarat invalidasi Skenario B terpenuhi. Disiplin terbaik adalah SKIP dan menunggu reaksi di MA200 ($309.30)."
     },
     {
       "id": "q4",
-      "prompt": "Dalam Study Case NVDA (volatilitas tahunan 51.8%, drawdown -49.2% per Des 2026), kondisi apa yang harus ditunggu SEBELUM mempertimbangkan entry baru?",
+      "prompt": "Pada Study Case NVDA (volatilitas tahunan 51.8%, turun dari $243.37 ke $123.62 pada 14 Des 2026 dengan RSI 31.1), syarat objektif apa yang wajib ditunggu sebelum mempertimbangkan entry kembali di akun Satellite?",
       "options": [
-        "Cukup tunggu RSI menyentuh 30 lalu langsung beli penuh",
-        "Tunggu fase stabilisasi (berhenti cetak Lower Low), terjadi Break of Structure / reclaim MA20, dan tetap gunakan ukuran posisi lebih kecil sesuai volatilitas tinggi",
-        "Beli tepat 1 hari sebelum rilis laporan Earnings berikutnya",
-        "Jual seluruh Core ETF VOO untuk melakukan Average Down di NVDA"
+        "Tunggu RSI menyentuh tepat di bawah 25 pada timeframe 1D lalu masuk memakai Market Order di sesi Pre-Market sebelum harga memantul",
+        "Tunggu fase stabilisasi (berhenti mencetak Lower Low), konfirmasi Break of Structure / reclaim MA20, dan pakai ukuran posisi lebih kecil untuk volatilitas 51.8%",
+        "Gunakan dana dari Core ETF VOO untuk mencicil average down NVDA setiap kali harganya turun kelipatan $15 agar harga rata-rata turun cepat",
+        "Beli tepat satu hari sebelum rilis laporan kuartalan berikutnya karena potensi pertumbuhan omzet +100% YoY selalu mendorong harga naik keesokan pagi"
       ],
       "correctIndex": 1,
-      "explanation": "Jangan menangkap pisau jatuh. Tunggu struktur harga berhenti mencetak lower low, mulai pulih (BOS/reclaim MA20), dan kecilkan ukuran posisi karena volatilitasnya >3x ETF VOO."
+      "explanation": "Hindari menangkap pisau jatuh. Tunggu struktur downtrend berhenti (basing), muncul konfirmasi BOS dengan candle closed di atas MA20, lalu sesuaikan ukuran posisi lebih kecil karena volatilitas NVDA >3x VOO."
     },
     {
       "id": "q5",
-      "prompt": "Pada laporan SEC 10-Q NVIDIA Q1 FY2027, tercatat Operating Margin 65.6% sedangkan Net Margin 71.5%. Mengapa analis fundamental memberi tanda catatan khusus pada angka tersebut?",
+      "prompt": "Kamu ingin melatih kemampuan menggunakan Study Case NVDA dan AAPL di TradingView sebelum memakai uang riil, tetapi kamu juga sering ragu saat melihat candle Daily yang sudah terjadi di masa lalu (hindsight bias). Fitur gratis TradingView mana yang paling efektif dipakai berpasangan?",
       "options": [
-        "Karena itu berarti perusahaan pasti akan bangkrut",
-        "Karena Net Income lebih tinggi daripada Operating Income, menandakan adanya keuntungan non-operasional (one-off gain) di luar bisnis inti",
-        "Karena angka 71.5% pasti salah hitung oleh SEC",
-        "Karena berarti pajak perusahaan selalu negatif setiap tahun"
+        "Menyalakan Paper Trading lalu membuka chart 1 menit dan masuk 10 kali sehari memakai seluruh saldo virtual $100.000 bawaan",
+        "Memasang 6 indikator komunitas Pine Script sekaligus pada layar Superchart lalu menyalakan Auto-Trading langsung ke broker",
+        "Memakai Bar Replay di timeframe Daily (1D) untuk menguji keputusan candle demi candle secara buta, dipadukan dengan Paper Trading & catatan Trade Log",
+        "Membeli paket TradingView berbayar paling mahal dulu supaya label Indicative data hilang sebelum berlatih membaca candlestick"
       ],
-      "correctIndex": 1,
-      "explanation": "Normalnya Net Margin lebih kecil dari Operating Margin akibat beban pajak. Jika lebih besar, ada kontribusi non-operasional seperti gain investasi atau kredit pajak satu kali."
+      "correctIndex": 2,
+      "explanation": "Bar Replay gratis di timeframe Daily (1D) melatih keputusan tanpa melihat candle ke depan, sementara Paper Trading + Trade Log membangun kebiasaan Risk Management dan Memory sebelum memakai uang nyata."
     },
     {
       "id": "q6",
-      "prompt": "Dalam arsitektur 4 Organ (Eyes, Brains, Hands, Memory) saat memakai AI & TradingMCP untuk riset saham, peran mana yang paling sering diabaikan pemula padahal paling krusial untuk bertahan jangka panjang?",
+      "prompt": "Di tengah riset mingguan memakai Google Antigravity + TradingView MCP (kerangka 4 Organ), kamu mendapat daftar saham dengan fundamental kuat dan jadwal rilis Earnings tinggal 3 hari lagi. Saat hendak memasukkan saham ini ke antrean rencana swing, evaluasi Risk Check yang paling tepat adalah:",
       "options": [
-        "Memasang 10 indikator warna-warni di TradingView",
-        "Memory — mencatat tesis Bull/Bear, emosi, hasil R, dan post-mortem di jurnal agar kesalahan yang sama tidak terus berulang",
-        "Menyerahkan tombol Buy/Sell 100% autopilot ke bot tanpa persetujuan",
-        "Menonton grafik 1 menit setiap malam sampai jam 04:00 WIB"
+        "Kecilkan target profit jadi 1:1 namun perbesar ukuran posisi sedikit agar profit sempat diambil sebelum jam tutup sesi setelah Earnings",
+        "Tetap buka posisi hari ini dengan Stop-Loss sangat dekat 2% karena order Stop-Loss di Gotrade pasti menahan harga keluar tepat di angka stop saat gap",
+        "Gunakan fitur auto-execute pada MCP TradingView untuk langsung membeli 0.5 lembar saat sesi After-Hours tepat sesudah laporan keluar",
+        "Beri status WAIT & SEE sampai sesudah rilis Earnings (karena risiko overnight gap bisa melompati Stop-Loss) dan fokuskan analisis pada saham berjarak >7 hari"
+      ],
+      "correctIndex": 3,
+      "explanation": "Jarak Earnings < 7 hari membawa risiko overnight gap yang membuat Stop-Loss tereksekusi jauh di bawah harga rencana (seperti contoh SL $95 terkena open $84). Selain itu TradingView MCP tidak punya tool eksekusi order broker."
+    },
+    {
+      "id": "q7",
+      "prompt": "Seorang teman memakai Official TradingView MCP (`https://mcp.tradingview.com/mcp`) dengan akun TradingView paket Free dan berharap AI agent-nya bisa langsung menekan tombol Buy di Gotrade setiap kali harga menembus MA20. Dua koreksi faktual yang tepat adalah:",
+      "options": [
+        "Official TradingView MCP dapat berjalan di akun Free memakai jalur Local Stdio `uvx`, namun tool eksekusi order baru tersedia di paket Essential+",
+        "Official TradingView MCP tidak bisa terhubung ke Google Antigravity karena OAuth 2.1 hanya berjalan eksklusif pada aplikasi Claude Desktop",
+        "Official TradingView MCP mensyaratkan akun TradingView Essential+ (Free belum didukung, pakai Local Stdio seperti tradingmcp-local), dan ia tidak punya tool eksekusi broker",
+        "Untuk mengaktifkan tombol Buy otomatis pada Official TradingView MCP, pengguna cukup mengubah izin MCP di Antigravity dari 'Needs approval' ke 'Always allow'"
+      ],
+      "correctIndex": 2,
+      "explanation": "Dua fakta penting: (1) Official TradingView MCP mensyaratkan paket Essential+ (alternatif gratis untuk riset adalah self-hosted Local Stdio seperti tradingmcp-local), dan (2) MCP TradingView dirancang untuk riset data, bukan auto-eksekusi order broker."
+    },
+    {
+      "id": "q8",
+      "prompt": "Setelah 1 bulan latihan disiplin, Trade Log milik seorang pelajar mencatat hasil: 5 posisi kena SL (-1R masing-masing, seluruhnya patuh rencana tanpa geser SL) dan 4 posisi mencapai TP (+2R masing-masing), serta 1 posisi FOMO melanggar aturan tanpa SL yang langsung merugi -3R. Evaluasi paling sehat di Memory Layer adalah:",
+      "options": [
+        "Menghapus catatan 1 posisi FOMO dari jurnal karena bukan bagian dari strategi sistem sehingga rasio hasil tidak terganggu",
+        "Mempertahankan proses disiplin SL/TP 1:2 (9 trade patuh mencatat +3R bersih) dan mengunci post-mortem keras untuk memblokir pemicu FOMO yang menghapus +3R tersebut",
+        "Mengubah rasio R:R dari 1:2 menjadi 1:4 untuk menutupi kerugian FOMO -3R cukup dengan satu kali tebakan benar di bulan depan",
+        "Menghentikan sementara strategi DCA Core ETF VOO/QQQM agar fokus mengejar balik modal Satellite lebih cepat di saham bervolatilitas tinggi"
       ],
       "correctIndex": 1,
-      "explanation": "Tanpa Memory (jurnal & evaluasi post-mortem), investor tidak belajar dari pola kesalahannya dan terus mengulang jebakan psikologi yang sama."
+      "explanation": "Audit Memory yang jujur memperlihatkan bahwa sistem disiplinmu sebenarnya menghasilkan +3R (+8R dari 4 win dikurangi -5R dari 5 loss), tetapi 1 pelanggaran FOMO menghapus seluruh hasil kerja keras sebulan."
     }
   ]
 }

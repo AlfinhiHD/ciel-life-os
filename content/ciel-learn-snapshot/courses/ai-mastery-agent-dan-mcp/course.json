@@ -16,6 +16,18 @@
           "dueDate": "2026-12-19",
           "file": "modules/1.1-upload-file-web-search-research.md",
           "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "sources": [
+            {
+              "title": "AI Zaman Now: Upload Dokumen, Foto Struk, Web Search & Deep Research",
+              "url": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+              "note": "Demonstrasi alur multimodal, batas ukuran file, dan cara cek sumber riset"
+            },
+            {
+              "title": "Dokumentasi Resmi Upload & Kapabilitas Claude",
+              "url": "https://support.claude.com",
+              "note": "Referensi format dokumen didukung, batas ukuran file, dan Deep Research"
+            }
+          ],
           "timestamps": [
             {
               "time": "01:04:49",
@@ -42,6 +54,18 @@
           "dueDate": "2026-12-19",
           "file": "modules/1.2-artifacts-slide-dashboard-miniapp.md",
           "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "sources": [
+            {
+              "title": "AI Zaman Now: Praktik Artifacts Docs, Slides, Dashboard CSV & Mini App",
+              "url": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+              "note": "Panduan ekspor hasil kerja serta perbedaan Mini App statis vs Full-Stack"
+            },
+            {
+              "title": "Dokumentasi Resmi Claude Artifacts",
+              "url": "https://support.claude.com",
+              "note": "Pengaktifan Artifacts, penyuntingan langsung, dan batas penyimpanan browser"
+            }
+          ],
           "timestamps": [
             {
               "time": "01:30:02",
@@ -85,6 +109,13 @@
           "dueDate": "2026-12-19",
           "file": "modules/1.3-scheduled-tasks-dan-voice-mode.md",
           "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "sources": [
+            {
+              "title": "AI Zaman Now: Voice Mode, Dictate & Scheduled Tasks",
+              "url": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+              "note": "Aturan buffer 1 jam, Run Now, mode approval, dan pause hemat kuota"
+            }
+          ],
           "timestamps": [
             {
               "time": "02:03:18",
@@ -117,6 +148,18 @@
           "dueDate": "2026-12-20",
           "file": "modules/2.1-skills-projects-dan-memory.md",
           "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+          "sources": [
+            {
+              "title": "Raymond Chin: Skills, Projects & Memory Management",
+              "url": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+              "note": "Pemisahan folder konteks Projects, SOP Skills, dan pengendalian Global Memory"
+            },
+            {
+              "title": "Dokumentasi Developer Claude & Projects",
+              "url": "https://docs.claude.com",
+              "note": "Rujukan resmi struktur Knowledge Files dan Context Window"
+            }
+          ],
           "timestamps": [
             {
               "time": "13:36",
@@ -155,6 +198,23 @@
           "dueDate": "2026-12-20",
           "file": "modules/2.2-mcp-antigravity-dan-connectors.md",
           "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk",
+          "sources": [
+            {
+              "title": "Morin Trades: Official TradingView MCP Server Guide (OAuth 2.1)",
+              "url": "https://www.youtube.com/watch?v=RyOKcP6gOUk",
+              "note": "Rilis endpoint Remote Streamable HTTP resmi dan syarat paket"
+            },
+            {
+              "title": "Spesifikasi Resmi Model Context Protocol (MCP)",
+              "url": "https://modelcontextprotocol.io",
+              "note": "Dokumentasi resmi transport Streamable HTTP vs Local Stdio"
+            },
+            {
+              "title": "TradingMCP Open-Source (Local Stdio Alternatif Gratis)",
+              "url": "https://github.com/atilaahmettaner/tradingview-mcp",
+              "note": "Repositori MIT alternatif lokal berbasis uv / Python"
+            }
+          ],
           "timestamps": [
             {
               "time": "00:00",
@@ -196,13 +256,25 @@
           "type": "lab",
           "durationMin": 12,
           "dueDate": "2026-12-20",
-          "file": "labs/2.3-antigravity-mcp-skill-lab.json"
+          "file": "labs/2.3-antigravity-mcp-skill-lab.json",
+          "sources": [
+            {
+              "title": "Spesifikasi Resmi Model Context Protocol (MCP)",
+              "url": "https://modelcontextprotocol.io",
+              "note": "Format deklarasi mcpServers untuk HTTP dan Stdio"
+            },
+            {
+              "title": "Morin Trades: Setup TradingView MCP Endpoint",
+              "url": "https://www.youtube.com/watch?v=RyOKcP6gOUk",
+              "note": "Rujukan endpoint resmi https://mcp.tradingview.com/mcp"
+            }
+          ]
         },
         {
           "id": "2.4",
           "title": "Kuis Ekosistem Fitur, Memory & MCP Antigravity",
           "type": "quiz",
-          "durationMin": 6,
+          "durationMin": 7,
           "dueDate": "2026-12-20",
           "file": "quizzes/2.4-ekosistem-mcp-antigravity.json"
         }
@@ -220,6 +292,18 @@
           "dueDate": "2026-12-21",
           "file": "modules/3.1-arsitektur-agent-4-organ.md",
           "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+          "sources": [
+            {
+              "title": "Garry Audie: 3 Jalur Monetisasi AI Tanpa AI Slop",
+              "url": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+              "note": "GenAI Media, Vibe Coding Micro-Apps, & Layer 3 Business Workflow"
+            },
+            {
+              "title": "Repo TauricResearch/TradingAgents (Multi-Agent Debate)",
+              "url": "https://github.com/TauricResearch/TradingAgents",
+              "note": "Referensi kerangka debat Bull vs Bear dan Risk Manager veto"
+            }
+          ],
           "timestamps": [
             {
               "time": "12:10",
@@ -259,6 +343,13 @@
           "durationMin": 16,
           "dueDate": "2026-12-21",
           "file": "modules/3.2-desain-skill-high-stakes-dan-3-gate.md",
+          "sources": [
+            {
+              "title": "Repo Jakeschincariol/day-trader-skill (Gold Standard 11 Skills)",
+              "url": "https://github.com/Jakeschincariol/day-trader-skill",
+              "note": "Sumber pola State Bus JSON, Three-Gate Safety, dry-run default, dan offline test fixtures"
+            }
+          ],
           "diagram": {
             "title": "Pipeline Keamanan High-Stakes Agent Skill",
             "nodes": [
@@ -282,6 +373,13 @@
           "dueDate": "2026-12-21",
           "file": "modules/3.3-studi-kasus-hermes-vs-opencode.md",
           "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8",
+          "sources": [
+            {
+              "title": "Raf Dev: Studi Banding Hermes Agent vs OpenCode (65 Task Fullstack)",
+              "url": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8",
+              "note": "Sumber data biaya token ($0,98 vs $1,44), workflow 5 tahap, dan hasil audit codebase"
+            }
+          ],
           "timestamps": [
             {
               "time": "00:00",
@@ -341,6 +439,13 @@
           "dueDate": "2026-12-22",
           "file": "modules/4.1-studi-kasus-bisnis-dan-kebiasaan-pro.md",
           "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "sources": [
+            {
+              "title": "AI Zaman Now: Studi Kasus End-to-End Dapur Manis & Kebiasaan Pro",
+              "url": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+              "note": "Rujukan simulasi alur rapat hingga 5 slide presentasi"
+            }
+          ],
           "timestamps": [
             {
               "time": "01:49:30",
@@ -373,7 +478,7 @@
           "id": "4.2",
           "title": "Ujian Akhir Course 2: MCP Antigravity, 4-Organ Agent & High-Stakes Safety",
           "type": "quiz",
-          "durationMin": 8,
+          "durationMin": 9,
           "dueDate": "2026-12-22",
           "file": "quizzes/4.2-ujian-akhir-agent-mcp.json"
         }

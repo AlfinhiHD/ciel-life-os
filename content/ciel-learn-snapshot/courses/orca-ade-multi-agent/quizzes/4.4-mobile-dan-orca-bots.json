@@ -2,68 +2,80 @@
   "id": "4.4",
   "title": "Kuis Mobile, Remote Host & Orca Bots",
   "passingScore": 75,
-  "durationSeconds": 300,
+  "durationSeconds": 420,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Kapan sebaiknya kamu memilih **Focused Handoff** saat menekan *Continue in New Chat* di Orca?",
+      "prompt": "Sesi diskusi arsitektur antara kamu dan Lead Agent sudah melewati 45 giliran penuh log tes lama. Saat hendak masuk ke fase implementasi fitur berikutnya tanpa kehabisan konteks maupun membakar token input, pilihan pada menu Continue in New Chat yang paling tepat adalah:",
       "options": [
-        "Saat ingin mengulang seluruh log error ratusan baris tanpa ringkasan",
-        "Sebagai default harian untuk memindahkan ringkasan keputusan, file penting, dan tugas berikutnya saja agar hemat token dan bebas context bloat",
-        "Hanya saat menghapus seluruh repository dari disk",
-        "Ketika ingin menyalin file cookies dari Chrome ke browser Orca"
+        "Focused Handoff, karena hanya membawa ringkasan terfokus keputusan inti, file terkait, dan instruksi tugas berikutnya ke sesi bersih",
+        "Full Session Transcript, karena sesi baru selalu gagal menemukan file kode apabila log terminal lama ikut dipangkas",
+        "Memulai tab Project baru lalu memaksa agen mengindeks ulang seluruh Session History Search secara manual sebelum ngoding",
+        "Menghapus branch worktree aktif dulu kemudian mengimpor ulang seluruh riwayat dari chat LLM menggunakan ekstensi plugin"
       ],
-      "correctIndex": 1,
-      "explanation": "Focused Handoff menjaga konteks tetap ringkas (keputusan + tugas berikutnya) sehingga sesi baru langsung nyambung tanpa membakar kuota token secara boros."
+      "correctIndex": 0,
+      "explanation": "Focused Handoff merupakan default harian paling efisien: ia meneruskan keputusan penting dan konteks tugas selanjutnya ke sesi baru tanpa menyeret puluhan giliran obrolan lama yang boros token."
     },
     {
       "id": "q2",
-      "prompt": "Apa kegunaan fitur **Import Cookies** dan **Page Annotation** pada Orca Built-in Browser?",
+      "prompt": "Worker selesai menjalankan frontend di `localhost:3002` yang dilindungi sesi login, dan kamu menemukan tombol CTA di halaman analitik perlu diperbesar padding-nya. Alur tercepat tanpa menjelaskan lokasi file lewat kalimat panjang adalah:",
       "options": [
-        "Membuka halaman yang butuh login tanpa ketik ulang password, lalu mengklik elemen UI tertentu untuk mengirim catatan perbaikan langsung ke Lead Agent atau Worker",
-        "Menghapus semua riwayat sesi percakapan agen di hard disk",
-        "Menggantikan server SSH ketika menyambungkan Mac Mini",
-        "Menjaga laptop agar tidak sleep saat ditinggal semalaman"
+        "Mengambil screenshot full screen dari browser OS, mengonversinya ke PDF, lalu menyuruh semua 4 worker mencarinya bergantian",
+        "Mengaktifkan skill `orca-computer-use` untuk mengklik tombol tersebut lewat Accessibility Tree sistem lalu menebak nama komponennya",
+        "Membuka link di Orca Built-in Browser, gunakan Import Cookies jika butuh sesi login, klik Page Annotation pada tombol lalu kirim ke Worker terkait",
+        "Menunggu Active Ports Monitor membuka Chrome eksternal lalu menjalankan inspeksi DOM manual via console script terpisah"
       ],
-      "correctIndex": 0,
-      "explanation": "Import Cookies mempermudah preview halaman terproteksi login, sedangkan Page Annotation memungkinkan feedback visual elemen DOM dikirim tepat sasaran ke worker yang mengerjakannya."
+      "correctIndex": 2,
+      "explanation": "Orca Browser menyediakan Import Cookies agar langsung masuk halaman ber-autentikasi serta Page Annotation untuk menempelkan konteks elemen UI spesifik langsung ke Worker yang menanganinya."
     },
     {
       "id": "q3",
-      "prompt": "Bagaimana perbedaan utama antara **LAN / Tailscale** dan **Orca Relay** saat menghubungkan Orca Mobile?",
+      "prompt": "Seorang developer menaruh workstation Mac Mini di studio kantornya (terhubung mesh VPN Tailscale) dan sedang dalam perjalanan jauh memakai jaringan 5G HP tanpa mengaktifkan VPN di HP-nya. Pilihan koneksi Orca Mobile dan prasyarat di Mac Mini agar tetap responsif adalah:",
       "options": [
-        "Tailscale hanya untuk Android, sedangkan Orca Relay hanya untuk iOS",
-        "LAN/Tailscale menghubungkan perangkat secara langsung dalam jaringan lokal/mesh VPN pribadi, sedangkan Orca Relay memakai WebSocket cloud relay bawaan saat berada di jaringan luar tanpa VPN",
-        "Orca Relay berjalan offline tanpa koneksi internet",
-        "Keduanya sama-sama membagikan link publik ke orang asing seperti Share Computer"
+        "Gunakan LAN langsung dan matikan Keep-Awake agar Mac Mini otomatis hemat daya saat antrean tugas berhenti lebih dari lima menit",
+        "Gunakan Orca Relay di Orca Mobile untuk koneksi seluler tanpa VPN, dan nyalakan Keep-Awake (ikon kopi) mode Continuously di Mac Mini",
+        "Gunakan fitur Share This Computer dengan link publik lalu tempelkan URL-nya di channel umum agar laptop tetap terbuka lewat browser HP",
+        "Sambungkan HP langsung via Remote SSH Port Forwarding di router studio tanpa login Orca Account terlebih dulu di Orca Desktop"
       ],
       "correctIndex": 1,
-      "explanation": "Jika HP dan desktop berada di jaringan LAN atau Tailscale yang sama, koneksi berjalan langsung/privat; saat sedang di luar tanpa Tailscale, Orca Relay menjembatani pairing dan streaming sesi."
+      "explanation": "Orca Relay menjembatani koneksi ketika HP tidak berada di LAN atau Tailscale yang sama dengan desktop, dan ikon Keep-Awake (Continuously) wajib aktif agar host tidak tertidur memutus koneksi."
     },
     {
       "id": "q4",
-      "prompt": "Di dalam folder Orca Bot, apa fungsi masing-masing dari file `SOUL.md` dan `MEMORY.md`?",
+      "prompt": "Kamu membuat folder Orca Bot bernama Scout untuk memantau tiket bug. Ketika memeriksa berkas di folder bot tersebut, perubahan mana yang tepat bila ingin bot selalu ingat aturan larangan push ke main serta pola test command repo tersebut?",
       "options": [
-        "`SOUL.md` berisi kunci API rahasia, sedangkan `MEMORY.md` berisi kode binary Rust",
-        "`SOUL.md` mendefinisikan identitas, peran, aturan kerja, dan batasan bot, sedangkan `MEMORY.md` menyimpan pembelajaran dan konteks persisten lintas sesi",
-        "`SOUL.md` hanya dipakai di macOS, sedangkan `MEMORY.md` hanya di Windows",
-        "Keduanya adalah file log sementara yang otomatis terhapus setiap jam"
+        "Menulis aturan keras larangan push langsung ke main di `MEMORY.md` sementara seluruh log tugas harian dimasukkan ke dalam `SOUL.md`",
+        "Menyimpan kedua instruksi dan kredensial OAuth GitHub ke dalam satu berkas config global `mcp_config.json` di root sistem",
+        "Menulis ulang aturan tersebut ke dalam Setup Script worktree supaya agen membaca ulang SOP keamanan setiap kali menjalankan `pnpm install`",
+        "Kunci identitas, lingkup repo, dan larangan keras push ke main di `SOUL.md`; simpan pola bug & test command repo di `MEMORY.md`"
       ],
-      "correctIndex": 1,
-      "explanation": "Orca Bot menyimpan identitas/SOP-nya di `SOUL.md` dan memori jangka panjangnya di `MEMORY.md` dalam format Markdown biasa yang mudah dibaca, diedit, dan dikontrol oleh manusia."
+      "correctIndex": 3,
+      "explanation": "`SOUL.md` berfungsi sebagai kontrak karakter, aturan kerja, dan batasan keamanan tetap bot; sedangkan `MEMORY.md` menyimpan pembelajaran praktis seperti pola bug dan perintah test repo lintas sesi."
     },
     {
       "id": "q5",
-      "prompt": "Apa risiko keamanan terbesar saat menyalakan Orca Bot dengan default **Full Access Mode** di channel Slack tim?",
+      "prompt": "Sebuah tim startup menyalakan Orca Bot baru di komputer kantor yang berisi repo produksi dan `.env`, lalu mengundang bot tersebut ke channel Slack `#general` beranggotakan 30 orang tanpa mengubah setelan bawaan bot. Mengapa hal ini sangat berbahaya?",
       "options": [
-        "Bot akan otomatis mengganti tema aplikasi Orca menjadi Light Mode",
-        "Siapa pun di channel Slack yang bisa me-mention bot berpotensi memicu bot menjalankan perintah terminal dan mengedit file di komputermu tanpa persetujuan manual",
-        "Bot hanya bisa membaca file `.md` tanpa bisa membuat Pull Request",
-        "Kuota RAM di laptop otomatis turun menjadi 4 GB"
+        "Karena bot akan terus mengirim pesan otomatis setiap 60 detik hingga memenuhi batas antrean WebSocket Orca Relay",
+        "Karena ukuran folder kerja bot akan membengkak drastis akibat menyimpan screenshot seluruh percakapan Slack tim ke hard disk",
+        "Karena bot baru kerap berstatus Full Access Mode secara default, sehingga siapa saja yang me-mention di Slack bisa memicu eksekusi terminal di mesinmu",
+        "Karena menghubungkan bot ke channel Slack lebih dari 10 anggota otomatis mengaktifkan Computer Use GUI tanpa izin Accessibility OS"
       ],
-      "correctIndex": 1,
-      "explanation": "Bot baru secara default dapat berjalan dalam Full Access Mode; jika dihubungkan ke Slack multi-user, siapa saja yang berhak me-mention bot dapat secara tidak langsung mengeksekusi aksi di mesin lokalmu kecuali izinnya dibatasi."
+      "correctIndex": 2,
+      "explanation": "Risiko utama dari evaluasi Better Stack: bot baru sering berjalan dengan Full Access Mode aktif. Di channel Slack ramai, siapa pun yang berhak men-mention bot bisa secara tidak langsung mengeksekusi perintah lokal jika izin tidak dikunci."
+    },
+    {
+      "id": "q6",
+      "prompt": "Pukul 02.00 dini hari WIB ada tiket bug penting masuk di Linear untuk memicu Bot Scout di rumah, tetapi laptop developer ternyata terlanjur dalam kondisi sleep. Perilaku arsitektur Orca Bots yang sebenarnya terjadi adalah:",
+      "options": [
+        "Antrean permintaan ditahan di Orca cloud maksimal sekitar 24 jam dan otomatis ditarik via koneksi outbound begitu laptop bangun kembali",
+        "Orca cloud otomatis mengalihkan tugas tiket Linear tersebut menjadi Cloud Bot eksternal berbayar dan membukakan PR dalam 2 menit",
+        "Webhook Linear mencoba membuka port masuk firewall router rumah terlebih dulu sebelum membatalkan tiket karena timeout 30 detik",
+        "Bot Scout membangunkan laptop dari sleep secara paksa menggunakan paket Wake-on-LAN melalui aplikasi Orca Mobile di iOS"
+      ],
+      "correctIndex": 0,
+      "explanation": "Orca memakai koneksi outbound dari mesin lokal tanpa membuka port router. Saat mesin sleep, Orca cloud menampung antrean request hingga maksimal sekitar 24 jam sampai host bangun kembali (untuk 24/7 sejati, pakai Mac Mini atau VPS)."
     }
   ]
 }

@@ -1187,7 +1187,7 @@ export async function listQuizAttempts(
     `SELECT id, quiz_id, score_pct, passed, created_at
      FROM life.quiz_attempts
      WHERE user_id = $1 AND course_slug = $2
-     ORDER BY created_at DESC LIMIT 10`,
+     ORDER BY created_at DESC LIMIT 30`,
     [userId, courseSlug]
   );
   return (rows || []).map((r) => ({

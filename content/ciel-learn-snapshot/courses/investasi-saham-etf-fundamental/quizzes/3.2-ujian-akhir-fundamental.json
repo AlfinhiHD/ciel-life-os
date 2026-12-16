@@ -2,68 +2,92 @@
   "id": "3.2",
   "title": "Ujian Akhir Course 1: Pondasi ETF & Fundamental SEC",
   "passingScore": 75,
-  "durationSeconds": 300,
+  "durationSeconds": 480,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Berdasarkan data resmi SEC 10-K Apple FY2022–FY2026, Gross Margin Apple meningkat stabil dari 43.3% ke 48.8% sementara Revenue FY2026 tumbuh +15.1%. Apa makna sehat dari kombinasi ini?",
+      "prompt": "Dalam filing 10-K Apple FY2022 sampai FY2026, Gross Margin naik dari 43.3% ke 48.8% diiringi pertumbuhan Revenue FY2026 +15.1% ($478.83B) serta Operating Margin 33.0%. Mengapa kenaikan Gross Margin ini sering lebih dihargai analis daripada kenaikan Revenue dari program diskon?",
       "options": [
-        "Apple menjual produknya dengan harga diskon besar-besaran",
-        "Bisnis tidak hanya membesarkan omzet, tetapi juga memperkuat daya tawar harga (pricing power) dan porsi segmen bermargin tinggi seperti Services",
-        "Apple tidak lagi membayar pajak korporasi",
-        "Harga saham Apple dijamin naik setiap hari tanpa koreksi"
+        "Karena kenaikan Gross Margin otomatis menghapus seluruh beban bunga utang jangka panjang dari neraca perusahaan dalam satu tahun fiskal",
+        "Karena hukum pajak SEC membebaskan porsi pendapatan dari segmen jasa atau software sehingga Net Income langsung melampaui Operating Income",
+        "Karena kombinasi kenaikan omzet dan melebarnya Gross Margin memberi indikasi naiknya harga saham harian tanpa perlu mengecek laporan kas",
+        "Karena ekspansi Gross Margin menunjukkan daya tawar harga (pricing power) dan porsi segmen bermargin tebal makin kuat, bukan beli omzet pakai diskon"
       ],
-      "correctIndex": 1,
-      "explanation": "Kombinasi pertumbuhan Revenue sekaligus ekspansi Gross Margin menandakan produk memiliki daya saing (moat) dan kualitas laba yang makin kuat."
+      "correctIndex": 3,
+      "explanation": "Membesarkan omzet lewat perang diskon biasanya menggerus Gross Margin. Ekspansi omzet dibarengi kenaikan Gross Margin menunjukkan daya saing kuat (moat) dan kualitas laba yang makin sehat."
     },
     {
       "id": "q2",
-      "prompt": "Pada laporan keuangan SEC 10-Q perusahaan ritel/konsumer seperti Apple, mengapa pertumbuhan kuartal harus dibandingkan secara YoY (Year-over-Year) dan bukan QoQ (kuartal sebelumnya)?",
+      "prompt": "Seorang investor panik lalu langsung menjual saham AAPL di Q2 FY2026 setelah melihat Revenue kuartal tersebut tercatat $111.18B, turun tajam dibanding Q1 FY2026 yang mencapai $143.76B. Padahal Q2 FY2025 sebelumnya mencatat $95.36B. Kesalahan analisis utamanya adalah:",
       "options": [
-        "Karena data kuartal sebelumnya biasanya disembunyikan oleh SEC",
-        "Karena bisnis memiliki pola musiman (contoh: Q1 Apple berakhir Desember selalu melonjak karena musim liburan), sehingga membandingkan Q2 dengan Q1 akan menyesatkan",
-        "Karena angka YoY selalu terlihat lebih kecil",
-        "Karena perusahaan AS hanya melapor 1 kali dalam 2 tahun"
+        "Mengukur kinerja memakai perbandingan QoQ bukan YoY; bisnis konsumer punya efek musiman liburan Q1 sehingga Q2 FY2026 sebenarnya tumbuh +16.6% YoY",
+        "Menggunakan angka Revenue dari Form 10-Q ketimbang menunggu angka akhir tahun di Form 8-K sebelum menilai pertumbuhan perusahaan",
+        "Tidak menyesuaikan terlebih dahulu angka Revenue Q2 dengan rasio stock split 10-for-1 sehingga nilai total penjualan tampak mengecil",
+        "Melupakan bahwa laba Q1 berasal dari kredit pajak satu kali yang otomatis tidak muncul lagi di laporan kuartal kedua tahun fiskal yang sama"
       ],
-      "correctIndex": 1,
-      "explanation": "Perbandingan YoY membandingkan kuartal yang sama di tahun berbeda (mis. Q2 2026 vs Q2 2025) sehingga bebas dari distorsi musiman."
+      "correctIndex": 0,
+      "explanation": "Bisnis konsumer punya siklus musiman (Q1 Apple mencakup musim belanja akhir tahun). Evaluasi kuartalan yang akurat membandingkan kuartal yang sama tahun lalu (YoY: $111.18B vs $95.36B = +16.6%)."
     },
     {
       "id": "q3",
-      "prompt": "Kamu melihat di laporan SEC 10-Q bahwa Net Income (laba bersih) sebuah perusahaan lebih besar daripada Operating Income (laba operasional). Apa maknanya?",
+      "prompt": "Ketika membaca Form 10-Q NVIDIA Q1 FY2027 (berakhir 26 April 2026), seorang pemula mencatat Operating Income sebesar $53.54B (margin 65.6%) namun Net Income justru lebih besar, yakni $58.32B (margin 71.5%). Tindakan audit forensik paling akurat adalah:",
       "options": [
-        "Perusahaan tersebut pasti membayar pajak 0% selamanya",
-        "Ada pemasukan di luar bisnis inti operasional (seperti gain investasi atau item pajak satu kali/one-off) yang mengangkat laba bersih, sehingga perlu dicek lebih teliti",
-        "Terjadi kesalahan ketik di seluruh laporan keuangan SEC",
-        "Harga sahamnya otomatis akan naik 2 kali lipat besok"
+        "Langsung memasukkan margin 71.5% sebagai standar efisiensi inti pabrik chip NVIDIA ke model valuasi untuk lima tahun ke depan",
+        "Menganggap terdapat salah ketik akuntansi di SEC EDGAR lalu mengganti perhitungannya menggunakan data headline artikel media finansial",
+        "Mencurigai adanya pemasukan non-operasional satu kali (one-off/investment gain) karena normalnya Net Income lebih kecil dari Operating Income sesudah pajak",
+        "Membagi ulang seluruh angka Net Income dengan harga saham saat itu untuk membuktikan bahwa emiten tidak melakukan penggelapan pajak"
       ],
-      "correctIndex": 1,
-      "explanation": "Normalnya Net Income lebih kecil dari Operating Income setelah dipotong pajak. Jika lebih besar, itu petunjuk adanya non-operating gain atau one-off item (seperti kasus Q1 FY2027 NVDA)."
+      "correctIndex": 2,
+      "explanation": "Secara normal laba bersih lebih kecil dari laba operasional setelah bunga dan pajak. Ketika Net Income > Operating Income, cek catatan kaki 10-Q/10-K untuk melihat one-off atau keuntungan investasi non-operasional."
     },
     {
       "id": "q4",
-      "prompt": "Saham X berharga $120/lembar sementara Saham Y berharga $330/lembar. Pernyataan mana yang benar secara faktual?",
+      "prompt": "Saham NVDA diperdagangkan di sekitar $123.62 per lembar sedangkan AAPL berada di $332.67 per lembar pada 14 Des 2026. Seorang rekan berkata: 'NVDA harganya jauh lebih murah daripada AAPL karena selembarnya cuma sepertiga harga Apple!' Penjelasan teknis yang paling tepat meluruskan klaim itu adalah:",
       "options": [
-        "Saham X pasti jauh lebih murah valuasinya dibanding Saham Y",
-        "Harga per lembar sendirian tidak menentukan murah atau mahalnya perusahaan; harus dibandingkan lewat Market Cap dan rasio terhadap laba (seperti P/E Ratio)",
-        "Saham Y pasti perusahaan yang lebih kecil karena harganya lebih tinggi",
-        "Investor pemula wajib membeli saham yang harganya di bawah $50"
+        "Harga per lembar yang lebih rendah menunjukkan bahwa total laba bersih NVIDIA saat ini hanya sepertiga dari laba tahunan Apple",
+        "Murah-mahalnya bisnis diukur lewat Market Cap dan P/E Ratio, karena harga per lembar dipengaruhi jumlah saham beredar (termasuk stock split)",
+        "Saham dengan harga per lembar di atas $300 selalu masuk kategori overvalued di pasar saham AS dibanding saham di kisaran $100",
+        "Pernyataan tersebut benar apabila kedua perusahaan sama-sama melantai di bursa NASDAQ tanpa memandang jumlah lembar sahamnya"
       ],
       "correctIndex": 1,
-      "explanation": "Jumlah saham beredar berbeda-beda (termasuk akibat stock split). Ukuran bisnis diukur dari Market Cap, dan valuasi relatifnya diukur terhadap laba/arus kas seperti P/E Ratio."
+      "explanation": "Stock split (misal 10-for-1 pada NVDA) memecah harga per lembar tetapi menambah jumlah saham 10x sehingga Market Cap bisnis tidak berubah. Menilai murah-mahalnya saham harus lewat Market Cap, P/E, pertumbuhan, dan arus kas."
     },
     {
       "id": "q5",
-      "prompt": "Kamu memegang saham dengan rencana Stop-Loss di $95, lalu malamnya perusahaan merilis laporan Earnings yang mengecewakan sehingga besoknya pasar langsung dibuka (gap down) di $84. Apa yang terjadi?",
+      "prompt": "Pada 14 Des 2026, AAPL ditutup di $332.67 dengan Diluted EPS FY2026 sebesar $8.98 (Trailing P/E ~37.0x). Di sisi lain ada Saham Z dengan P/E sangat rendah hanya 6.0x, namun omzetnya menyusut berturut-turut 3 tahun terakhir dan utang jangka pendeknya lebih besar dari total kasnya. Analisis mana yang paling sehat?",
       "options": [
-        "Broker wajib menanggung selisihnya dan tetap membelimu di $95",
-        "Stop-Loss berubah menjadi order jual di harga pasar yang tersedia ($84), sehingga kerugian aktual jauh lebih besar dari rencana—itulah risiko menahan posisi baru menjelang Earnings",
-        "Order Stop-Loss otomatis menaikkan harga kembali ke $95",
-        "Saham tersebut tidak bisa rugi di atas 5%"
+        "Saham Z berpotensi merupakan value trap (murah di rasio karena bisnisnya memang menyusut), sedangkan AAPL mahal relatif (37x) namun ditopang ekspansi margin & kas",
+        "Saham Z otomatis merupakan peluang investasi terbaik karena P/E 6.0x berarti modal akan kembali dalam 6 tahun tanpa memandang kondisi neraca",
+        "AAPL pasti jauh lebih berisiko bangkrut daripada Saham Z karena membayar valuasi di atas rata-rata historis S&P 500 selalu berakhir rugi",
+        "P/E Ratio hanya dapat dihitung untuk perusahaan semikonduktor yang memiliki Margin Kotor di atas 70% seperti NVIDIA"
       ],
-      "correctIndex": 1,
-      "explanation": "Stop-Loss adalah rencana batas rugi, bukan jaminan harga eksekusi saat pasar mengalami overnight gap melewati harga stop."
+      "correctIndex": 0,
+      "explanation": "P/E rendah di perusahaan yang omzetnya menyusut dan utangnya menumpuk sering kali menjadi jebakan value trap, bukan diskon. Valuasi harus selalu dibaca bersama tren pertumbuhan, margin, Free Cash Flow, dan neraca kas vs utang."
+    },
+    {
+      "id": "q6",
+      "prompt": "Sebuah perusahaan merilis Earnings Q3 dengan Revenue & EPS sedikit di atas estimasi analis (beat), tetapi manajemen langsung memangkas perkiraan pendapatan kuartal berikutnya (lower guidance) dan bersiap menerbitkan 8-K Item 5.02 terkait pengunduran diri mendadak CFO. Reaksi harga yang lazim terjadi beserta kaitannya ke Stop-Loss adalah:",
+      "options": [
+        "Harga biasanya tetap menguat tajam karena angka laba masa lalu beat, sementara Stop Order menjamin penjualan tepat di harga stop saat gap",
+        "Regulasi SEC mewajibkan bursa menahan pembukaan pasar hingga harga kembali menyentuh batas Stop-Loss milik investor ritel",
+        "Item 5.02 pada 8-K hanya berlaku untuk pemecahan saham sehingga tidak berpengaruh kepada ekspektasi pasar atas laporan keuangan",
+        "Pasar forward-looking kerap menghukum saham dengan gap down saat buka; Stop-Loss di atas harga open akan tereksekusi di harga pembukaan lebih rendah"
+      ],
+      "correctIndex": 3,
+      "explanation": "Pasar menilai guidance masa depan plus ketidakpastian mundurnya CFO (Item 5.02). Jika memicu overnight gap down melewati harga Stop-Loss, eksekusi terjadi di harga pasar yang tersedia saat buka, bukan harga stop awal."
+    },
+    {
+      "id": "q7",
+      "prompt": "Mengacu checklist audit 10 menit atas data aktual Des 2026: NVIDIA mencatat lonjakan omzet Q3 FY2027 +103.2% YoY dengan Gross Margin 74.8%, namun sahamnya tetap mencatat drawdown -49.2% dari puncak $243.37 (6 Okt) ke $123.62 (14 Des) dengan volatilitas 51.8%. Pelajaran utama sebelum menekan Buy di Gotrade adalah:",
+      "options": [
+        "Laporan fundamental hebat hanya mengonfirmasi bisnis apa yang layak masuk Watchlist; eksekusi tetap butuh cek struktur tren teknikal dan sizing risiko",
+        "Saat laporan kuartalan sangat kuat namun harga turun -49.2%, langkah terbaik adalah masuk 100% modal hari itu juga memakai Market Order di sesi Overnight",
+        "Volatilitas tinggi 51.8% menandakan data SEC EDGAR NVIDIA mengandung pelaporan palsu sesuai kategori Item 4.02 sehingga wajib dihindari selamanya",
+        "Jika sebuah perusahaan membukukan Gross Margin di atas 70%, analisis teknikal grafik harian tidak lagi relevan untuk menentukan titik masuk"
+      ],
+      "correctIndex": 0,
+      "explanation": "Fundamental (Course 1) menentukan APA yang berkualitas masuk Watchlist; namun good company tidak otomatis langsung jadi momen beli aman jika struktur harga sedang koreksi tajam (dibahas di Course 2: Teknikal & Sizing)."
     }
   ]
 }

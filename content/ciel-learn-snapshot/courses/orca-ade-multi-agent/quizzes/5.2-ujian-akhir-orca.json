@@ -2,68 +2,92 @@
   "id": "5.2",
   "title": "Ujian Akhir: Setup, Orkestrasi & Arsitektur Orca ADE",
   "passingScore": 80,
-  "durationSeconds": 420,
+  "durationSeconds": 480,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Bagaimana mekanisme kerja **Orca Bot** saat tiket baru masuk di Linear atau Slack ketika laptopmu kebetulan sedang dalam kondisi *sleep*?",
+      "prompt": "Seorang engineer menyuruh agen Claude Code memeriksa dan menilai sendiri fitur yang baru ia tulis, lalu agen menjawab 'Semua bug sudah beres dan siap rilis' meski terdapat edge-case gagal di modul autentikasi. Di dalam ekosistem Orca ADE, cara paling sehat memecahkan jebakan 'murid memeriksa PR-nya sendiri' adalah:",
       "options": [
-        "Server Linear langsung membobol firewall router rumahmu untuk menyalakan laptop",
-        "Laptop melakukan koneksi *outbound* ke Orca cloud; jika mesin sedang tidur, permintaan ditampung di cloud maksimal hingga sekitar 24 jam sampai mesin bangun",
-        "Orca Bot otomatis mengeksekusi kode di server cloud XAI sebagai cadangan",
-        "Tiket otomatis dihapus secara permanen dalam 5 detik"
+        "Mengulang prompt yang sama persis ke tab baru masih memakai Claude Code tanpa merujuk file kode lama",
+        "Menyalakan YOLO Mode pada Claude Code sambil meminta ringkasan laporan status dalam format Rich Text Markdown",
+        "Pakai Cross-Model Peer Review: misal Claude menulis kode, lalu Codex atau Gemini diminta mengaudit dan menjalankan tes di sesi terpisah",
+        "Memakai fitur Focused Handoff berulang tiga kali di sesi Claude yang sama agar tingkat kepercayaan model atas kodenya meningkat"
       ],
-      "correctIndex": 1,
-      "explanation": "Komputer lokal menarik request lewat koneksi outbound ke Orca cloud tanpa membuka port masuk; saat mesin sleep, request ditunggu sampai sekitar 1 hari penuh hingga mesin kembali aktif."
+      "correctIndex": 2,
+      "explanation": "Sifat model-agnostic di Orca memampukan Cross-Model Peer Review nyata: model yang berbeda meninjau kode secara kritis sehingga tidak sekadar membenarkan hasil kerjanya sendiri."
     },
     {
       "id": "q2",
-      "prompt": "Mengapa penggunaan **Resource Manager → Space → Review** dan **Keep-Awake (ikon kopi)** penting saat menjalankan banyak worker paralel?",
+      "prompt": "Sebuah agen otonom mendapat tugas mengambil daftar pull request GitHub yang lolos CI lalu menyimpannya menjadi ringkasan `.md` lokal. Agar agen berjalan paling cepat, deterministik, dan hemat token, urutan prioritas alat yang diajarkan dokumentasi Orca adalah:",
       "options": [
-        "Resource Manager membersihkan worktree usang (beserta `node_modules` puluhan GB) agar SSD tidak penuh, sedangkan Keep-Awake mencegah OS tidur saat orkestrasi atau remote mobile berjalan",
-        "Keduanya dipakai untuk mengompilasi aplikasi iOS tanpa Xcode",
-        "Resource Manager digunakan untuk mengganti password akun GitHub",
-        "Keep-Awake membatasi jumlah worker maksimal hanya menjadi 1"
+        "Utamakan perintah CLI/API (`gh pr list`, HTTP API, dan akses file langsung); cadangkan `orca-computer-use` khusus untuk aplikasi GUI tanpa CLI/API",
+        "Jalankan `orca-computer-use` lebih dulu untuk mengambil screenshot browser GitHub agar tampilan UI CI terbaca bersama teks laporan",
+        "Gunakan Page Annotation pada tab Orca Browser untuk mengklik satu per satu baris daftar PR lalu dikirimkan ke Lead Agent",
+        "Konfigurasikan Full Access Mode di Automations agar agen membuka jendela Xcode/Terminal GUI melalui AT-SPI dan UI Automation"
       ],
       "correctIndex": 0,
-      "explanation": "Banyak worktree paralel cepat menyita ruang SSD dan RAM; Resource Manager membantu audit disk/CPU, sementara Keep-Awake menjaga host tetap bangun agar sesi agen dan Orca Mobile tidak terputus."
+      "explanation": "Dokumentasi resmi Orca mewajibkan prioritas: shell CLI / filesystem / HTTP API lebih dulu (cepat, presisi, irit token), Browser Use untuk web interaktif, dan Computer Use hanya sebagai jalan terakhir untuk aplikasi GUI murni."
     },
     {
       "id": "q3",
-      "prompt": "Menurut panduan resmi **Computer Use** di Orca, kapan agen sebaiknya memakai skill `orca-computer-use`?",
+      "prompt": "Setelah libur akhir pekan, seorang tech lead mendapati ada 28 tab workspace worker terbuka dari berbagai fitur dan eksperimen UI di Orca. Alih-alih memeriksa setiap tab satu per satu secara manual, fitur/pola yang disarankan Alex Finn untuk menekan beban kognitif adalah:",
       "options": [
-        "Untuk setiap tugas membaca file teks atau menjalankan `git status`",
-        "Selalu sebagai pilihan pertama sebelum mencoba perintah terminal",
-        "Hanya sebagai opsi terakhir untuk berinteraksi dengan aplikasi GUI desktop yang tidak menyediakan antarmuka CLI, filesystem, atau HTTP API",
-        "Khusus untuk menggantikan fungsi Git Worktree"
+        "Menutup paksa seluruh tab dan menjalankan `git worktree prune` sebelum memverifikasi branch mana yang sudah lolos pengujian",
+        "Mengaktifkan mode Terminal penuh di onboarding wizard agar seluruh output 28 sesi bergabung menjadi satu aliran teks berkelanjutan",
+        "Membuatkan akun GitHub baru per worker agar PR dari ke-28 fitur masuk ke kotak masuk notifikasi email yang terpisah",
+        "Menunjuk 1 Project Manager Bot per proyek (memakai `SOUL.md` & `MEMORY.md`) untuk merangkum status utas, PR siap merge, & tes yang masih gagal"
       ],
-      "correctIndex": 2,
-      "explanation": "CLI, akses file langsung, dan API selalu lebih cepat, deterministik, serta hemat token; Computer Use dikhususkan hanya saat target aplikasi benar-benar bergantung pada jendela GUI native."
+      "correctIndex": 3,
+      "explanation": "Memasang Project Manager Bot yang mengawasi utas worker dan merangkum status PR serta kegagalan tes dalam 1 chat mengurangi kelelahan berpindah antar puluhan tab."
     },
     {
       "id": "q4",
-      "prompt": "Apa peran **Project Manager Bot** yang ditunjukkan dalam workflow Alex Finn untuk menjaga produktivitas di banyak proyek paralel?",
+      "prompt": "Setelah sebulan bereksperimen menjalankan 4 worker paralel tiap hari pada proyek Next.js besar, SSD laptop mulai tersisa 5 GB dan kipas berputar kencang akibat dua dev server yang masih tertinggal menyala. Lokasi tercepat di UI Orca untuk mengaudit dan membereskan keduanya adalah:",
       "options": [
-        "Menghapus semua branch Git yang belum di-merge setiap malam",
-        "Menjadi satu titik kontak terpusat yang merangkum status puluhan utas worker, PR yang siap di-merge, serta mengeksekusi pembukaan utas baru untuk mengurangi beban kognitif",
-        "Menggantikan seluruh developer dan mematikan review Pull Request",
-        "Membuatkan akun berbayar baru di setiap provider setiap minggu"
+        "Hapus aplikasi Orca Desktop lalu instal ulang lewat Homebrew atau winget karena folder `.git/worktrees` ikut terhapus otomatis saat reinstall",
+        "Buka footer Orca: Resource Manager (CPU/RAM), Space -> Review untuk hapus worktree lama, & Active Ports Monitor untuk matikan server",
+        "Buka menu `Settings -> Experimental` lalu matikan Chat UI serta Browser Use supaya seluruh proses dev server terhenti seketika",
+        "Jalankan perintah `Focused Handoff` di dalam sesi Lead Agent karena handoff otomatis menghapus `node_modules` dari branch yang lama"
       ],
       "correctIndex": 1,
-      "explanation": "Project Manager Bot meringkas status puluhan utas paralel, PR siap merge, dan kebutuhan keputusanmu di satu thread chat sehingga beban kognitif berpindah-pindah puluhan tab berkurang drastis."
+      "explanation": "Footer Orca menyatukan instrumen kontrol runtime: Resource Manager untuk memantau CPU/RAM proses macet, Space -> Review untuk membersihkan GB SSD worktree usang, serta Active Ports Monitor untuk menghentikan server lokal."
     },
     {
       "id": "q5",
-      "prompt": "Manakah keterbatasan **jujur** dari Orca ADE dibanding aplikasi resmi bawaan lab AI (*first-party harness*) seperti Claude Code atau Codex?",
+      "prompt": "Seorang engineer mengevaluasi apakah timnya perlu bermigrasi penuh 100% dari aplikasi resmi Claude Code / Codex ke Orca ADE. Pernyataan manakah yang paling jujur dan objektif tentang keterbatasan Orca ADE?",
       "options": [
-        "Orca tidak mendukung file Markdown sama sekali",
-        "Orca tidak bisa membuka lebih dari 1 terminal dalam satu proyek",
-        "Orca tidak selalu mewarisi fitur eksklusif harness bawaan vendor (seperti Voice Mode native ChatGPT/Codex atau background browser native Claude Code), serta belum mendukung chat sementara tanpa Project",
-        "Orca hanya berjalan di server cloud berbayar dan tidak punya versi open-source"
+        "Orca tidak mewarisi fitur UI eksklusif harness vendor (mis. Voice Mode native atau background browser resmi) dan belum mendukung chat ad-hoc tanpa Project",
+        "Orca tidak mengizinkan pengguna memilih lebih dari 2 provider model sehingga hanya bisa menghubungkan satu akun Claude dan satu akun OpenAI",
+        "Orca memblokir pengeditan file Markdown secara langsung di aplikasi sehingga pengembang wajib menginstal editor teks luar untuk `SOUL.md`",
+        "Orca hanya mendukung antrean bot bila menggunakan layanan Cloud Bot berbayar tanpa kemampuan jalan di mesin lokal atau Mac Mini"
+      ],
+      "correctIndex": 0,
+      "explanation": "Evaluasi jujur Alex Finn & lustoykov mencatat bahwa karena Orca membungkus CLI eksternal, beberapa fitur UI khusus vendor (seperti native Voice Mode) tidak hadir identik, dan sesi chat di Orca selalu terikat ke struktur Project."
+    },
+    {
+      "id": "q6",
+      "prompt": "Dalam alur kerja gabungan antara Orca ADE dan sistem keamanan High-Stakes Bot (`SOUL.md`), mengapa Bot BugGuard diizinkan menjalankan worker dan menulis tes di Git Worktree, tetapi dilarang keras melakukan `git push origin main` otomatis?",
+      "options": [
+        "Karena Git Worktree secara teknis hanya mengizinkan perintah commit pada direktori cabang utama ketika dijalankan lewat Orca CLI",
+        "Karena panel GitHub integration di Workspace Board Orca hanya bisa menampilkan perubahan kode jika branch bernama `hotfix` tanpa worktree",
+        "Karena perintah `git push` selalu memicu ledakan kuota token pada Usage Bar sehingga akun langganan provider langsung diblokir sementara",
+        "Karena pembatasan push menjaga manusia tetap menjadi gerbang review akhir lewat Pull Request (PR) sebelum kode menyentuh branch `main`"
+      ],
+      "correctIndex": 3,
+      "explanation": "Mengisolasi pekerjaan agen di worktree lalu memaksanya mengajukan Pull Request (PR) menempatkan review manusia dan CI check sebelum branch utama `main` berubah."
+    },
+    {
+      "id": "q7",
+      "prompt": "Seorang pengguna Windows yang sudah paham riset tentang Orca Bots tetap menginginkan automasi tiket Linear/GitHub berjalan stabil 24/7 termasuk saat laptop Windows utamanya dibawa bepergian atau dimatikan. Pilihan arsitektur yang paling masuk akal dengan ekosistem Orca adalah:",
+      "options": [
+        "Menginstal fitur `orca-computer-use` berbasis Windows UI Automation agar bot tetap bisa mengetik meskipun laptop dalam keadaan hibernate",
+        "Mengubah jalur konektor WhatsApp dan Telegram menjadi Cloud Grokbot dengan membagikan folder proyek C:\\Windows via link Share This Computer",
+        "Menjalankan Orca Host + Bots pada mesin Linux VPS atau Mac Mini always-on, lalu menyambungkannya sebagai Remote SSH Host ke Orca Desktop & Orca Mobile",
+        "Mengganti sistem penjadwalan worktree menjadi skrip lokal pada path `\\\\wsl.localhost\\...` dan membiarkan mode tidur otomatis Windows aktif"
       ],
       "correctIndex": 2,
-      "explanation": "Sebagai pembungkus agnostik lintas CLI, Orca menang di fleksibilitas multi-model, worktree, dan bot lokal, namun fitur eksklusif UI vendor (mis. native Voice Mode) serta chat ad-hoc tanpa folder Project masih menjadi trade-off."
+      "explanation": "Menaruh runtime host dan Orca Bots pada Linux VPS atau Mac Mini yang always-on (termasuk Remote SSH Host) membuat otomasi bertahan 24/7 tanpa terganggu laptop utama yang ditutup/hibernate, sekaligus stabil di lingkungan Unix."
     }
   ]
 }

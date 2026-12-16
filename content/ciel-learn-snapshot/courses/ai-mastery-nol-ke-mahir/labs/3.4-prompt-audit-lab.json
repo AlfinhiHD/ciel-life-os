@@ -5,9 +5,27 @@
   "starterSql": "Buatin rencana konten IG 30 hari buat toko kue.",
   "expectedHints": [
     "Tetapkan peran opsional yang relevan, misalnya Social Media Strategist / Copywriter untuk UMKM kuliner.",
-    "Tambahkan konteks jelas: nama toko (mis. Dapur Manis), jenis produk (bolu pandan, brownies), dan target audiens.",
-    "Nyatakan tugas spesifik: 30 hari kalender konten beserta ide visual Reels/Carousel dan CTA WhatsApp.",
-    "Tentukan format output: tabel dengan kolom Hari, Format, Topik, Caption Singkat, dan CTA (maksimal 80 kata per caption).",
-    "Tambahkan contoh gaya/nama menu yang disukai serta batasan: hindari bahasa kaku, atau minta AI bertanya 3 hal dulu sebelum menyusun."
+    "Tambahkan konteks jelas: nama toko (mis. Dapur Manis), produk andalan (bolu pandan, brownies), dan target audiens.",
+    "Nyatakan tugas spesifik: menyusun rencana 30 hari konten Instagram lengkap dengan jenis format (Reels/Carousel) dan tujuan postingan.",
+    "Kunci format output: minta tabel berkolom (Hari, Format, Ide Konten, Caption Maks 70-80 Kata, CTA WhatsApp) plus batas jumlah emoji/gaya bahasa.",
+    "Tambahkan contoh gaya (few-shot) dan batasan larangan (jangan pakai kata klise atau mengarang harga promo), atau minta AI bertanya balik 3 hal dulu sebelum menyusun tabel."
+  ],
+  "checks": [
+    {
+      "label": "Panjang prompt memadai (minimal 180 karakter) agar seluruh unsur brief tercakup jelas",
+      "minLength": 180
+    },
+    {
+      "label": "Menjelaskan konteks usaha/produk/audiens secara eksplisit",
+      "mustMatch": "(konteks|produk|menu|audiens|target|pelanggan|dapur manis|umkm|brownies|bolu)"
+    },
+    {
+      "label": "Mengunci format output terstruktur (tabel, kolom, dan batas kata/karakter)",
+      "mustMatch": "(tabel|kolom|format|maksimal|maks\\s*\\d+|kata|cta)"
+    },
+    {
+      "label": "Menyertakan contoh gaya (few-shot) atau batasan tegas / instruksi tanya balik",
+      "mustMatch": "(contoh|gaya|hindari|jangan|larang|dilarang|batasan|tanya)"
+    }
   ]
 }

@@ -2,68 +2,80 @@
   "id": "2.5",
   "title": "Kuis Fundamental & Lanskap AI",
   "passingScore": 75,
-  "durationSeconds": 300,
+  "durationSeconds": 420,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Dalam analogi arsitektur AI modern, apa perbedaan utama antara LLM dan Harness?",
+      "prompt": "Seorang engineer mengetes model LLM yang sama persis: di web chat biasa hanya keluar potongan kode yang sering error saat dijalankan, sedangkan di IDE agent seperti Google Antigravity AI berhasil membaca folder proyek, menjalankan npm test, lalu memperbaiki bugnya. Penyebab utama lonjakan hasil ini adalah:",
       "options": [
-        "LLM adalah tampilan website-nya, sedangkan Harness adalah server GPU-nya",
-        "LLM adalah 'otak' pemroses bahasa dan penalaran, sedangkan Harness adalah pembungkus berisi tools, instruksi, dan antarmuka agar otak bisa bekerja",
-        "LLM hanya bisa berjalan di komputer lokal, sedangkan Harness hanya di cloud",
-        "Tidak ada perbedaan; keduanya adalah nama lain untuk chatbot"
+        "Harness IDE membungkus LLM dengan system prompt, akses file proyek, dan eksekusi terminal nyata",
+        "Harness IDE otomatis memperluas ukuran parameter LLM lokal agar sanggup membaca seluruh repositori",
+        "Web chat biasa membatasi jumlah token pemikiran reasoning sehingga logika kodenya sengaja dipotong",
+        "IDE agent menyimpan salinan cache solusi yang mirip dari proyek terdahulu pada memori lokal laptop"
       ],
-      "correctIndex": 1,
-      "explanation": "LLM berperan sebagai otak prediksi kata dan penalaran, sedangkan Harness menyediakan alat (tools), SOP, dan interface sehingga keduanya membentuk AI Agent."
+      "correctIndex": 0,
+      "explanation": "Otak LLM-nya sama persis. Harness IDE memberi AI akses ke file proyek, struktur Git, dan terminal untuk menjalankan tes lalu mengaudit error secara nyata."
     },
     {
       "id": "q2",
-      "prompt": "Menurut peta 4 Layer Ekosistem AI, di layer mana produk seperti Google Antigravity, Cursor, atau aplikasi web Claude/ChatGPT berada, dan di layer mana solusi vertikal seperti CS bot klinik berada?",
+      "prompt": "Sebuah tim kecil membangun aplikasi Layer 3 untuk analisis laporan audit klinik memakai API model Layer 1. Calon investor mengkritiknya sebagai 'sekadar wrapper API yang mudah ditiru dalam semalam'. Evaluasi arsitektur yang paling tepat menurut peta 4 Layer Ekosistem AI adalah:",
       "options": [
-        "Keduanya berada di Layer 0 (Infrastruktur GPU)",
-        "Harness IDE/Web di Layer 2 (Interface & Product Harness), sedangkan solusi vertikal spesifik di Layer 3 (AI Solutions)",
-        "Harness di Layer 1 (Foundation Model), sedangkan solusi vertikal di Layer 0",
-        "Keduanya berada di Layer 1 karena menggunakan LLM"
+        "Tim sebaiknya menurunkan produknya ke Layer 0 memakai server GPU sendiri agar biaya token per klinik bisa turun",
+        "Kritik itu berlaku kecuali tim melatih model Layer 1 baru khusus istilah medis meski biayanya sangat tinggi",
+        "Nilai produk Layer 3 berasal dari SOP domain spesifik, validasi data ketat, antarmuka kerja rapi, dan guardrail aman",
+        "Produk Layer 3 akan selalu tersingkir karena aplikasi Layer 2 umum sudah menyediakan unggah file PDF langsung"
       ],
-      "correctIndex": 1,
-      "explanation": "Layer 2 membungkus model Layer 1 dengan antarmuka, tools, dan MCP (seperti Antigravity/Claude/Cursor), sedangkan Layer 3 mengemasnya menjadi solusi vertikal untuk masalah bisnis spesifik."
+      "correctIndex": 2,
+      "explanation": "Bisnis di Layer 3 tidak membayar akses model mentah, melainkan solusi tuntas yang mengemas SOP domain spesifik, validasi data akurat, UX bersih, dan jaminan keamanan."
     },
     {
       "id": "q3",
-      "prompt": "Seseorang memakai website resmi chat.deepseek.com dari browser untuk mengunggah data rahasia perusahaan karena mengira 'DeepSeek itu Open Model jadi pasti 100% lokal'. Apakah anggapan ini benar?",
+      "prompt": "Tim HR ingin meringkas ribuan dokumen evaluasi kinerja berisi gaji dan identitas karyawan. Seorang staf mengusulkan memakai website chat.deepseek.com karena mengira model Open-Weight otomatis berjalan aman 100% lokal di browser. Penilaian yang paling akurat adalah:",
       "options": [
-        "Benar, semua model open-weight otomatis diproses di RAM browser",
-        "Salah: memakai web/API resmi tetap mengirim data ke server cloud penyedia. Data baru 100% lokal jika bobot model dijalankan sendiri di mesin lokal (mis. via Ollama) atau server privat",
-        "Benar, selama koneksi internet dimatikan setelah login",
-        "Salah, karena DeepSeek tidak bisa dijalankan secara lokal sama sekali"
+        "Aman selama tab browser dibuka dalam mode Incognito dan riwayat chat langsung dihapus sesudah ringkasan selesai",
+        "Memadai jika file karyawan terlebih dahulu dikonversi dari PDF ke DOCX agar tidak terindeks mesin pencari web",
+        "Sama berisikonya dengan cloud jika dipakai tanpa mematikan izin log training di tingkat halaman profil browser",
+        "Keliru: membuka chat.deepseek.com tetap mengirim data ke server cloud mereka; privasi lokal butuh self-host via Ollama"
       ],
-      "correctIndex": 1,
-      "explanation": "Perlu membedakan 'model' dengan 'harness/hosting': open-weight model baru privat 100% lokal saat diunduh dan dijalankan di perangkat atau server milik sendiri."
+      "correctIndex": 3,
+      "explanation": "Jangan tertukar antara lisensi bobot model dengan lokasi eksekusinya. Website resmi penyedia Open-Weight tetap berjalan di cloud mereka; privasi lokal hanya terjadi jika bobot model dijalankan sendiri via Ollama/server privat."
     },
     {
       "id": "q4",
-      "prompt": "Kamu ingin menerjemahkan 10 kalimat sederhana dengan cepat dan hemat kuota di Claude. Model mana yang paling tepat dipilih?",
+      "prompt": "Kamu memakai laptop dengan RAM total 16 GB (memori grafis efektif sekitar 10 GB) dan butuh asisten coding lokal offline via Ollama supaya respons ketikan tetap lancar saat meeting. Pilihan ukuran model Open-Weight format Q4 yang paling realistis adalah:",
       "options": [
-        "Fable dengan Effort Extra High",
-        "Opus dengan mode Deep Research",
-        "Haiku karena paling cepat dan hemat untuk tugas ringan",
-        "Semua model memiliki konsumsi kuota dan kecepatan yang persis sama"
+        "Model kelas 70B Q4 dengan konteks penuh agar kecerdasan arsitekturnya menyamai model flagship berbasis cloud",
+        "Model kelas 7B sampai 9B (butuh ~6-8 GB), sementara 70B butuh 48 GB+ VRAM sehingga membuat laptop swap berat",
+        "Model kelas 32B dengan kuantisasi minimal Q8 karena format Q4 menghapus kemampuan sintaks bahasa pemrograman",
+        "Model MoE parameter triliunan dengan swap SSD aktif karena runtime Ollama tidak memakai VRAM sama sekali"
       ],
-      "correctIndex": 2,
-      "explanation": "Haiku (atau Gemini Flash) dirancang untuk respons cepat dan hemat kuota pada tugas ringan; Opus/Pro/Fable disimpan untuk penalaran dan arsitektur kompleks."
+      "correctIndex": 1,
+      "explanation": "Dalam praktik kuantisasi 4-bit (Q4), model 7B-9B membutuhkan sekitar 6-8 GB memori. Model 70B+ membutuhkan sekitar 48 GB+ VRAM sehingga pasti macet di laptop RAM 16 GB."
     },
     {
       "id": "q5",
-      "prompt": "Mengapa otak LLM yang sama bisa menghasilkan kinerja jauh lebih kuat di harness IDE/CLI (seperti Google Antigravity atau Claude Code) dibanding di chat web polos?",
+      "prompt": "Seorang analis mencoba paket gratis chatbot default untuk membedah kontrak hukum 30 halaman, lalu menyimpulkan 'AI terlalu dangkal untuk analisis logika serius'. Langkah evaluasi awal yang paling tepat menurut prinsip AI Trinity & Tier Model adalah:",
       "options": [
-        "Karena harness IDE mengubah ukuran parameter LLM menjadi 10x lebih besar",
-        "Karena harness IDE/CLI memberi akses langsung ke file proyek, terminal untuk menjalankan test, Skills, dan server MCP",
-        "Karena chat web polos tidak menggunakan LLM sama sekali",
-        "Karena harness IDE selalu gratis tanpa batas kuota"
+        "Menaikkan suhu kreativitas dan mengulang prompt kontrak yang sama sebanyak 5 kali agar argumennya lebih beragam",
+        "Memecah kontrak menjadi 30 potongan terpisah lalu menerjemahkannya ke bahasa Inggris memakai model Haiku dahulu",
+        "Membuka 3 platform gratis AI Trinity sekaligus agar tiap chatbot meninjau satu pasal secara paralel dan cepat",
+        "Menguji tugas berat itu memakai model flagship (seperti Opus, Pro, atau Fable) dan Effort memadai, bukan tier default ekonomis"
       ],
-      "correctIndex": 1,
-      "explanation": "Dengan otak yang sama, harness IDE/CLI memberi AI 'tangan dan mata' langsung ke codebase, terminal, dan MCP sehingga AI dapat membaca, menguji, dan memperbaiki error secara nyata."
+      "correctIndex": 3,
+      "explanation": "Paket gratis/default sengaja mengarahkan pengguna ke model ekonomis dengan context window sempit. Evaluasi tugas kompleks wajib dicoba di tier terpintar agar penalarannya bekerja optimal."
+    },
+    {
+      "id": "q6",
+      "prompt": "Dalam alur harianmu terdapat 3 pekerjaan: (A) menerjemahkan 5 catatan singkat ke bahasa Inggris, (B) menyusun email balasan klien berpola baku, dan (C) merancang arsitektur isolasi database multi-tenant beserta audit risikonya. Strategi pemilihan model Claude paling efisien adalah:",
+      "options": [
+        "Pakai Haiku untuk tugas A, Sonnet untuk tugas B, dan Opus atau Fable (Effort tepat) khusus pada tugas C",
+        "Pakai Opus atau Fable untuk seluruh tugas A, B, dan C supaya gaya bahasa serta struktur jawabannya konsisten sama",
+        "Pakai Haiku untuk ketiga tugas agar kuota 5 jam cukup sampai malam lalu verifikasi manual setelah semuanya selesai",
+        "Pakai Sonnet pada tugas A dan C, sedangkan mode Deep Research dijalankan khusus saat membalas tugas email klien B"
+      ],
+      "correctIndex": 0,
+      "explanation": "Menyesuaikan tier model ke berat tugas (Haiku untuk ringan, Sonnet untuk harian, Opus/Fable untuk arsitektur/audit kritis) mempertahankan mutu di titik krusial sekaligus menghemat kuota."
     }
   ]
 }

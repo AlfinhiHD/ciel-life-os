@@ -1,6 +1,27 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { generateCielText } from "./ai/provider.ts";
+import {
+  evaluateLabChecksDeterministic,
+  type LabEvaluationResult,
+  type LearnLabCheck,
+  type LearnLabData,
+} from "./learn-lab.ts";
+
+export { evaluateLabChecksDeterministic };
+export type {
+  LabCheckItemResult,
+  LabDeterministicResult,
+  LabEvaluationResult,
+  LearnLabCheck,
+  LearnLabData,
+} from "./learn-lab.ts";
+
+export interface LearnSourceRef {
+  title: string;
+  url: string;
+  type?: "video" | "docs" | "repo" | "filing" | "article";
+}
 
 export interface LearnCatalogEntry {
   slug: string;
@@ -31,6 +52,7 @@ export interface LearnTrackItem {
   file: string;
   videoUrl?: string;
   timestamps?: Array<{ time: string; label: string; videoUrl?: string }>;
+  sources?: LearnSourceRef[];
   diagram?: LearnDiagramSpec;
 }
 
@@ -539,6 +561,126 @@ title: Peta Penguasaan ${title}
   };
 }
 
+export async function evaluateLabSubmission(input: {
+  title: string;
+  prompt: string;
+  starterSql: string;
+  submission: string;
+  expectedHints?: string[];
+  checks?: LearnLabCheck[];
+  byokGeminiKey?: string | null;
+}): Promise<{ evaluation: LabEvaluationResult; provider: string }> {
+  const deterministic = evaluateLabChecksDeterministic(
+    { starterSql: input.starterSql, checks: input.checks },
+    input.submission
+  );
+
+  const detScore = Math.round((deterministic.passCount / deterministic.total) * 100);
+  const failedItems = deterministic.items.filter((it) => !it.ok);
+  const passedItems = deterministic.items.filter((it) => it.ok);
+
+  const fallbackEval: LabEvaluationResult = {
+    score: detScore,
+    passed: detScore >= 75,
+    summary:
+      failedItems.length === 0
+        ? "Struktur jawabanmu sudah memenuhi seluruh kriteria cek cepat."
+        : `${deterministic.passCount} dari ${deterministic.total} kriteria struktur terpenuhi. Lengkapi poin yang masih kurang lalu uji ulang.`,
+    strengths: passedItems.map((it) => it.label),
+    improvements: failedItems.map((it) =>
+      it.detail ? `${it.label}: ${it.detail}` : it.label
+    ),
+    deterministic,
+  };
+
+  if (!input.submission.trim()) {
+    return { evaluation: fallbackEval, provider: "deterministic" };
+  }
+
+  const rubricLines = (input.expectedHints || [])
+    .map((h, i) => `${i + 1}. ${h}`)
+    .join("\n");
+  const detSummary = deterministic.items
+    .map((it) => `- [${it.ok ? "OK" : "GAGAL"}] ${it.label}${it.detail ? ` (${it.detail})` : ""}`)
+    .join("\n");
+
+  const prompt = `Nilai jawaban latihan lab berikut secara jujur, konstruktif, dan praktis seperti mentor senior.
+
+Judul Lab: ${input.title}
+Instruksi Soal: ${input.prompt}
+
+Rubrik Penilaian Wajib:
+${rubricLines || "- Memenuhi seluruh instruksi soal secara konkret dan aman."}
+
+Hasil Cek Struktur Deterministik:
+${detSummary}
+
+Jawaban Peserta:
+\`\`\`
+${input.submission.slice(0, 6000)}
+\`\`\`
+
+Aturan Penilaian:
+- Jika peserta belum mengubah template awal atau banyak kriteria rubrik belum dipenuhi, beri skor di bawah 75 dan jelaskan persis apa yang kurang.
+- Gunakan Bahasa Indonesia yang natural dan santai tapi jelas (seperti mentor). DILARANG memakai strip panjang (em-dash). Jangan menyebut Notion.
+- Kembalikan HANYA JSON murni valid tanpa teks tambahan:
+{
+  "score": 85,
+  "passed": true,
+  "summary": "1-2 kalimat ringkasan penilaian yang konkret",
+  "strengths": ["poin yang sudah tepat (maks 3)"],
+  "improvements": ["saran perbaikan spesifik jika ada (maks 3)"]
+}`;
+
+  try {
+    const aiRes = await generateCielText({
+      prompt,
+      systemInstruction:
+        "Kamu adalah mentor teknis senior Ciel Learn yang menilai jawaban lab berdasarkan rubrik objektif. Kembalikan valid JSON murni tanpa em-dash.",
+      byokGeminiKey: input.byokGeminiKey,
+      maxTokens: 1200,
+    });
+
+    if (aiRes.provider === "deterministic") {
+      return { evaluation: fallbackEval, provider: "deterministic" };
+    }
+
+    const parsed = JSON.parse(stripJsonFence(aiRes.text)) as {
+      score?: number;
+      passed?: boolean;
+      summary?: string;
+      strengths?: string[];
+      improvements?: string[];
+    };
+
+    const rawScore =
+      typeof parsed.score === "number" && Number.isFinite(parsed.score)
+        ? Math.max(0, Math.min(100, Math.round(parsed.score)))
+        : detScore;
+    // Cap score when deterministic checks failed so broken JSON/SQL never scores >= 75 unfairly
+    const cappedScore = deterministic.passed ? rawScore : Math.min(rawScore, Math.max(detScore, 68));
+    const passed = cappedScore >= 75 && deterministic.passed;
+
+    return {
+      provider: aiRes.provider,
+      evaluation: {
+        score: cappedScore,
+        passed,
+        summary: (parsed.summary || fallbackEval.summary).replace(/\u2014/g, ", "),
+        strengths: Array.isArray(parsed.strengths) && parsed.strengths.length > 0
+          ? parsed.strengths.slice(0, 4).map((s) => String(s).replace(/\u2014/g, ", "))
+          : fallbackEval.strengths,
+        improvements: Array.isArray(parsed.improvements)
+          ? parsed.improvements.slice(0, 4).map((s) => String(s).replace(/\u2014/g, ", "))
+          : fallbackEval.improvements,
+        deterministic,
+      },
+    };
+  } catch {
+    return { evaluation: fallbackEval, provider: "deterministic" };
+  }
+}
+
 export async function generateCourseBundleFromTopic(input: {
   topic: string;
   category: string;
@@ -548,13 +690,16 @@ export async function generateCourseBundleFromTopic(input: {
   byokGeminiKey?: string | null;
 }): Promise<{ bundle: GeneratedCourseBundle; provider: string }> {
   const fallback = buildDeterministicCourseBundle(input);
-  const prompt = `Buat kurikulum kursus yang faktual, detail, urut dari fundamental dulu baru praktik/studi kasus, kaya analogi sehari-hari, dan penuh ilustrasi visual dalam Bahasa Indonesia untuk topik: "${input.topic}" (Kategori: ${input.category}, Level: ${input.level}).
+  const prompt = `Buat kurikulum kursus yang faktual, detail, urut dari fundamental dulu baru praktik/studi kasus, kaya analogi sehari-hari, dan penuh ilustrasi visual dalam Bahasa Indonesia yang natural (tidak kaku) untuk topik: "${input.topic}" (Kategori: ${input.category}, Level: ${input.level}).
 ${input.videoUrl ? `Sertakan referensi video ini: ${input.videoUrl}` : ""}
 
 WAJIB mengikuti aturan Course Architect Ciel:
 - Urutan belajar: bangun model mental & fundamental dulu di Modul 1.1, baru masuk ke implementasi praktis/studi kasus & guardrail di Modul 1.2.
+- Gaya bahasa: gunakan Bahasa Indonesia seperti mentor praktisi yang santai, jelas, dan langsung ke inti (hindari kalimat terjemahan kaku).
+- DILARANG KERAS memakai strip panjang / em-dash ("—") di mana pun (pakai koma, titik dua, tanda kurung, atau tanda hubung "-" biasa untuk kata ulang/rentang).
 - Materi wajib faktual & spesifik (jangan mengarang angka/fakta; jika membahas MCP/AI Agent, prioritaskan konfigurasi Google Antigravity \`~/.gemini/config/mcp_config.json\` di samping client lain dan tekankan aturan keamanan \`Needs approval\`).
 - Jangan pernah menyebut Notion (gunakan Saku Catatan Materi Ciel .md).
+- Soal kuis wajib berbentuk studi kasus / diagnosa masalah / trade-off arsitektur dengan 4 opsi teknis yang sama-sama masuk akal dan panjangnya seimbang (JANGAN buat 3 opsi ngasal dan 1 jawaban paling panjang).
 - Di dalam markdown modul 1.1 dan 1.2, SERTAKAN blok visual fenced khusus agar UI Ciel merender ilustrasi SVG & diagram otomatis:
   1) Blok \`\`\`analogi dengan format baris (pilih scene yang maknanya cocok persis; JANGAN pakai \`pipeline\` kecuali membahas prototyping maket->bangun):
      judul: ...
@@ -584,14 +729,14 @@ Kembalikan HANYA valid JSON dengan struktur persis berikut (tanpa teks tambahan 
   "questions": [
     {
       "id": "q1",
-      "prompt": "Pertanyaan konseptual spesifik topik",
-      "options": ["Opsi A", "Opsi B", "Opsi C"],
+      "prompt": "Pertanyaan studi kasus spesifik topik",
+      "options": ["Opsi teknis A", "Opsi teknis B", "Opsi teknis C", "Opsi teknis D"],
       "correctIndex": 0,
-      "explanation": "Alasan teknis singkat mengapa opsi tersebut benar"
+      "explanation": "Alasan teknis singkat mengapa opsi tersebut paling tepat"
     }
   ]
 }
-Pastikan "questions" berisi tepat 4 soal akurat spesifik tentang "${input.topic}".`;
+Pastikan "questions" berisi 5 soal studi kasus akurat spesifik tentang "${input.topic}".`;
 
   try {
     const aiRes = await generateCielText({

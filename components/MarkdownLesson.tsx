@@ -225,10 +225,12 @@ export function ChatMarkdownText({
 
 function ImageLightbox({
   src,
+  svgScene,
   alt,
   onClose,
 }: {
-  src: string;
+  src?: string;
+  svgScene?: string;
   alt: string;
   onClose: () => void;
 }) {
@@ -290,16 +292,18 @@ function ImageLightbox({
           >
             <Plus className="w-4 h-4" />
           </button>
-          <a
-            href={src}
-            target="_blank"
-            rel="noreferrer"
-            title="Buka gambar asli di tab baru"
-            aria-label="Buka gambar asli di tab baru"
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-          >
-            <ExternalLink className="w-4 h-4" />
-          </a>
+          {src ? (
+            <a
+              href={src}
+              target="_blank"
+              rel="noreferrer"
+              title="Buka gambar asli di tab baru"
+              aria-label="Buka gambar asli di tab baru"
+              className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+            >
+              <ExternalLink className="w-4 h-4" />
+            </a>
+          ) : null}
           <button
             type="button"
             onClick={onClose}
@@ -315,16 +319,27 @@ function ImageLightbox({
         onClick={(e) => e.stopPropagation()}
         className="flex-1 overflow-auto rounded-2xl border border-white/10 bg-[#15131A]/95 p-3 sm:p-5 flex items-center justify-center"
       >
-        <img
-          src={src}
-          alt={alt}
-          style={{
-            width: zoom === 1 ? "auto" : `${Math.round(zoom * 100)}%`,
-            maxWidth: zoom === 1 ? "100%" : "none",
-            maxHeight: zoom === 1 ? "80vh" : "none",
-          }}
-          className="rounded-xl object-contain select-none transition-all duration-150 motion-reduce:transition-none"
-        />
+        {svgScene ? (
+          <div
+            style={{
+              width: zoom === 1 ? "min(100%, 880px)" : `${Math.round(zoom * 880)}px`,
+            }}
+            className="aspect-[220/128] rounded-xl bg-[var(--surface)] border border-[var(--amber-border)] p-4 sm:p-6 flex items-center justify-center shrink-0 transition-all duration-150 motion-reduce:transition-none"
+          >
+            <AnalogyIllustrationSvg scene={svgScene} />
+          </div>
+        ) : src ? (
+          <img
+            src={src}
+            alt={alt}
+            style={{
+              width: zoom === 1 ? "auto" : `${Math.round(zoom * 100)}%`,
+              maxWidth: zoom === 1 ? "100%" : "none",
+              maxHeight: zoom === 1 ? "80vh" : "none",
+            }}
+            className="rounded-xl object-contain select-none transition-all duration-150 motion-reduce:transition-none"
+          />
+        ) : null}
       </div>
     </div>
   );
@@ -353,23 +368,23 @@ function getDiagramNodeTone(tone?: string): string {
 }
 
 function AnalogyIllustrationSvg({ scene }: { scene: string }) {
-  // Dedicated AI Mastery domain SVG illustrations (viewBox 220x128 for crisp visibility)
+  // Dedicated AI Mastery domain SVG illustrations (viewBox 220x128 with large, crisp typography)
   if (scene.includes("ai-stairs")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="14" y="88" width="44" height="24" rx="5" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.6" />
-        <text x="36" y="103" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--text-primary)">1. Dasar</text>
-        <rect x="62" y="66" width="46" height="46" rx="5" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
-        <text x="85" y="88" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--amber)">2. Tools</text>
-        <text x="85" y="100" textAnchor="middle" fontSize="7" fill="var(--text-secondary)">MCP/Proj</text>
-        <rect x="112" y="42" width="46" height="70" rx="5" fill="var(--surface)" stroke="var(--amber-border)" strokeWidth="1.7" />
-        <text x="135" y="68" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--text-primary)">3. Builder</text>
-        <text x="135" y="80" textAnchor="middle" fontSize="7" fill="var(--text-muted)">Apps/SOP</text>
-        <rect x="162" y="16" width="46" height="96" rx="5" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.9" />
-        <text x="185" y="42" textAnchor="middle" fontSize="8" fontWeight="800" fill="var(--sage)">4. Orch</text>
-        <text x="185" y="55" textAnchor="middle" fontSize="7" fill="var(--text-secondary)">4 Organ</text>
-        <path d="M22 76 L154 20" fill="none" stroke="var(--amber)" strokeWidth="1.8" strokeDasharray="4 3" />
-        <path d="M148 18 L155 20 L152 26" fill="none" stroke="var(--amber)" strokeWidth="1.8" strokeLinecap="round" />
+        <rect x="8" y="84" width="48" height="30" rx="6" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.6" />
+        <text x="32" y="103" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">1. Dasar</text>
+        <rect x="60" y="62" width="48" height="52" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="84" y="85" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--amber)">2. Tools</text>
+        <text x="84" y="100" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">MCP/Proj</text>
+        <rect x="112" y="38" width="48" height="76" rx="6" fill="var(--surface)" stroke="var(--amber-border)" strokeWidth="1.7" />
+        <text x="136" y="65" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">3. Build</text>
+        <text x="136" y="80" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Apps/SOP</text>
+        <rect x="164" y="12" width="48" height="102" rx="6" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.9" />
+        <text x="188" y="42" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">4. Orch</text>
+        <text x="188" y="57" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">4 Organ</text>
+        <path d="M18 72 L156 16" fill="none" stroke="var(--amber)" strokeWidth="1.9" strokeDasharray="4 3" />
+        <path d="M150 14 L157 16 L154 22" fill="none" stroke="var(--amber)" strokeWidth="1.9" strokeLinecap="round" />
       </svg>
     );
   }
@@ -377,20 +392,20 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   if (scene.includes("ai-brain-harness")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="10" y="24" width="58" height="62" rx="10" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
-        <text x="39" y="48" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--amber)">LLM</text>
-        <text x="39" y="62" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Otak</text>
-        <text x="39" y="74" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Penalaran</text>
-        <text x="77" y="60" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--amber)">+</text>
-        <rect x="86" y="24" width="60" height="62" rx="10" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.8" />
-        <text x="116" y="46" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--text-primary)">Harness</text>
-        <text x="116" y="60" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Tools + SOP</text>
-        <text x="116" y="73" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Memory</text>
-        <text x="155" y="60" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--sage)">=</text>
-        <rect x="164" y="24" width="46" height="62" rx="10" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="2" />
-        <text x="187" y="50" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">AI</text>
-        <text x="187" y="64" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">Agent</text>
-        <text x="110" y="108" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Otak pintar butuh badan &amp; perkakas kerja</text>
+        <rect x="8" y="18" width="58" height="68" rx="10" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="37" y="44" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="var(--amber)">LLM</text>
+        <text x="37" y="60" textAnchor="middle" fontSize="9" fill="var(--text-secondary)">Otak</text>
+        <text x="37" y="74" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Penalaran</text>
+        <text x="75" y="56" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--amber)">+</text>
+        <rect x="84" y="18" width="62" height="68" rx="10" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.8" />
+        <text x="115" y="43" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="var(--text-primary)">Harness</text>
+        <text x="115" y="59" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">Tools + SOP</text>
+        <text x="115" y="74" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Memory</text>
+        <text x="155" y="56" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--sage)">=</text>
+        <rect x="164" y="18" width="48" height="68" rx="10" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="2" />
+        <text x="188" y="48" textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--sage)">AI</text>
+        <text x="188" y="64" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="var(--sage)">Agent</text>
+        <text x="110" y="110" textAnchor="middle" fontSize="9" fill="var(--text-muted)">Otak pintar butuh badan &amp; perkakas kerja</text>
       </svg>
     );
   }
@@ -398,14 +413,14 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   if (scene.includes("ai-layers")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="20" y="10" width="180" height="22" rx="6" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
-        <text x="110" y="24" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--sage)">L3 · AI Solutions (SaaS / SOP Bisnis)</text>
-        <rect x="20" y="38" width="180" height="22" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.7" />
-        <text x="110" y="52" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--amber)">L2 · Harness (Antigravity / Web / CLI)</text>
-        <rect x="20" y="66" width="180" height="22" rx="6" fill="var(--surface)" stroke="var(--amber-border)" strokeWidth="1.6" />
-        <text x="110" y="80" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--text-primary)">L1 · Foundation Model (GPT / Claude / Gemini)</text>
-        <rect x="20" y="94" width="180" height="22" rx="6" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.6" />
-        <text x="110" y="108" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="var(--text-secondary)">L0 · Infra (GPU, Data Center, Listrik)</text>
+        <rect x="14" y="8" width="192" height="24" rx="6" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="110" y="24" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">L3: AI Solutions (SaaS / SOP Bisnis)</text>
+        <rect x="14" y="37" width="192" height="24" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.7" />
+        <text x="110" y="53" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--amber)">L2: Harness (Antigravity / Web / CLI)</text>
+        <rect x="14" y="66" width="192" height="24" rx="6" fill="var(--surface)" stroke="var(--amber-border)" strokeWidth="1.6" />
+        <text x="110" y="82" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text-primary)">L1: Foundation Model (GPT/Claude/Gemini)</text>
+        <rect x="14" y="95" width="192" height="24" rx="6" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.6" />
+        <text x="110" y="111" textAnchor="middle" fontSize="9" fontWeight="600" fill="var(--text-secondary)">L0: Infra (GPU, Data Center, Listrik)</text>
       </svg>
     );
   }
@@ -413,19 +428,19 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   if (scene.includes("ai-cloud-local")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="12" y="16" width="90" height="86" rx="10" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
-        <text x="57" y="34" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Closed (Cloud)</text>
-        <path d="M36 58 C31 52, 41 44, 51 47 C58 42, 72 46, 71 56 C78 59, 75 68, 66 68 H41 C33 68, 30 62, 36 58 Z" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.6" />
-        <text x="57" y="84" textAnchor="middle" fontSize="8" fill="var(--text-primary)">Otak Raksasa</text>
-        <text x="57" y="95" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Butuh Internet</text>
+        <rect x="10" y="12" width="94" height="90" rx="10" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="57" y="31" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--amber)">Closed (Cloud)</text>
+        <path d="M36 56 C31 50, 41 42, 51 45 C58 40, 72 44, 71 54 C78 57, 75 66, 66 66 H41 C33 66, 30 60, 36 56 Z" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="57" y="83" textAnchor="middle" fontSize="9" fill="var(--text-primary)">Otak Raksasa</text>
+        <text x="57" y="96" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Butuh Internet</text>
 
-        <rect x="118" y="16" width="90" height="86" rx="10" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
-        <text x="163" y="34" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">Open (Lokal)</text>
-        <rect x="142" y="45" width="42" height="24" rx="3.5" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.6" />
-        <line x1="136" y1="72" x2="190" y2="72" stroke="var(--sage)" strokeWidth="2.2" strokeLinecap="round" />
-        <text x="163" y="84" textAnchor="middle" fontSize="8" fill="var(--text-primary)">100% Privat</text>
-        <text x="163" y="95" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Offline · Butuh GPU</text>
-        <text x="110" y="118" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Pilih sesuai sensitivitas data &amp; berat tugas</text>
+        <rect x="116" y="12" width="94" height="90" rx="10" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="163" y="31" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--sage)">Open (Lokal)</text>
+        <rect x="142" y="42" width="42" height="24" rx="3.5" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.6" />
+        <line x1="136" y1="69" x2="190" y2="69" stroke="var(--sage)" strokeWidth="2.2" strokeLinecap="round" />
+        <text x="163" y="83" textAnchor="middle" fontSize="9" fill="var(--text-primary)">100% Privat</text>
+        <text x="163" y="96" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Offline · Butuh GPU</text>
+        <text x="110" y="119" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Pilih sesuai sensitivitas data &amp; berat tugas</text>
       </svg>
     );
   }
@@ -433,23 +448,23 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   if (scene.includes("ai-trinity")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="12" y="16" width="60" height="58" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.7" />
-        <text x="42" y="37" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--text-primary)">ChatGPT</text>
-        <text x="42" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Serba Bisa</text>
-        <text x="42" y="63" textAnchor="middle" fontSize="7" fill="var(--text-muted)">+ Codex</text>
+        <rect x="8" y="12" width="64" height="64" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.7" />
+        <text x="40" y="34" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--text-primary)">ChatGPT</text>
+        <text x="40" y="51" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">Serba Bisa</text>
+        <text x="40" y="65" textAnchor="middle" fontSize="8" fill="var(--text-muted)">+ Codex</text>
 
-        <rect x="80" y="16" width="60" height="58" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
-        <text x="110" y="37" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--amber)">Claude</text>
-        <text x="110" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Tulis &amp; Code</text>
-        <text x="110" y="63" textAnchor="middle" fontSize="7" fill="var(--amber)">H·S·O·F</text>
+        <rect x="78" y="12" width="64" height="64" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="110" y="34" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--amber)">Claude</text>
+        <text x="110" y="51" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Tulis &amp; Code</text>
+        <text x="110" y="65" textAnchor="middle" fontSize="8" fill="var(--amber)">H · S · O · F</text>
 
-        <rect x="148" y="16" width="60" height="58" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
-        <text x="178" y="37" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--sage)">Gemini</text>
-        <text x="178" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Google &amp; AGY</text>
-        <text x="178" y="63" textAnchor="middle" fontSize="7" fill="var(--sage)">Multimodal</text>
+        <rect x="148" y="12" width="64" height="64" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="180" y="34" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--sage)">Gemini</text>
+        <text x="180" y="51" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Google &amp; AGY</text>
+        <text x="180" y="65" textAnchor="middle" fontSize="8" fill="var(--sage)">Multimodal</text>
 
-        <rect x="20" y="86" width="180" height="28" rx="7" fill="var(--elevated)" stroke="var(--amber-border)" strokeWidth="1.5" />
-        <text x="110" y="103" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--amber)">Pilih Model Terpintar untuk Tugas Kritis</text>
+        <rect x="14" y="86" width="192" height="30" rx="7" fill="var(--elevated)" stroke="var(--amber-border)" strokeWidth="1.5" />
+        <text x="110" y="105" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--amber)">Pilih Model Terpintar untuk Tugas Kritis</text>
       </svg>
     );
   }
@@ -457,22 +472,22 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   if (scene.includes("ai-context")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="12" y="20" width="84" height="78" rx="9" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
-        <text x="54" y="38" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--coral)">Tanpa Konteks</text>
-        <line x1="26" y1="54" x2="82" y2="54" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round" />
-        <text x="54" y="72" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">&quot;Buatkan lagu&quot;</text>
-        <text x="54" y="86" textAnchor="middle" fontSize="7.5" fill="var(--coral)">AI Menebak Acak</text>
+        <rect x="10" y="14" width="86" height="84" rx="9" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
+        <text x="53" y="34" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--coral)">Tanpa Konteks</text>
+        <line x1="22" y1="48" x2="84" y2="48" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round" />
+        <text x="53" y="67" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">&quot;Buatkan lagu&quot;</text>
+        <text x="53" y="85" textAnchor="middle" fontSize="8" fill="var(--coral)">AI Menebak Acak</text>
 
-        <path d="M100 58 H118" stroke="var(--amber)" strokeWidth="2" />
-        <path d="M113 53 L119 58 L113 63" fill="none" stroke="var(--amber)" strokeWidth="2" strokeLinecap="round" />
+        <path d="M100 56 H118" stroke="var(--amber)" strokeWidth="2.2" />
+        <path d="M113 51 L119 56 L113 61" fill="none" stroke="var(--amber)" strokeWidth="2.2" strokeLinecap="round" />
 
-        <rect x="124" y="20" width="84" height="78" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
-        <text x="166" y="38" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--sage)">Konteks .md</text>
-        <rect x="138" y="46" width="56" height="26" rx="4" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.4" />
-        <text x="166" y="57" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--text-primary)">2-3 Contoh</text>
-        <text x="166" y="67" textAnchor="middle" fontSize="7" fill="var(--sage)">+ Audiens</text>
-        <text x="166" y="86" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--sage)">Output Presisi!</text>
-        <text x="110" y="114" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Format .md / .json jauh lebih jernih dari PDF</text>
+        <rect x="124" y="14" width="86" height="84" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="167" y="34" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--sage)">Konteks .md</text>
+        <rect x="136" y="42" width="62" height="30" rx="5" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.4" />
+        <text x="167" y="55" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--text-primary)">2-3 Contoh</text>
+        <text x="167" y="67" textAnchor="middle" fontSize="8" fill="var(--sage)">+ Audiens</text>
+        <text x="167" y="87" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--sage)">Output Presisi!</text>
+        <text x="110" y="117" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Format .md / .json jauh lebih jernih dari PDF</text>
       </svg>
     );
   }
@@ -480,25 +495,25 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   if (scene.includes("ai-prompt-recipe")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="12" y="12" width="196" height="22" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
-        <text x="110" y="26" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--amber)">Rumus 5 Bahan Prompt</text>
-        <rect x="14" y="42" width="36" height="36" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
-        <text x="32" y="58" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--text-primary)">1.Peran</text>
-        <text x="32" y="70" textAnchor="middle" fontSize="6.5" fill="var(--text-muted)">Opsional</text>
-        <rect x="54" y="42" width="38" height="36" rx="6" fill="var(--surface)" stroke="var(--amber-border)" strokeWidth="1.5" />
-        <text x="73" y="58" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--amber)">2.Konteks</text>
-        <text x="73" y="70" textAnchor="middle" fontSize="6.5" fill="var(--text-muted)">Situasi</text>
-        <rect x="96" y="42" width="36" height="36" rx="6" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.5" />
-        <text x="114" y="58" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--sage)">3.Tugas</text>
-        <text x="114" y="70" textAnchor="middle" fontSize="6.5" fill="var(--text-muted)">Spesifik</text>
-        <rect x="136" y="42" width="36" height="36" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
-        <text x="154" y="58" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--text-primary)">4.Format</text>
-        <text x="154" y="70" textAnchor="middle" fontSize="6.5" fill="var(--text-muted)">Tabel</text>
-        <rect x="176" y="42" width="32" height="36" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
-        <text x="192" y="58" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--text-primary)">5.Batas</text>
-        <text x="192" y="70" textAnchor="middle" fontSize="6.5" fill="var(--text-muted)">Contoh</text>
-        <rect x="26" y="88" width="168" height="26" rx="7" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.6" />
-        <text x="110" y="104" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--sage)">Iterasi 1 Sesi · Suruh AI Bertanya Dulu</text>
+        <rect x="8" y="8" width="204" height="24" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="110" y="24" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--amber)">Rumus 5 Bahan Prompt</text>
+        <rect x="8" y="40" width="38" height="40" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="27" y="57" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--text-primary)">1.Peran</text>
+        <text x="27" y="70" textAnchor="middle" fontSize="7" fill="var(--text-muted)">Opsional</text>
+        <rect x="49" y="40" width="42" height="40" rx="6" fill="var(--surface)" stroke="var(--amber-border)" strokeWidth="1.5" />
+        <text x="70" y="57" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--amber)">2.Konteks</text>
+        <text x="70" y="70" textAnchor="middle" fontSize="7" fill="var(--text-muted)">Situasi</text>
+        <rect x="94" y="40" width="38" height="40" rx="6" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.5" />
+        <text x="113" y="57" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--sage)">3.Tugas</text>
+        <text x="113" y="70" textAnchor="middle" fontSize="7" fill="var(--text-muted)">Spesifik</text>
+        <rect x="135" y="40" width="38" height="40" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="154" y="57" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--text-primary)">4.Format</text>
+        <text x="154" y="70" textAnchor="middle" fontSize="7" fill="var(--text-muted)">Tabel</text>
+        <rect x="176" y="40" width="36" height="40" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="194" y="57" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--text-primary)">5.Batas</text>
+        <text x="194" y="70" textAnchor="middle" fontSize="7" fill="var(--text-muted)">Contoh</text>
+        <rect x="16" y="90" width="188" height="28" rx="7" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.6" />
+        <text x="110" y="108" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--sage)">Iterasi 1 Sesi · Suruh AI Bertanya Dulu</text>
       </svg>
     );
   }
@@ -506,25 +521,25 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   if (scene.includes("ai-quota-shield")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="12" y="18" width="60" height="78" rx="9" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
-        <text x="42" y="38" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--coral)">Cek Fakta</text>
-        <text x="42" y="55" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Minta Link</text>
-        <text x="42" y="68" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">&amp; Tanggal</text>
-        <text x="42" y="84" textAnchor="middle" fontSize="7" fill="var(--coral)">Anti Halu</text>
+        <rect x="8" y="14" width="64" height="84" rx="9" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
+        <text x="40" y="34" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--coral)">Cek Fakta</text>
+        <text x="40" y="53" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Minta Link</text>
+        <text x="40" y="68" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">&amp; Tanggal</text>
+        <text x="40" y="85" textAnchor="middle" fontSize="8" fill="var(--coral)">Anti Halu</text>
 
-        <rect x="80" y="18" width="60" height="78" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.7" />
-        <text x="110" y="38" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--amber)">Privasi</text>
-        <text x="110" y="55" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">No KTP/PIN</text>
-        <text x="110" y="68" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Incognito</text>
-        <text x="110" y="84" textAnchor="middle" fontSize="7" fill="var(--amber)">No Training</text>
+        <rect x="78" y="14" width="64" height="84" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.7" />
+        <text x="110" y="34" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Privasi</text>
+        <text x="110" y="53" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">No KTP/PIN</text>
+        <text x="110" y="68" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">Incognito</text>
+        <text x="110" y="85" textAnchor="middle" fontSize="8" fill="var(--amber)">No Training</text>
 
-        <rect x="148" y="18" width="60" height="78" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.7" />
-        <text x="178" y="38" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--sage)">Kuota</text>
-        <text x="178" y="55" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Chat Baru</text>
-        <text x="178" y="68" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Saring File</text>
-        <text x="178" y="84" textAnchor="middle" fontSize="7" fill="var(--sage)">Hemat 5x</text>
+        <rect x="148" y="14" width="64" height="84" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.7" />
+        <text x="180" y="34" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">Kuota</text>
+        <text x="180" y="53" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Chat Baru</text>
+        <text x="180" y="68" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">Saring File</text>
+        <text x="180" y="85" textAnchor="middle" fontSize="8" fill="var(--sage)">Hemat 5x</text>
 
-        <text x="110" y="114" textAnchor="middle" fontSize="8" fill="var(--text-muted)">3 Sabuk Pengaman Wajib Pengguna AI</text>
+        <text x="110" y="117" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">3 Sabuk Pengaman Wajib Pengguna AI</text>
       </svg>
     );
   }
@@ -532,25 +547,25 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   if (scene.includes("ai-mcp-bridge")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="10" y="22" width="58" height="68" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
-        <text x="39" y="44" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--amber)">Antigravity</text>
-        <text x="39" y="58" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Cursor/CLI</text>
-        <text x="39" y="74" textAnchor="middle" fontSize="7" fill="var(--text-muted)">mcp_config</text>
+        <rect x="6" y="18" width="62" height="72" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="37" y="42" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Antigravity</text>
+        <text x="37" y="58" textAnchor="middle" fontSize="8" fill="var(--text-primary)">Cursor / CLI</text>
+        <text x="37" y="75" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">mcp_config</text>
 
-        <rect x="78" y="28" width="64" height="56" rx="9" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.9" />
-        <text x="110" y="46" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">MCP</text>
-        <text x="110" y="59" textAnchor="middle" fontSize="7" fill="var(--text-primary)">HTTP OAuth 2.1</text>
-        <text x="110" y="71" textAnchor="middle" fontSize="7" fill="var(--text-muted)">atau Stdio uvx</text>
+        <rect x="76" y="22" width="68" height="64" rx="9" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.9" />
+        <text x="110" y="42" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="var(--sage)">MCP</text>
+        <text x="110" y="58" textAnchor="middle" fontSize="8" fill="var(--text-primary)">HTTP OAuth 2.1</text>
+        <text x="110" y="73" textAnchor="middle" fontSize="8" fill="var(--text-muted)">atau Stdio uvx</text>
 
-        <path d="M68 50 H78 M142 50 H152" stroke="var(--amber)" strokeWidth="2" />
-        <path d="M68 62 H78 M142 62 H152" stroke="var(--sage)" strokeWidth="2" strokeDasharray="3 2" />
+        <path d="M68 48 H76 M144 48 H152" stroke="var(--amber)" strokeWidth="2.2" />
+        <path d="M68 62 H76 M144 62 H152" stroke="var(--sage)" strokeWidth="2.2" strokeDasharray="3 2" />
 
-        <rect x="152" y="22" width="58" height="68" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
-        <text x="181" y="44" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--sage)">Apps</text>
-        <text x="181" y="58" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">TradingView</text>
-        <text x="181" y="72" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Gmail · DB</text>
+        <rect x="152" y="18" width="62" height="72" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="183" y="42" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">Apps</text>
+        <text x="183" y="58" textAnchor="middle" fontSize="8" fill="var(--text-primary)">TradingView</text>
+        <text x="183" y="75" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Gmail · DB</text>
 
-        <text x="110" y="112" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--coral)">Aksi Tulis Wajib &quot;Needs Approval&quot;</text>
+        <text x="110" y="114" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--coral)">Aksi Tulis Wajib &quot;Needs Approval&quot;</text>
       </svg>
     );
   }
@@ -558,25 +573,25 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   if (scene.includes("ai-memory-vault")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="12" y="16" width="60" height="76" rx="9" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.7" />
-        <text x="42" y="36" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--text-primary)">Skills</text>
-        <text x="42" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">SOP Baku</text>
-        <text x="42" y="66" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Reusable</text>
-        <text x="42" y="81" textAnchor="middle" fontSize="7" fill="var(--amber)">SKILL.md</text>
+        <rect x="8" y="12" width="64" height="82" rx="9" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.7" />
+        <text x="40" y="34" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--text-primary)">Skills</text>
+        <text x="40" y="52" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">SOP Baku</text>
+        <text x="40" y="67" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Reusable</text>
+        <text x="40" y="83" textAnchor="middle" fontSize="8" fill="var(--amber)">SKILL.md</text>
 
-        <rect x="80" y="16" width="60" height="76" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
-        <text x="110" y="36" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--amber)">Projects</text>
-        <text x="110" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Terisolasi</text>
-        <text x="110" y="66" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">1 Folder =</text>
-        <text x="110" y="81" textAnchor="middle" fontSize="7" fill="var(--amber)">1 Urusan</text>
+        <rect x="78" y="12" width="64" height="82" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="110" y="34" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--amber)">Projects</text>
+        <text x="110" y="52" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Terisolasi</text>
+        <text x="110" y="67" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">1 Folder =</text>
+        <text x="110" y="83" textAnchor="middle" fontSize="8" fill="var(--amber)">1 Urusan</text>
 
-        <rect x="148" y="16" width="60" height="76" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
-        <text x="178" y="36" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--sage)">Memory</text>
-        <text x="178" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Audit Hasil</text>
-        <text x="178" y="66" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Post-Mortem</text>
-        <text x="178" y="81" textAnchor="middle" fontSize="7" fill="var(--sage)">Anti Bloat</text>
+        <rect x="148" y="12" width="64" height="82" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="180" y="34" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--sage)">Memory</text>
+        <text x="180" y="52" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Audit Hasil</text>
+        <text x="180" y="67" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Post-Mortem</text>
+        <text x="180" y="83" textAnchor="middle" fontSize="8" fill="var(--sage)">Anti Bloat</text>
 
-        <text x="110" y="114" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Pisahkan SOP, Konteks Proyek &amp; Evaluasi Hasil</text>
+        <text x="110" y="115" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Pisahkan SOP, Konteks Proyek &amp; Evaluasi Hasil</text>
       </svg>
     );
   }
@@ -584,23 +599,23 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   if (scene.includes("ai-four-organs")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="14" y="12" width="90" height="44" rx="8" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.7" />
-        <text x="59" y="29" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">1. EYES</text>
-        <text x="59" y="44" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Data &amp; MCP Aktual</text>
+        <rect x="10" y="10" width="94" height="46" rx="8" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.7" />
+        <text x="57" y="29" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--amber)">1. EYES</text>
+        <text x="57" y="45" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">Data &amp; MCP Aktual</text>
 
-        <rect x="116" y="12" width="90" height="44" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
-        <text x="161" y="29" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">2. BRAINS</text>
-        <text x="161" y="44" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Debat Bull vs Bear</text>
+        <rect x="116" y="10" width="94" height="46" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="163" y="29" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--amber)">2. BRAINS</text>
+        <text x="163" y="45" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Debat Bull vs Bear</text>
 
-        <rect x="14" y="66" width="90" height="44" rx="8" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
-        <text x="59" y="83" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--coral)">3. HANDS</text>
-        <text x="59" y="98" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Aksi + 3-Gate Aman</text>
+        <rect x="10" y="64" width="94" height="46" rx="8" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
+        <text x="57" y="83" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--coral)">3. HANDS</text>
+        <text x="57" y="99" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Aksi + 3-Gate Aman</text>
 
-        <rect x="116" y="66" width="90" height="44" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.9" />
-        <text x="161" y="83" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">4. MEMORY</text>
-        <text x="161" y="98" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Audit &amp; Post-Mortem</text>
+        <rect x="116" y="64" width="94" height="46" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.9" />
+        <text x="163" y="83" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--sage)">4. MEMORY</text>
+        <text x="163" y="99" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Audit &amp; Post-Mortem</text>
 
-        <text x="110" y="123" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">1 Tool/Organ · Memory = Lapisan #1 Penentu Hidup</text>
+        <text x="110" y="123" textAnchor="middle" fontSize="8" fill="var(--text-muted)">1 Tool/Organ · Memory = Lapisan #1 Penentu Hidup</text>
       </svg>
     );
   }
@@ -608,29 +623,29 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   if (scene.includes("ai-three-gate")) {
     return (
       <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
-        <rect x="12" y="14" width="196" height="22" rx="6" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.5" />
-        <text x="110" y="28" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--amber)">Python Deterministik + JSON State Bus</text>
+        <rect x="8" y="10" width="204" height="24" rx="6" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.5" />
+        <text x="110" y="26" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--amber)">Python Deterministik + JSON State Bus</text>
 
-        <rect x="12" y="44" width="58" height="52" rx="8" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.7" />
-        <text x="41" y="62" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--amber)">Gate 1</text>
-        <text x="41" y="75" textAnchor="middle" fontSize="7" fill="var(--text-secondary)">Rule PASS</text>
-        <text x="41" y="86" textAnchor="middle" fontSize="7" fill="var(--amber)">+ SHA-256</text>
+        <rect x="8" y="42" width="62" height="56" rx="8" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.7" />
+        <text x="39" y="61" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Gate 1</text>
+        <text x="39" y="76" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Rule PASS</text>
+        <text x="39" y="89" textAnchor="middle" fontSize="8" fill="var(--amber)">+ SHA-256</text>
 
-        <path d="M71 70 H79" stroke="var(--text-muted)" strokeWidth="1.8" />
+        <path d="M71 70 H78" stroke="var(--text-muted)" strokeWidth="1.8" />
 
-        <rect x="81" y="44" width="58" height="52" rx="8" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
-        <text x="110" y="62" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--coral)">Gate 2</text>
-        <text x="110" y="75" textAnchor="middle" fontSize="7" fill="var(--text-primary)">Ketik &quot;yes&quot;</text>
-        <text x="110" y="86" textAnchor="middle" fontSize="7" fill="var(--coral)">1 Aksi Saja</text>
+        <rect x="79" y="42" width="62" height="56" rx="8" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
+        <text x="110" y="61" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--coral)">Gate 2</text>
+        <text x="110" y="76" textAnchor="middle" fontSize="8" fill="var(--text-primary)">Ketik &quot;yes&quot;</text>
+        <text x="110" y="89" textAnchor="middle" fontSize="8" fill="var(--coral)">1 Aksi Saja</text>
 
-        <path d="M140 70 H148" stroke="var(--text-muted)" strokeWidth="1.8" />
+        <path d="M142 70 H149" stroke="var(--text-muted)" strokeWidth="1.8" />
 
-        <rect x="150" y="44" width="58" height="52" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
-        <text x="179" y="62" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--sage)">Gate 3</text>
-        <text x="179" y="75" textAnchor="middle" fontSize="7" fill="var(--text-primary)">Allow Once</text>
-        <text x="179" y="86" textAnchor="middle" fontSize="7" fill="var(--sage)">MCP Card</text>
+        <rect x="150" y="42" width="62" height="56" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="181" y="61" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">Gate 3</text>
+        <text x="181" y="76" textAnchor="middle" fontSize="8" fill="var(--text-primary)">Allow Once</text>
+        <text x="181" y="89" textAnchor="middle" fontSize="8" fill="var(--sage)">MCP Card</text>
 
-        <text x="110" y="116" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Ubah 1 digit payload = Fingerprint otomatis batal!</text>
+        <text x="110" y="117" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Ubah 1 digit payload = Fingerprint otomatis batal!</text>
       </svg>
     );
   }
@@ -1084,6 +1099,7 @@ function AnalogyCard({
   metaphor,
   takeaway,
   calloutClass,
+  onZoom,
 }: {
   title: string;
   scene: string;
@@ -1091,14 +1107,12 @@ function AnalogyCard({
   metaphor: string;
   takeaway?: string;
   calloutClass: string;
+  onZoom?: () => void;
 }) {
   return (
-    <section className="my-3 rounded-2xl border border-[var(--amber-border)] bg-[var(--inset)] p-4 sm:p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="w-full sm:w-64 h-40 sm:h-[146px] shrink-0 rounded-xl bg-[var(--surface)] border border-dashed border-[var(--amber-border)] p-2.5 flex items-center justify-center">
-          <AnalogyIllustrationSvg scene={scene} />
-        </div>
-        <div className="space-y-1.5 min-w-0">
+    <section className="my-4 rounded-2xl border border-[var(--amber-border)] bg-[var(--inset)] p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
+        <div className="space-y-1.5 min-w-0 flex-1">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-mono uppercase tracking-wider text-[var(--amber)] font-semibold">
             <Lightbulb className="w-3 h-3" />
             <span>Ilustrasi &amp; Analogi</span>
@@ -1107,7 +1121,29 @@ function AnalogyCard({
             {title}
           </h4>
         </div>
+        {onZoom ? (
+          <button
+            type="button"
+            onClick={onZoom}
+            aria-label={`Perbesar ilustrasi: ${title}`}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--amber)] cursor-pointer transition-colors shrink-0"
+          >
+            <ZoomIn className="w-3.5 h-3.5 text-[var(--amber)]" />
+            <span>Perbesar</span>
+          </button>
+        ) : null}
       </div>
+
+      <button
+        type="button"
+        onClick={onZoom}
+        aria-label={`Lihat ilustrasi lebih besar: ${title}`}
+        className="group w-full max-w-2xl mx-auto h-52 sm:h-64 rounded-xl bg-[var(--surface)] border border-dashed border-[var(--amber-border)] hover:border-[var(--amber)] p-3 sm:p-4 flex items-center justify-center cursor-zoom-in transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+      >
+        <div className="w-full h-full transition-transform duration-200 group-hover:scale-[1.01] motion-reduce:transition-none">
+          <AnalogyIllustrationSvg scene={scene} />
+        </div>
+      </button>
 
       <div
         className={`grid gap-3 ${
@@ -1251,7 +1287,11 @@ export function MarkdownLesson({
   fontSize = "base",
   skipLeadingH1 = false,
 }: MarkdownLessonProps) {
-  const [lightboxImg, setLightboxImg] = useState<{ src: string; alt: string } | null>(null);
+  const [lightboxMedia, setLightboxMedia] = useState<{
+    src?: string;
+    svgScene?: string;
+    alt: string;
+  } | null>(null);
   const parsed = parseMarkdownBlocks(markdown);
   const blocks =
     skipLeadingH1 && parsed[0]?.kind === "heading" && parsed[0].level === 1
@@ -1297,6 +1337,12 @@ export function MarkdownLesson({
               metaphor={b.metaphor}
               takeaway={b.takeaway}
               calloutClass={scale.callout}
+              onZoom={() =>
+                setLightboxMedia({
+                  svgScene: b.scene,
+                  alt: `Ilustrasi & Analogi: ${b.title}`,
+                })
+              }
             />
           );
         }
@@ -1356,7 +1402,7 @@ export function MarkdownLesson({
             >
               <button
                 type="button"
-                onClick={() => setLightboxImg({ src: b.src, alt: b.alt })}
+                onClick={() => setLightboxMedia({ src: b.src, alt: b.alt })}
                 aria-label={`Perbesar gambar: ${b.alt || "Ilustrasi materi"}`}
                 className="group block w-full rounded-xl overflow-hidden cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
               >
@@ -1376,7 +1422,7 @@ export function MarkdownLesson({
                 )}
                 <button
                   type="button"
-                  onClick={() => setLightboxImg({ src: b.src, alt: b.alt })}
+                  onClick={() => setLightboxMedia({ src: b.src, alt: b.alt })}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--amber)] cursor-pointer transition-colors shrink-0"
                 >
                   <ZoomIn className="w-3.5 h-3.5 text-[var(--amber)]" />
@@ -1449,11 +1495,12 @@ export function MarkdownLesson({
         );
       })}
     </div>
-    {lightboxImg ? (
+    {lightboxMedia ? (
       <ImageLightbox
-        src={lightboxImg.src}
-        alt={lightboxImg.alt}
-        onClose={() => setLightboxImg(null)}
+        src={lightboxMedia.src}
+        svgScene={lightboxMedia.svgScene}
+        alt={lightboxMedia.alt}
+        onClose={() => setLightboxMedia(null)}
       />
     ) : null}
     </>

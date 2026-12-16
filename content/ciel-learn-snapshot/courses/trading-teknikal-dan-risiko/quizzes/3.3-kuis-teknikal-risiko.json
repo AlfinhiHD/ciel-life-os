@@ -2,80 +2,80 @@
   "id": "3.3",
   "title": "Kuis 1: TradingView, Teknikal, Money Management & Psikologi",
   "passingScore": 75,
-  "durationSeconds": 360,
+  "durationSeconds": 420,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Mengapa aturan 'tunggu candle Daily (1D) closed' sangat penting saat menganalisis saham AS di TradingView dari Indonesia?",
+      "prompt": "Pukul 22.00 WIB (baru 30 menit bursa AS buka), saham X membentuk candle Daily hijau tinggi menembus Resistance disertai volume tipis. Trader di Indonesia tergoda langsung klik Buy saat itu juga. Alasan paling kuat menundanya hingga candle Daily (1D) closed adalah:",
       "options": [
-        "Karena TradingView tidak bisa menampilkan warna candle sebelum tutup",
-        "Karena candle yang masih berjalan (forming) masih bisa berbalik arah sebelum sesi 16:00 ET berakhir; mengecek candle closed di pagi WIB menghindari sinyal palsu dan begadang",
-        "Karena aplikasi Gotrade hanya menerima order setelah candle closed",
-        "Karena candle closed menjamin harga besok pasti naik"
+        "Akun TradingView gratis menerapkan feed indikatif malam hari sehingga warna hijau tidak mencerminkan harga bursa reguler sama sekali",
+        "Aplikasi Gotrade hanya memproses Limit Order saham satuan setelah sesi penutupan pukul 04.00 WIB selesai",
+        "Candle yang masih berjalan (forming) dapat berbalik membentuk ekor atas panjang sebelum tutup 16:00 ET, memicu false breakout",
+        "Volume rata-rata 20 hari baru dihitung oleh TradingView tepat satu jam sesudah penutupan bursa New York"
       ],
-      "correctIndex": 1,
-      "explanation": "Candle yang belum tutup bisa membentuk ekor panjang dan berbalik merah sebelum penutupan bursa. Menunggu candle Daily closed memberi sinyal matang tanpa begadang."
+      "correctIndex": 2,
+      "explanation": "Candle yang belum selesai (forming) bisa berubah bentuk drastis sebelum 16:00 ET. Menunggu candle Daily closed di pagi WIB menyaring false breakout dan menghilangkan keharusan begadang."
     },
     {
       "id": "q2",
-      "prompt": "Saham Z terus membentuk Lower High (LH) dan Lower Low (LL) di bawah MA200, dan RSI(14) baru saja menyentuh angka 28 (oversold). Apa keputusan paling disiplin untuk akun spot pemula?",
+      "prompt": "Sebuah saham teknologi terus mencetak puncak lebih rendah (LH) dan lembah lebih dalam (LL) di bawah MA200 yang menukik turun, sementara RSI(14) pagi ini turun ke angka 28.4. Keputusan paling disiplin untuk akun saham spot pemula adalah:",
       "options": [
-        "Langsung All-In karena RSI di bawah 30 pasti langsung memantul hari ini",
-        "Tahan dulu (Wait & See) di Watchlist; RSI oversold di dalam downtrend kuat tetap bisa turun lebih dalam sampai ada sinyal stabilisasi / Break of Structure",
-        "Hapus Stop-Loss dan pakai leverage agar cepat balik modal",
-        "Jual seluruh ETF VOO untuk membeli Saham Z"
+        "Menahan entry (Wait & See) di Watchlist; RSI oversold di downtrend kuat tetap dapat bertahan rendah sampai harga berhenti mencetak LL dan memicu BOS",
+        "Membeli bertahap porsi penuh Satellite hari itu juga karena RSI di bawah 30 secara statistik pasti langsung memantul dalam 24 jam",
+        "Masuk 50% posisi di dekat penutupan hari dengan memasang Target Profit kecil 1:1 sebelum tren turun kembali berlanjut keesokan malam",
+        "Memindahkan seluruh dana Core ETF VOO ke saham tersebut agar harga rata-rata beli langsung berada jauh di bawah puncak enam bulan lalu"
       ],
-      "correctIndex": 1,
-      "explanation": "Indikator RSI tidak boleh dipakai melawan tren turun (LH/LL) curam sendirian. Tunggu struktur harga berhenti mencetak lower low atau membentuk Break of Structure."
+      "correctIndex": 0,
+      "explanation": "RSI < 30 bukan perintah beli otomatis di tengah downtrend kuat (LH/LL). RSI hanya valid sebagai konfirmasi pullback jika struktur primer sehat atau sesudah terbentuk fase stabilisasi dan Break of Structure."
     },
     {
       "id": "q3",
-      "prompt": "Apa yang dimaksud dengan konsep 'Break & Retest' (Role Reversal) dalam Support & Resistance?",
+      "prompt": "Saham B berkali-kali gagal menembus atap Resistance $180, lalu kemarin menembus dan ditutup solid di $184 dengan volume 2x rata-rata 20 hari. Dua hari kemudian harga terkoreksi pelan menguji $180.50 sambil bertahan di atas area tersebut. Strategi Break & Retest menilai area ini menarik karena:",
       "options": [
-        "Saham yang jatuh langsung delisting dari bursa",
-        "Area bekas Resistance yang berhasil ditembus (candle closed + volume) kemudian diuji ulang dari atas dan berfungsi sebagai Support baru",
-        "Membeli saham tepat sebelum rilis laporan keuangan",
-        "Mengubah timeframe dari Daily ke 1 menit setelah harga naik"
+        "Area Resistance $180 otomatis mengunci harga agar tidak mungkin turun kembali ke bawah level tersebut dalam 30 hari bursa berikutnya",
+        "Volume besar saat penembusan menggandakan nilai Trailing EPS perusahaan sehingga valuasi saham langsung lebih murah",
+        "Pengujian ulang di $180 membatalkan kebutuhan Stop-Loss karena pembeli lama dan penjual yang tutup posisi sama-sama menahan harga",
+        "Bekas Resistance berubah peran jadi Support baru (Role Reversal), memungkinkan entry sabar dengan jarak Stop-Loss jauh lebih pendek"
       ],
-      "correctIndex": 1,
-      "explanation": "Ketika Resistance ditembus secara solid, area tersebut sering beralih peran menjadi Support baru saat harga melakukan retest, memberi titik entry dengan SL yang terukur."
+      "correctIndex": 3,
+      "explanation": "Pada pola Break & Retest (Role Reversal), bekas atap Resistance menjadi lantai Support baru. Membeli saat retest bertahan memberi konfluensi kuat sekaligus jarak SL yang jauh lebih ketat ketimbang mengejar di puncak."
     },
     {
       "id": "q4",
-      "prompt": "Hitung Position Sizing: Dana Satellite-mu $500 dengan aturan Max Loss 2% ($10) per trade. Kamu merencanakan Entry di $200 dan Stop-Loss di $190 (risiko $10 per lembar). Berapa total nilai dolar pembelian maksimal yang diizinkan aturanmu?",
+      "prompt": "Hitung Position Sizing: Dana Satellite-mu berjumlah $600 dengan batas keras Max Loss per Trade = 2% ($12). Kamu berencana beli Saham Y di harga Entry $150.00 dengan Stop-Loss di $142.00 ($8 risiko per lembar). Berapa nilai dolar pembelian maksimal agar jika kena Stop-Loss kerugianmu tetap terkunci di $12?",
       "options": [
-        "$500 (2.5 lembar) supaya untungnya maksimal",
-        "$200 (1.0 lembar saham)",
-        "$10 (0.05 lembar saham)",
-        "$400 (2.0 lembar saham)"
+        "$600.00 (4.0 lembar) karena jarak Stop-Loss hanya terpaut sekitar -5.3% dari harga beli di layar broker",
+        "$225.00 (1.5 lembar fractional), diperoleh dari ($12 / $8) = 1.5 lembar dikalikan harga Entry $150.00",
+        "$150.00 (1.0 lembar) agar biaya konversi kurs serta spread sesi malam tidak membuat total risiko menembus 2%",
+        "$180.00 (1.2 lembar) dengan syarat target Profit dipasang minimal pada rasio 1:1.5 di dekat Resistance lama"
       ],
       "correctIndex": 1,
-      "explanation": "Jumlah lembar = Max Loss ($10) / Risiko per lembar ($10) = 1.0 lembar. Total nilai beli = 1.0 x $200 = $200. Jika kena SL di $190, kerugianmu tepat $10 (2% dari $500)."
+      "explanation": "Jumlah lembar = Max Loss ($12) / Risiko per lembar ($150 - $142 = $8) = 1.5 lembar. Total uang beli = 1.5 x $150 = $225.00 (sisa $375 tetap sebagai kas penyangga). Jika terkena SL di $142, rugi tepat 1.5 x $8 = $12 (2%)."
     },
     {
       "id": "q5",
-      "prompt": "Dengan disiplin Risk:Reward 1:2 (rugi -1R saat salah, untung +2R saat benar), berapa minimal Win Rate agar sistemmu mencapai titik impas (break-even) secara matematis?",
+      "prompt": "Dalam 20 transaksi simulasi di Paper Trading, seorang pelajar hanya meraih Win Rate 40% (8x menang, 12x kena Stop-Loss), tetapi ia selalu mengunci rugi di -1R ($10) dan target di +2R ($20) tanpa pernah menggeser Stop-Loss. Hasil bersih matematis setelah 20 transaksi tersebut adalah:",
       "options": [
-        "Minimal harus menang 75% dari seluruh transaksi",
-        "Minimal harus menang 50%",
-        "Cukup di atas 33.3% (1 / (1 + 2))",
-        "Minimal harus menang 90%"
+        "Rugi bersih -4R (-$40) karena jumlah kekalahan lebih banyak dibanding kemenangan selama sebulan penuh",
+        "Impas tepat $0 (0R) karena titik break-even matematis dari rasio Risk:Reward 1:2 berada di Win Rate 40%",
+        "Rugi tipis -2R (-$20) akibat target +2R membutuhkan minimal 50% kemenangan agar saldo tidak menyusut",
+        "Untung bersih +4R (+$40), karena 8 x $20 (+$160) dikurangi 12 x $10 (-$120) masih di atas titik impas 33.3%"
       ],
-      "correctIndex": 2,
-      "explanation": "Rumus Break-Even Win Rate adalah 1 / (1 + R). Pada R = 2, break-even adalah 1/3 = 33.3%. Dengan win rate 40% saja kamu sudah profit bersih +2R tiap 10 trade."
+      "correctIndex": 3,
+      "explanation": "Rumus Break-Even Win Rate untuk R:R 1:2 adalah 1/(1+2) = 33.3%. Dengan Win Rate 40% pada 20 trade: 8 menang (+16R) dikurangi 12 kalah (-12R) = profit bersih +4R (+$40)."
     },
     {
       "id": "q6",
-      "prompt": "Mengapa menuliskan 'Tesis Bear' (3 alasan kenapa pembelianmu bisa salah) di Jurnal sebelum klik Buy sangat membantu melawan Confirmation Bias?",
+      "prompt": "Seorang trader baru mengalami 2 kali kena Stop-Loss beruntun (-$20 total). Merasa kesal dan ingin cepat balik modal malam itu juga, ia langsung masuk ukuran posisi 3x lipat tanpa mengisi Trade Log dan tanpa menunggu candle closed. Menurut panduan Psikologi & Layer Memory, obat sistemik wajibnya adalah:",
       "options": [
-        "Supaya kamu tidak jadi belajar investasi selamanya",
-        "Memaksa otak melihat risiko dan skenario invalidasi secara objektif sebelum uang masuk, bukan hanya mencari pembenaran dari berita positif",
-        "Karena broker Gotrade mewajibkan upload esai sebelum transaksi",
-        "Agar kamu bisa memperlebar Stop-Loss saat harga turun"
+        "Cooling-off rule: berhenti membuka posisi baru selama 3-7 hari sambil mengaudit penyebab SL di Trade Log (post-mortem)",
+        "Mengubah target profit dari 1:2 menjadi 1:3 agar satu kemenangan malam berikutnya langsung menutup kerugian ganda sebelumnya",
+        "Mengganti saham ke instrumen bervolatilitas di atas 50% agar pergerakan harga harian cukup lebar untuk cepat impas",
+        "Menghapus order Stop-Loss otomatis di broker dan memantaunya manual di grafik 5 menit sampai harga berbalik ke modal"
       ],
-      "correctIndex": 1,
-      "explanation": "Memaksa debat Bull vs Bear sebelum entry menetralkan bias jatuh cinta pada saham tertentu dan memastikan kamu sudah punya batas invalidasi yang jelas."
+      "correctIndex": 0,
+      "explanation": "Gejala tersebut adalah Revenge Trading dipicu oleh Loss Aversion. Obat sistemiknya adalah Cooling-off rule (berhenti 3-7 hari setelah 2 loss beruntun) dan post-mortem jujur di Trade Log."
     }
   ]
 }

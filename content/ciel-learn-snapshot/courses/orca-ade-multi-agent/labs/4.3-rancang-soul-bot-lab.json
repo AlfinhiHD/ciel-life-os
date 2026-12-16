@@ -4,10 +4,32 @@
   "prompt": "Perbaiki draf SOUL.md yang masih berbahaya dan terlalu umum di bawah ini untuk Orca Bot bernama 'BugGuard' yang terhubung ke Linear dan Slack. Lengkapi identitas & target repo, aturan wajib Git Worktree baru + Pull Request (dilarang push langsung ke main), aturan update MEMORY.md, pembatasan permission (matikan Full Access untuk channel publik), serta strategi model & fallback kuota.",
   "starterSql": "# SOUL.md - BugGuard\n\nTugas: Cari bug di proyek lalu langsung perbaiki dan push ke main.\nPermission: Full access untuk semua orang di channel Slack #general.\nCatatan: Selalu tanya ulang struktur repo di setiap chat baru.",
   "expectedHints": [
-    "Tetapkan peran, cakupan repo spesifik, dan trigger resmi (misalnya hanya tiket Linear berlabel bug atau mention dari daftar user terverifikasi).",
-    "Wajibkan setiap perubahan kode dijalankan lewat Worker di Git worktree terpisah dan hasilnya diajukan sebagai Pull Request (PR) untuk review manusia—dilarang push langsung ke branch main.",
-    "Matikan Full Access Mode untuk channel publik/multi-user; batasi direktori dan daftar perintah berbahaya (misal larangan hapus file di luar repo atau ubah .env produksi).",
-    "Tambahkan aturan pembaruan MEMORY.md: bot mencatat pola bug berulang, command test repo, dan keputusan teknis agar sesi berikutnya tidak mengulang konteks dari nol.",
-    "Cantumkan strategi hemat kuota / fallback: misalnya pakai model pintar untuk investigasi akar masalah, delegasikan perbaikan rutin ke worker hemat, dan siapkan fallback ke akun provider cadangan jika limit habis."
+    "Tetapkan peran, cakupan repo spesifik, dan trigger resmi (misalnya hanya tiket Linear berlabel bug atau mention dari user yang masuk daftar izin).",
+    "Wajibkan setiap perubahan kode dijalankan lewat Worker di Git worktree terpisah dan hasilnya diajukan sebagai Pull Request (PR) untuk review manusia. Dilarang keras push langsung ke branch main.",
+    "Matikan Full Access Mode untuk channel publik/multi-user; batasi direktori kerja dan larang perintah destruktif atau akses ke file .env produksi.",
+    "Tambahkan aturan pembaruan MEMORY.md: bot mencatat pola bug berulang, command tes repo, dan keputusan teknis agar sesi berikutnya tidak mengulang konteks dari nol.",
+    "Cantumkan strategi hemat kuota dan fallback: misalnya pakai model pintar untuk investigasi akar masalah, delegasikan perbaikan rutin ke worker hemat, serta aktifkan fallback ke akun provider cadangan jika limit habis."
+  ],
+  "checks": [
+    {
+      "label": "Panjang SOUL.md memadai dan telah ditulis ulang dari template awal (min 220 karakter)",
+      "minLength": 220
+    },
+    {
+      "label": "Mewajibkan Worker bekerja di Git Worktree terpisah dan mengajukan Pull Request (PR)",
+      "mustMatch": "(worktree[\\s\\S]*pull\\s*request|worktree[\\s\\S]*\\bpr\\b|pull\\s*request[\\s\\S]*worktree)"
+    },
+    {
+      "label": "Melarang push atau commit langsung ke branch main",
+      "mustMatch": "(dilarang|jangan|larang|tidak boleh|never|prohibit)[\\s\\S]{0,60}(push|commit|merge)[\\s\\S]{0,40}main"
+    },
+    {
+      "label": "Mematikan Full Access pada channel Slack publik/umum",
+      "mustMatch": "(matikan|nonaktif|disable|dilarang|jangan|no)[\\s\\S]{0,50}full\\s*access"
+    },
+    {
+      "label": "Menyertakan aturan pembaruan MEMORY.md serta strategi kuota/fallback provider",
+      "mustMatch": "MEMORY\\.md[\\s\\S]*(fallback|kuota|quota|limit|cadangan|multi-akun)|(fallback|kuota|quota|limit|cadangan|multi-akun)[\\s\\S]*MEMORY\\.md"
+    }
   ]
 }

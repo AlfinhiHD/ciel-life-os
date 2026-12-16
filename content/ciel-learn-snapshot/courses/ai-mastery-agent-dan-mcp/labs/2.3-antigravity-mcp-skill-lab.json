@@ -1,12 +1,34 @@
 {
   "id": "2.3",
   "title": "Lab Praktik: Susun mcp_config.json Antigravity & Guardrail SKILL.md",
-  "prompt": "Lengkapi konfigurasi mcp_config.json Google Antigravity di bawah agar mendukung (1) 1 Remote Streamable HTTP MCP (mis. https://mcp.tradingview.com/mcp dengan OAuth 2.1) dan (2) 1 Local Stdio MCP gratis via uvx, lalu tambahkan komentar checklist keamanan (Needs approval & larangan simpan API key di chat).",
+  "prompt": "Lengkapi konfigurasi mcp_config.json Google Antigravity di bawah agar valid JSON dan memuat: (1) Remote Streamable HTTP MCP resmi TradingView (https://mcp.tradingview.com/mcp) dengan OAuth 2.1 tanpa API key hardcoded, dan (2) Local Stdio MCP gratis berbasis uvx (tradingmcp-local). Pastikan tidak ada token rahasia ditempel langsung ke JSON.",
   "starterSql": "{\n  \"mcpServers\": {\n    \"tradingview-official\": {\n      \"url\": \"TODO_REMOTE_MCP_URL\"\n    }\n  }\n}",
   "expectedHints": [
-    "Isi url Remote Streamable HTTP dengan endpoint resmi: \"https://mcp.tradingview.com/mcp\" (autentikasi lewat OAuth 2.1, tanpa API key di JSON).",
-    "Tambahkan entri kedua untuk Local Stdio MCP (contoh: \"tradingmcp-local\": { \"command\": \"uvx\", \"args\": [\"tradingmcp\"] }) dan pilih salah satu saja yang diaktifkan sesuai kebutuhan (prinsip 1 tool per organ).",
-    "Simpan di C:\\Users\\<USER>\\.gemini\\config\\mcp_config.json (Windows) atau ~/.gemini/config/mcp_config.json (macOS/Linux), lalu cek status di menu (...) > MCP Servers.",
-    "Kunci aturan keamanan: semua tool tulis/ubah/kirim wajib berstatus \"Needs approval\" (Allow once), jangan pernah \"Always allow\", dan kredensial sensitif dilarang masuk kolom chat."
+    "Ganti TODO_REMOTE_MCP_URL menjadi endpoint Streamable HTTP resmi: \"https://mcp.tradingview.com/mcp\" (autentikasi berjalan via OAuth 2.1).",
+    "Tambahkan entri Local Stdio MCP kedua di dalam mcpServers, misalnya \"tradingmcp-local\": { \"command\": \"uvx\", \"args\": [\"tradingmcp\"] }.",
+    "Simpan konfigurasi di C:\\Users\\<USER>\\.gemini\\config\\mcp_config.json (Windows) atau ~/.gemini/config/mcp_config.json (macOS/Linux), lalu cek di menu (...) > MCP Servers.",
+    "Aktifkan secukupnya saja (prinsip 1 tool per organ) dan kunci semua tool tulis/ubah di mode \"Needs approval\" (Allow once), jangan pernah \"Always allow\"."
+  ],
+  "checks": [
+    {
+      "label": "Format konfigurasi adalah JSON yang valid dan dapat di-parse",
+      "requireValidJson": true
+    },
+    {
+      "label": "Berisi objek root mcpServers",
+      "mustMatch": "\"mcpServers\"\\s*:"
+    },
+    {
+      "label": "Menyertakan Remote MCP resmi https://mcp.tradingview.com/mcp",
+      "mustMatch": "https://mcp\\.tradingview\\.com/mcp"
+    },
+    {
+      "label": "Menyertakan konfigurasi Local Stdio MCP (command + args uvx/npx/python)",
+      "mustMatch": "\"command\"\\s*:\\s*\"(uvx|uv|npx|python|python3)\"[\\s\\S]*\"args\"\\s*:"
+    },
+    {
+      "label": "Tidak menuliskan placeholder TODO atau API key/password terbuka",
+      "mustNotMatch": "(TODO_|sk-[a-zA-Z0-9]{10,}|password\\s*:)"
+    }
   ]
 }

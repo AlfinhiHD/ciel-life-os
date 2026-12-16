@@ -5,6 +5,29 @@
   "starterSql": "SELECT COALESCE(SUM(calories), 0)::int AS calories_in\nFROM health.food_logs\nWHERE user_id = $1;",
   "expectedHints": [
     "Gunakan parameterized $1 untuk user_id",
-    "Filter hari WIB dengan AT TIME ZONE 'Asia/Jakarta'"
+    "Filter hari WIB dengan AT TIME ZONE 'Asia/Jakarta'",
+    "Hitung juga total protein dari health.food_logs"
+  ],
+  "checks": [
+    {
+      "label": "Query menggunakan SELECT dari schema health.food_logs",
+      "mustMatch": "SELECT[\\s\\S]+FROM\\s+health\\.food_logs"
+    },
+    {
+      "label": "Menghitung agregasi protein selain calories",
+      "mustMatch": "protein"
+    },
+    {
+      "label": "Menggunakan parameter aman $1 untuk user_id",
+      "mustMatch": "\\$1"
+    },
+    {
+      "label": "Filter tanggal menggunakan zona waktu Asia/Jakarta",
+      "mustMatch": "Asia/Jakarta"
+    },
+    {
+      "label": "Tidak menyentuh tabel public.* atau operasi destruktif",
+      "mustNotMatch": "(\\bpublic\\.|\\bDROP\\b|\\bDELETE\\b|\\bTRUNCATE\\b)"
+    }
   ]
 }
