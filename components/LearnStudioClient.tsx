@@ -74,11 +74,9 @@ interface MiniChatBubble {
 
 const CATEGORY_FILTERS = [
   "Semua",
-  "Frontend",
-  "Backend & SQL",
-  "System Design",
-  "English Speaking",
-  "Bedah Repo",
+  "Tech",
+  "Finance",
+  "Language",
   "Custom",
 ] as const;
 
@@ -179,7 +177,7 @@ function scoreShadowingTranscript(
 
 const COURSE_ARCHITECT_PROMPT = `Gunakan skill \`course-architect\` untuk membuat kursus baru di D:\\PERSONAL PROJECT\\ciel-learn.
 Topik: [Tulis topik kursus, mis. Next.js App Router & Caching]
-Kategori: [Frontend | Backend & SQL | System Design | English Speaking | Bedah Repo | Custom]
+Kategori: [Tech | Finance | Language | Custom]
 Target Due Date: [YYYY-MM-DD]
 Sertakan:
 - Update catalog.json & courses/<slug>/course.json
@@ -202,33 +200,62 @@ function createStarterNote(
   };
 }
 
+function isTechCategory(c: string): boolean {
+  return (
+    c === "tech" ||
+    c.includes("frontend") ||
+    c.includes("backend") ||
+    c.includes("database") ||
+    c.includes("sql") ||
+    c.includes("postgres") ||
+    c.includes("system") ||
+    c.includes("arch") ||
+    c.includes("react") ||
+    c.includes("repo") ||
+    c.includes("coding") ||
+    c.includes("ai") ||
+    c.includes("devops")
+  );
+}
+
+function isFinanceCategory(c: string): boolean {
+  return (
+    c === "finance" ||
+    c.includes("finance") ||
+    c.includes("invest") ||
+    c.includes("trad") ||
+    c.includes("stock") ||
+    c.includes("saham") ||
+    c.includes("etf") ||
+    c.includes("keuangan")
+  );
+}
+
+function isLanguageCategory(c: string): boolean {
+  return (
+    c === "language" ||
+    c.includes("language") ||
+    c.includes("english") ||
+    c.includes("speaking") ||
+    c.includes("bahasa")
+  );
+}
+
 function matchesCategoryFilter(rawCategory: string, filter: CategoryFilter): boolean {
   if (filter === "Semua") return true;
   const c = rawCategory.trim().toLowerCase();
   switch (filter) {
-    case "Frontend":
-      return c === "frontend" || c.includes("frontend") || c.includes("react");
-    case "Backend & SQL":
-      return (
-        c === "backend & sql" ||
-        c === "database" ||
-        c === "backend" ||
-        c.includes("sql") ||
-        c.includes("postgres")
-      );
-    case "System Design":
-      return c === "system design" || c.includes("system") || c.includes("arch");
-    case "English Speaking":
-      return (
-        c === "english speaking" ||
-        c === "language" ||
-        c.includes("english") ||
-        c.includes("speaking")
-      );
-    case "Bedah Repo":
-      return c === "bedah repo" || c.includes("repo");
+    case "Tech":
+      return isTechCategory(c);
+    case "Finance":
+      return isFinanceCategory(c);
+    case "Language":
+      return isLanguageCategory(c);
     case "Custom":
-      return c === "custom";
+      return (
+        c === "custom" ||
+        (!isTechCategory(c) && !isFinanceCategory(c) && !isLanguageCategory(c))
+      );
     default:
       return true;
   }
@@ -236,9 +263,10 @@ function matchesCategoryFilter(rawCategory: string, filter: CategoryFilter): boo
 
 function formatCategoryLabel(rawCategory: string): string {
   const c = rawCategory.trim().toLowerCase();
-  if (c === "database") return "Backend & SQL";
-  if (c === "language") return "English Speaking";
-  return rawCategory;
+  if (isFinanceCategory(c)) return "Finance";
+  if (isLanguageCategory(c)) return "Language";
+  if (isTechCategory(c)) return "Tech";
+  return rawCategory || "Custom";
 }
 
 function isSqlCourse(course: LearnCatalogEntry): boolean {
@@ -352,6 +380,24 @@ function CourseCoverVisual({ course }: { course: LearnCatalogEntry }) {
 
   const cat = course.category.toLowerCase();
   const slug = course.slug.toLowerCase();
+
+  if (
+    isFinanceCategory(cat) ||
+    slug.includes("saham") ||
+    slug.includes("stock") ||
+    slug.includes("trading")
+  ) {
+    return (
+      <>
+        <img
+          src="/assets/learn-stocks-cover.jpg"
+          alt={course.title}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/25 pointer-events-none" />
+      </>
+    );
+  }
 
   if (slug.includes("ai-mastery") || slug.includes("llm") || slug.includes("agent")) {
     return (
@@ -1122,7 +1168,7 @@ export function LearnStudioClient({
   const [genModalOpen, setGenModalOpen] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [genTopic, setGenTopic] = useState("");
-  const [genCategory, setGenCategory] = useState<string>("Frontend");
+  const [genCategory, setGenCategory] = useState<string>("Tech");
   const [genLevel, setGenLevel] = useState<string>("Menengah");
   const [genDueDate, setGenDueDate] = useState<string>(() =>
     new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
@@ -2716,11 +2762,9 @@ export function LearnStudioClient({
                       onChange={(e) => setGenCategory(e.target.value)}
                       className="w-full rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-2.5 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
                     >
-                      <option value="Frontend">Frontend</option>
-                      <option value="Backend & SQL">Backend &amp; SQL</option>
-                      <option value="System Design">System Design</option>
-                      <option value="English Speaking">English Speaking</option>
-                      <option value="Bedah Repo">Bedah Repo</option>
+                      <option value="Tech">Tech</option>
+                      <option value="Finance">Finance</option>
+                      <option value="Language">Language</option>
                       <option value="Custom">Custom</option>
                     </select>
                   </div>

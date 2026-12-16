@@ -1,0 +1,69 @@
+{
+  "id": "3.4",
+  "title": "Kuis 2: TradingView, Fundamental SEC & Katalis Earnings",
+  "passingScore": 75,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Mengapa aturan 'tunggu candle Daily closed' sangat penting saat menganalisis saham AS dari Indonesia?",
+      "options": [
+        "Karena TradingView tidak bisa menampilkan warna candle sebelum tutup",
+        "Karena candle yang masih berjalan (forming) masih bisa berbalik arah sebelum sesi 16:00 ET berakhir; mengecek candle closed di pagi WIB menghindari sinyal palsu dan begadang",
+        "Karena aplikasi Gotrade hanya menerima order setelah candle closed",
+        "Karena candle closed menjamin harga besok pasti naik"
+      ],
+      "correctIndex": 1,
+      "explanation": "Candle yang belum tutup bisa membentuk ekor panjang dan berbalik merah sebelum penutupan bursa. Menunggu candle Daily closed memberi sinyal yang matang tanpa harus begadang."
+    },
+    {
+      "id": "q2",
+      "prompt": "Pada laporan keuangan SEC 10-Q perusahaan ritel/konsumer seperti Apple, mengapa pertumbuhan kuartal harus dibandingkan secara YoY (Year-over-Year) dan bukan QoQ (kuartal sebelumnya)?",
+      "options": [
+        "Karena data kuartal sebelumnya biasanya disembunyikan oleh SEC",
+        "Karena bisnis memiliki pola musiman (contoh: Q1 Apple berakhir Desember selalu melonjak karena musim liburan), sehingga membandingkan Q2 dengan Q1 akan menyesatkan",
+        "Karena angka YoY selalu terlihat lebih kecil",
+        "Karena perusahaan AS hanya melapor 1 kali dalam 2 tahun"
+      ],
+      "correctIndex": 1,
+      "explanation": "Perbandingan YoY membandingkan kuartal yang sama di tahun berbeda (mis. Q2 2026 vs Q2 2025) sehingga bebas dari distorsi musiman."
+    },
+    {
+      "id": "q3",
+      "prompt": "Kamu melihat di laporan SEC 10-Q bahwa Net Income (laba bersih) sebuah perusahaan lebih besar daripada Operating Income (laba operasional). Apa maknanya?",
+      "options": [
+        "Perusahaan tersebut pasti membayar pajak 0% selamanya",
+        "Ada pemasukan di luar bisnis inti operasional (seperti gain investasi atau item pajak satu kali/one-off) yang mengangkat laba bersih, sehingga perlu dicek lebih teliti",
+        "Terjadi kesalahan ketik di seluruh laporan keuangan SEC",
+        "Harga sahamnya otomatis akan naik 2 kali lipat besok"
+      ],
+      "correctIndex": 1,
+      "explanation": "Normalnya Net Income lebih kecil dari Operating Income setelah dipotong pajak. Jika lebih besar, itu petunjuk adanya non-operating gain atau one-off item (seperti kasus Q1 FY2027 NVDA)."
+    },
+    {
+      "id": "q4",
+      "prompt": "Saham X berharga $120/lembar sementara Saham Y berharga $330/lembar. Pernyataan mana yang benar secara faktual?",
+      "options": [
+        "Saham X pasti jauh lebih murah valuasinya dibanding Saham Y",
+        "Harga per lembar sendirian tidak menentukan murah atau mahalnya perusahaan; harus dibandingkan lewat Market Cap dan rasio terhadap laba (seperti P/E Ratio)",
+        "Saham Y pasti perusahaan yang lebih kecil karena harganya lebih tinggi",
+        "Investor pemula wajib membeli saham yang harganya di bawah $50"
+      ],
+      "correctIndex": 1,
+      "explanation": "Jumlah saham beredar berbeda-beda (termasuk akibat stock split). Ukuran bisnis diukur dari Market Cap, dan valuasi relatifnya diukur terhadap laba/arus kas seperti P/E Ratio."
+    },
+    {
+      "id": "q5",
+      "prompt": "Kamu memegang saham dengan rencana Stop-Loss di $95, lalu malamnya perusahaan merilis laporan Earnings yang mengecewakan sehingga besoknya pasar langsung dibuka (gap down) di $84. Apa yang terjadi?",
+      "options": [
+        "Broker wajib menanggung selisihnya dan tetap membelimu di $95",
+        "Stop-Loss berubah menjadi order jual di harga pasar yang tersedia ($84), sehingga kerugian aktual jauh lebih besar dari rencana—itulah risiko menahan posisi baru menjelang Earnings",
+        "Order Stop-Loss otomatis menaikkan harga kembali ke $95",
+        "Saham tersebut tidak bisa rugi di atas 5%"
+      ],
+      "correctIndex": 1,
+      "explanation": "Stop-Loss adalah rencana batas rugi, bukan jaminan harga eksekusi saat pasar mengalami overnight gap melewati harga stop."
+    }
+  ]
+}

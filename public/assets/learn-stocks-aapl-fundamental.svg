@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480">
+  <rect width="960" height="480" fill="#15131A" rx="16"/>
+  <text x="72" y="32" fill="#F5F1E8" font-size="18" font-weight="700" font-family="system-ui,sans-serif">Fundamental Apple Inc. (AAPL) — 5 Tahun Fiskal (FY2022–FY2026)</text>
+  <text x="72" y="53" fill="#9B94AB" font-size="12" font-family="system-ui,sans-serif">Sumber resmi: SEC EDGAR Form 10-K (CIK 0000320193, filed 3 Nov 2026) · Revenue &amp; Net Income ($ Miliar) vs Margin (%)</text>
+  <!-- Legend -->
+  <rect x="72" y="62" width="12" height="10" rx="2" fill="#76A9FA"/><text x="89" y="71" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Revenue ($B)</text>
+  <rect x="187" y="62" width="12" height="10" rx="2" fill="#67C587"/><text x="204" y="71" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Net Income ($B)</text>
+  <line x1="317" y1="67" x2="337" y2="67" stroke="#EBD282" stroke-width="2.6"/><text x="343" y="71" fill="#EBD282" font-size="11" font-family="system-ui,sans-serif">Gross Margin (%)</text>
+  <line x1="462" y1="67" x2="482" y2="67" stroke="#B695F8" stroke-width="2.6"/><text x="488" y="71" fill="#B695F8" font-size="11" font-family="system-ui,sans-serif">Operating Margin (%)</text>
+  <rect x="72" y="82" width="816" height="316" fill="#1D1A24" rx="8"/>
+  <line x1="72" y1="398.0" x2="888" y2="398.0" stroke="#2C2836" stroke-width="1"/>
+  <text x="62" y="402.0" text-anchor="end" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">$0B</text>
+  <text x="898" y="402.0" text-anchor="start" fill="#EBD282" font-size="11" font-family="system-ui,sans-serif">0%</text>
+  <line x1="72" y1="334.8" x2="888" y2="334.8" stroke="#2C2836" stroke-width="1"/>
+  <text x="62" y="338.8" text-anchor="end" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">$96B</text>
+  <text x="898" y="338.8" text-anchor="start" fill="#EBD282" font-size="11" font-family="system-ui,sans-serif">20%</text>
+  <line x1="72" y1="271.6" x2="888" y2="271.6" stroke="#2C2836" stroke-width="1"/>
+  <text x="62" y="275.6" text-anchor="end" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">$192B</text>
+  <text x="898" y="275.6" text-anchor="start" fill="#EBD282" font-size="11" font-family="system-ui,sans-serif">40%</text>
+  <line x1="72" y1="208.4" x2="888" y2="208.4" stroke="#2C2836" stroke-width="1"/>
+  <text x="62" y="212.4" text-anchor="end" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">$288B</text>
+  <text x="898" y="212.4" text-anchor="start" fill="#EBD282" font-size="11" font-family="system-ui,sans-serif">60%</text>
+  <line x1="72" y1="145.2" x2="888" y2="145.2" stroke="#2C2836" stroke-width="1"/>
+  <text x="62" y="149.2" text-anchor="end" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">$384B</text>
+  <text x="898" y="149.2" text-anchor="start" fill="#EBD282" font-size="11" font-family="system-ui,sans-serif">80%</text>
+  <line x1="72" y1="82.0" x2="888" y2="82.0" stroke="#2C2836" stroke-width="1"/>
+  <text x="62" y="86.0" text-anchor="end" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">$480B</text>
+  <text x="898" y="86.0" text-anchor="start" fill="#EBD282" font-size="11" font-family="system-ui,sans-serif">100%</text>
+  <rect x="104.6" y="138.4" width="46.0" height="259.6" rx="5" fill="#76A9FA" fill-opacity="0.85"/>
+  <text x="127.6" y="131.4" text-anchor="middle" fill="#76A9FA" font-size="11" font-weight="700" font-family="system-ui,sans-serif">$394.3B</text>
+  <rect x="156.6" y="332.3" width="46.0" height="65.7" rx="5" fill="#67C587" fill-opacity="0.88"/>
+  <text x="179.6" y="325.3" text-anchor="middle" fill="#67C587" font-size="11" font-weight="700" font-family="system-ui,sans-serif">$99.8B</text>
+  <text x="153.6" y="418" text-anchor="middle" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">FY2022</text>
+  <text x="153.6" y="434" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">EPS $6.11</text>
+  <rect x="267.8" y="145.7" width="46.0" height="252.3" rx="5" fill="#76A9FA" fill-opacity="0.85"/>
+  <text x="290.8" y="138.7" text-anchor="middle" fill="#76A9FA" font-size="11" font-weight="700" font-family="system-ui,sans-serif">$383.3B</text>
+  <rect x="319.8" y="334.1" width="46.0" height="63.9" rx="5" fill="#67C587" fill-opacity="0.88"/>
+  <text x="342.8" y="327.1" text-anchor="middle" fill="#67C587" font-size="11" font-weight="700" font-family="system-ui,sans-serif">$97.0B</text>
+  <text x="316.8" y="418" text-anchor="middle" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">FY2023</text>
+  <text x="316.8" y="434" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">EPS $6.13</text>
+  <rect x="431.0" y="140.6" width="46.0" height="257.4" rx="5" fill="#76A9FA" fill-opacity="0.85"/>
+  <text x="454.0" y="133.6" text-anchor="middle" fill="#76A9FA" font-size="11" font-weight="700" font-family="system-ui,sans-serif">$391.0B</text>
+  <rect x="483.0" y="336.3" width="46.0" height="61.7" rx="5" fill="#67C587" fill-opacity="0.88"/>
+  <text x="506.0" y="329.3" text-anchor="middle" fill="#67C587" font-size="11" font-weight="700" font-family="system-ui,sans-serif">$93.7B</text>
+  <text x="480.0" y="418" text-anchor="middle" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">FY2024</text>
+  <text x="480.0" y="434" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">EPS $6.08</text>
+  <rect x="594.2" y="124.0" width="46.0" height="274.0" rx="5" fill="#76A9FA" fill-opacity="0.85"/>
+  <text x="617.2" y="117.0" text-anchor="middle" fill="#76A9FA" font-size="11" font-weight="700" font-family="system-ui,sans-serif">$416.2B</text>
+  <rect x="646.2" y="324.3" width="46.0" height="73.7" rx="5" fill="#67C587" fill-opacity="0.88"/>
+  <text x="669.2" y="317.3" text-anchor="middle" fill="#67C587" font-size="11" font-weight="700" font-family="system-ui,sans-serif">$112.0B</text>
+  <text x="643.2" y="418" text-anchor="middle" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">FY2025</text>
+  <text x="643.2" y="434" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">EPS $7.46</text>
+  <rect x="757.4" y="82.8" width="46.0" height="315.2" rx="5" fill="#76A9FA" fill-opacity="0.85"/>
+  <text x="780.4" y="75.8" text-anchor="middle" fill="#76A9FA" font-size="11" font-weight="700" font-family="system-ui,sans-serif">$478.8B</text>
+  <rect x="809.4" y="311.0" width="46.0" height="87.0" rx="5" fill="#67C587" fill-opacity="0.88"/>
+  <text x="832.4" y="304.0" text-anchor="middle" fill="#67C587" font-size="11" font-weight="700" font-family="system-ui,sans-serif">$132.2B</text>
+  <text x="806.4" y="418" text-anchor="middle" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">FY2026</text>
+  <text x="806.4" y="434" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">EPS $8.98</text>
+  <path d="M153.6,261.2 L316.8,258.6 L480.0,252.0 L643.2,249.8 L806.4,243.8" fill="none" stroke="#EBD282" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="153.6" cy="261.2" r="4" fill="#EBD282" stroke="#15131A" stroke-width="1.5"/><text x="153.6" y="251.2" text-anchor="middle" fill="#EBD282" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">43.3%</text><circle cx="316.8" cy="258.6" r="4" fill="#EBD282" stroke="#15131A" stroke-width="1.5"/><text x="316.8" y="248.6" text-anchor="middle" fill="#EBD282" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">44.1%</text><circle cx="480.0" cy="252.0" r="4" fill="#EBD282" stroke="#15131A" stroke-width="1.5"/><text x="480.0" y="242.0" text-anchor="middle" fill="#EBD282" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">46.2%</text><circle cx="643.2" cy="249.8" r="4" fill="#EBD282" stroke="#15131A" stroke-width="1.5"/><text x="643.2" y="239.8" text-anchor="middle" fill="#EBD282" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">46.9%</text><circle cx="806.4" cy="243.8" r="4" fill="#EBD282" stroke="#15131A" stroke-width="1.5"/><text x="806.4" y="233.8" text-anchor="middle" fill="#EBD282" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">48.8%</text>
+  <path d="M153.6,302.3 L316.8,303.8 L480.0,298.5 L643.2,296.9 L806.4,293.7" fill="none" stroke="#B695F8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="153.6" cy="302.3" r="4" fill="#B695F8" stroke="#15131A" stroke-width="1.5"/><text x="153.6" y="318.3" text-anchor="middle" fill="#B695F8" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">30.3%</text><circle cx="316.8" cy="303.8" r="4" fill="#B695F8" stroke="#15131A" stroke-width="1.5"/><text x="316.8" y="319.8" text-anchor="middle" fill="#B695F8" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">29.8%</text><circle cx="480.0" cy="298.5" r="4" fill="#B695F8" stroke="#15131A" stroke-width="1.5"/><text x="480.0" y="314.5" text-anchor="middle" fill="#B695F8" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">31.5%</text><circle cx="643.2" cy="296.9" r="4" fill="#B695F8" stroke="#15131A" stroke-width="1.5"/><text x="643.2" y="312.9" text-anchor="middle" fill="#B695F8" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">32.0%</text><circle cx="806.4" cy="293.7" r="4" fill="#B695F8" stroke="#15131A" stroke-width="1.5"/><text x="806.4" y="309.7" text-anchor="middle" fill="#B695F8" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">33.0%</text>
+  <text x="72" y="464" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Catatan faktual: Revenue FY2026 naik +15.1% YoY menjadi $478.8B, Gross Margin ekspansi konsisten 43.3% -&gt; 48.8%, EPS $8.98.</text>
+</svg>

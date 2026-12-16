@@ -121,6 +121,26 @@ test("getCourseBundleWithContents preloads course detail and all item contents",
       `Expected preloaded content for ${item.file}`
     );
   }
+
+  const stocksCourse = await getCourseBundleWithContents("saham-as-dari-nol");
+  assert.equal(stocksCourse.course.slug, "saham-as-dari-nol");
+  const stockItems = stocksCourse.course.tracks.flatMap((t) => t.items);
+  assert.equal(stockItems.length, 21);
+  for (const item of stockItems) {
+    const content = stocksCourse.itemsContent[item.file];
+    assert.ok(typeof content === "string" && content.length > 50, `Expected content for ${item.file}`);
+    if (item.type === "article") {
+      const blocks = parseMarkdownBlocks(content);
+      assert.ok(blocks.some((b) => b.kind === "analogy"), `${item.file} includes analogy card`);
+      assert.ok(blocks.some((b) => b.kind === "diagram"), `${item.file} includes inline diagram`);
+      for (const b of blocks) {
+        if (b.kind === "image" && b.src.startsWith("/assets/")) {
+          const diskPath = path.join(process.cwd(), "public", b.src.replace(/^\//, ""));
+          assert.ok(fs.existsSync(diskPath), `Missing image asset ${diskPath} referenced in ${item.file}`);
+        }
+      }
+    }
+  }
 });
 
 test("normalizePgConnectionString upgrades require/prefer/verify-ca sslmode to verify-full", () => {

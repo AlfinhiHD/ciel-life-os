@@ -1,0 +1,81 @@
+{
+  "id": "6.4",
+  "title": "Ujian Akhir Study Case: Integrasi Fundamental, Teknikal & Risiko",
+  "passingScore": 75,
+  "durationSeconds": 420,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Berdasarkan Study Case aktual per pertengahan Desember 2026, mengapa AAPL dinilai memiliki struktur teknikal yang jauh lebih sehat daripada NVDA meskipun pertumbuhan Revenue YoY NVDA (+103%) jauh lebih tinggi?",
+      "options": [
+        "Karena Apple memiliki harga per lembar lebih tinggi daripada NVIDIA",
+        "Karena AAPL masih berada di atas MA200 ($309.30) dalam tren primer naik dan hanya pullback sehat ~8-9%, sedangkan NVDA berada dalam downtrend curam (-49% dari puncak) jauh di bawah MA20, MA50, dan MA200",
+        "Karena NVIDIA mengalami kerugian operasional di Q3 FY2027",
+        "Karena AAPL tidak memiliki risiko penurunan harga sama sekali"
+      ],
+      "correctIndex": 1,
+      "explanation": "Pertumbuhan omzet masa lalu (kaca spion) tidak mengalahkan realitas tren harga saat ini. AAPL mempertahankan struktur primer di atas MA200, sedangkan NVDA masih dalam fase downtrend (LH/LL)."
+    },
+    {
+      "id": "q2",
+      "prompt": "Dalam Study Case AAPL (Skenario B: Entry $328, Stop-Loss $314, Target $356), kamu memiliki modal Satellite $500 dengan aturan Max Loss 2% ($10). Berapa nilai dolar pembelian yang paling tepat?",
+      "options": [
+        "$500 penuh agar cepat profit",
+        "Sekitar $234 (~0.71 lembar fractional share di Gotrade), karena risiko per lembar $14 sehingga $10 / $14 = 0.714 lembar",
+        "$50 karena hanya boleh beli 10% modal",
+        "$328 (tepat 1 lembar penuh tanpa peduli batas rugi)"
+      ],
+      "correctIndex": 1,
+      "explanation": "Risiko per lembar = $328 - $314 = $14. Untuk menjaga rugi maksimal di $10, jumlah beli = $10 / $14 = 0.714 lembar (x $328 ≈ $234). Jika kena SL, kerugianmu tetap terkunci ~$10."
+    },
+    {
+      "id": "q3",
+      "prompt": "Pada Study Case AAPL, jika ternyata candle Daily (1D) jebol dan CLOSED di bawah zona Support $325 dengan volume jual besar, apa tindakan yang paling sesuai rencana?",
+      "options": [
+        "Tetap beli karena sekarang lebih murah lagi",
+        "SKIP dulu — jangan memaksakan entry, dan pindahkan pantauan ke level Support kuat berikutnya di sekitar MA200 ($309.30)",
+        "Geser Stop-Loss ke $250 agar tidak tersentuh",
+        "Ubah timeframe ke 1 menit untuk mencari sinyal beli cepat"
+      ],
+      "correctIndex": 1,
+      "explanation": "Jika syarat pantulan di Support $325 batal (jebol dengan candle closed + volume), aturan disiplin adalah SKIP dan menunggu reaksi pasar di zona pertahanan berikutnya (MA200)."
+    },
+    {
+      "id": "q4",
+      "prompt": "Dalam Study Case NVDA (volatilitas tahunan 51.8%, drawdown -49.2% per Des 2026), kondisi apa yang harus ditunggu SEBELUM mempertimbangkan entry baru?",
+      "options": [
+        "Cukup tunggu RSI menyentuh 30 lalu langsung beli penuh",
+        "Tunggu fase stabilisasi (berhenti cetak Lower Low), terjadi Break of Structure / reclaim MA20, dan tetap gunakan ukuran posisi lebih kecil sesuai volatilitas tinggi",
+        "Beli tepat 1 hari sebelum rilis laporan Earnings berikutnya",
+        "Jual seluruh Core ETF VOO untuk melakukan Average Down di NVDA"
+      ],
+      "correctIndex": 1,
+      "explanation": "Jangan menangkap pisau jatuh. Tunggu struktur harga berhenti mencetak lower low, mulai pulih (BOS/reclaim MA20), dan kecilkan ukuran posisi karena volatilitasnya >3x ETF VOO."
+    },
+    {
+      "id": "q5",
+      "prompt": "Pada laporan SEC 10-Q NVIDIA Q1 FY2027, tercatat Operating Margin 65.6% sedangkan Net Margin 71.5%. Mengapa analis fundamental memberi tanda catatan khusus pada angka tersebut?",
+      "options": [
+        "Karena itu berarti perusahaan pasti akan bangkrut",
+        "Karena Net Income lebih tinggi daripada Operating Income, menandakan adanya keuntungan non-operasional (one-off gain) di luar bisnis inti",
+        "Karena angka 71.5% pasti salah hitung oleh SEC",
+        "Karena berarti pajak perusahaan selalu negatif setiap tahun"
+      ],
+      "correctIndex": 1,
+      "explanation": "Normalnya Net Margin lebih kecil dari Operating Margin akibat beban pajak. Jika lebih besar, ada kontribusi non-operasional seperti gain investasi atau kredit pajak satu kali."
+    },
+    {
+      "id": "q6",
+      "prompt": "Dalam arsitektur 4 Organ (Eyes, Brains, Hands, Memory) saat memakai AI & TradingMCP untuk riset saham, peran mana yang paling sering diabaikan pemula padahal paling krusial untuk bertahan jangka panjang?",
+      "options": [
+        "Memasang 10 indikator warna-warni di TradingView",
+        "Memory — mencatat tesis Bull/Bear, emosi, hasil R, dan post-mortem di jurnal agar kesalahan yang sama tidak terus berulang",
+        "Menyerahkan tombol Buy/Sell 100% autopilot ke bot tanpa persetujuan",
+        "Menonton grafik 1 menit setiap malam sampai jam 04:00 WIB"
+      ],
+      "correctIndex": 1,
+      "explanation": "Tanpa Memory (jurnal & evaluasi post-mortem), investor tidak belajar dari pola kesalahannya dan terus mengulang jebakan psikologi yang sama."
+    }
+  ]
+}

@@ -1,0 +1,455 @@
+{
+  "slug": "saham-as-dari-nol",
+  "title": "Saham AS & Trading dari Nol: Dari ETF Gotrade ke Study Case Aktual",
+  "dueDate": "2026-12-30",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-1",
+      "title": "Pondasi dari Nol: Transisi ETF Gotrade ke Saham Satuan",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "Peta Pasar Saham AS, Jam Bursa WIB & Strategi Core-Satellite",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-20",
+          "file": "modules/1.1-peta-pasar-dan-core-satellite.md",
+          "videoUrl": "https://www.youtube.com/watch?v=SH4ELXfLz9U",
+          "timestamps": [
+            {
+              "time": "00:13",
+              "label": "Apa Itu ETF & Paket Saham AS",
+              "videoUrl": "https://www.youtube.com/watch?v=SH4ELXfLz9U&t=13s"
+            },
+            {
+              "time": "07:26",
+              "label": "Mengenal ETF di Aplikasi Gotrade",
+              "videoUrl": "https://www.youtube.com/watch?v=SH4ELXfLz9U&t=446s"
+            },
+            {
+              "time": "08:50",
+              "label": "Perbandingan ETF Populer (S&P 500 vs Nasdaq)",
+              "videoUrl": "https://www.youtube.com/watch?v=SH4ELXfLz9U&t=530s"
+            },
+            {
+              "time": "16:37",
+              "label": "Keuntungan & Kekurangan Gotrade",
+              "videoUrl": "https://www.youtube.com/watch?v=SH4ELXfLz9U&t=997s"
+            }
+          ],
+          "diagram": {
+            "title": "Arsitektur Portofolio Core-Satellite untuk Pemula",
+            "nodes": [
+              { "id": "dca", "label": "Gaji / Dana Bulanan", "tone": "info" },
+              { "id": "core", "label": "Core 80-90% (ETF VOO/QQQM)", "tone": "sage" },
+              { "id": "sat", "label": "Satellite 10-20% (Saham Satuan)", "tone": "amber" },
+              { "id": "risk", "label": "Aturan Stop-Loss & Jurnal", "tone": "primary" }
+            ],
+            "edges": [
+              ["dca", "core"],
+              ["dca", "sat"],
+              ["sat", "risk"]
+            ]
+          }
+        },
+        {
+          "id": "1.2",
+          "title": "ETF (VOO/QQQM), Fund Overlap & Beda Saham Spot vs Forex",
+          "type": "article",
+          "durationMin": 11,
+          "dueDate": "2026-12-20",
+          "file": "modules/1.2-etf-overlap-dan-spot-vs-forex.md",
+          "videoUrl": "https://www.youtube.com/watch?v=AX7DW5m0Q9E",
+          "timestamps": [
+            {
+              "time": "00:27",
+              "label": "Apa Itu ETF & Cara Kerjanya",
+              "videoUrl": "https://www.youtube.com/watch?v=AX7DW5m0Q9E&t=27s"
+            },
+            {
+              "time": "07:05",
+              "label": "Cara Analisis ETF (Expense Ratio & Isi)",
+              "videoUrl": "https://www.youtube.com/watch?v=AX7DW5m0Q9E&t=425s"
+            },
+            {
+              "time": "13:31",
+              "label": "Cara Cek Fund Overlap (VOO vs QQQM)",
+              "videoUrl": "https://www.youtube.com/watch?v=AX7DW5m0Q9E&t=811s"
+            },
+            {
+              "time": "14:46",
+              "label": "Korelasi Portofolio",
+              "videoUrl": "https://www.youtube.com/watch?v=AX7DW5m0Q9E&t=886s"
+            }
+          ]
+        },
+        {
+          "id": "1.3",
+          "title": "Mekanisme Order (Market vs Limit), Spread & Biaya di Gotrade",
+          "type": "article",
+          "durationMin": 10,
+          "dueDate": "2026-12-21",
+          "file": "modules/1.3-mekanisme-order-dan-spread.md",
+          "diagram": {
+            "title": "Alur Eksekusi Order Saham AS",
+            "nodes": [
+              { "id": "plan", "label": "Tentukan Harga & Batas Rugi", "tone": "info" },
+              { "id": "order", "label": "Pilih Limit / Market Order", "tone": "primary" },
+              { "id": "spread", "label": "Cek Bid-Ask Spread & Jam Bursa", "tone": "amber" },
+              { "id": "fill", "label": "Order Tereksekusi (Fill)", "tone": "sage" }
+            ],
+            "edges": [
+              ["plan", "order"],
+              ["order", "spread"],
+              ["spread", "fill"]
+            ]
+          }
+        },
+        {
+          "id": "1.4",
+          "title": "Kuis 1: Pondasi Saham AS, ETF & Mekanisme Order",
+          "type": "quiz",
+          "durationMin": 8,
+          "dueDate": "2026-12-21",
+          "file": "quizzes/1.4-kuis-pondasi.json"
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "TradingView Mastery dari Nol",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "Setup TradingView Gratis & Bedah Layar Superchart Aktual",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-22",
+          "file": "modules/2.1-setup-tradingview-dan-superchart.md",
+          "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8",
+          "timestamps": [
+            {
+              "time": "00:32",
+              "label": "Kenapa Memakai TradingView (Sinkron PC & HP)",
+              "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=32s"
+            },
+            {
+              "time": "01:20",
+              "label": "Menambah Ticker & Memilih Sumber Data Bursa",
+              "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=80s"
+            },
+            {
+              "time": "02:19",
+              "label": "Membuat Shortcut Favorite Toolbar",
+              "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=139s"
+            },
+            {
+              "time": "08:16",
+              "label": "Memilih Timeframe Chart",
+              "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=496s"
+            }
+          ]
+        },
+        {
+          "id": "2.2",
+          "title": "Anatomi Candlestick OHLC & Hierarki Timeframe",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-22",
+          "file": "modules/2.2-anatomi-candlestick-dan-timeframe.md",
+          "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+          "timestamps": [
+            {
+              "time": "09:45",
+              "label": "Cara Membaca Chart & Candlestick (Body & Ekor)",
+              "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs&t=585s"
+            },
+            {
+              "time": "08:16",
+              "label": "Ganti Timeframe di TradingView",
+              "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=496s"
+            }
+          ]
+        },
+        {
+          "id": "2.3",
+          "title": "Tools Wajib TradingView: Trendline, Long Position, Replay & Paper Trading",
+          "type": "article",
+          "durationMin": 11,
+          "dueDate": "2026-12-23",
+          "file": "modules/2.3-tools-wajib-tradingview.md",
+          "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8",
+          "timestamps": [
+            {
+              "time": "03:55",
+              "label": "Menggambar Trendline",
+              "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=235s"
+            },
+            {
+              "time": "04:36",
+              "label": "Setting Bersih Fibonacci Retracement",
+              "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=276s"
+            },
+            {
+              "time": "05:16",
+              "label": "Long & Short Position Tool untuk Ukur R:R",
+              "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=316s"
+            },
+            {
+              "time": "09:08",
+              "label": "Latihan Backtesting dengan Bar Replay (Gratis di 1D)",
+              "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=548s"
+            },
+            {
+              "time": "10:45",
+              "label": "Memasang Price Alert agar Tidak Mantengin Chart",
+              "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=645s"
+            },
+            {
+              "time": "11:45",
+              "label": "Latihan Akun Demo lewat Paper Trading TradingView",
+              "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=705s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "Fundamental Praktis: Memilih Perusahaan Bagus",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "Membaca Laporan Keuangan SEC EDGAR (10-K & 10-Q) Tanpa Pusing",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-24",
+          "file": "modules/3.1-membaca-laporan-keuangan-sec.md",
+          "diagram": {
+            "title": "Alur Laba Perusahaan dari Atas ke Bawah (Income Statement)",
+            "nodes": [
+              { "id": "rev", "label": "Revenue (Omzet)", "tone": "info" },
+              { "id": "gp", "label": "Gross Profit (HPP)", "tone": "amber" },
+              { "id": "op", "label": "Operating Income (R&D/OpEx)", "tone": "primary" },
+              { "id": "ni", "label": "Net Income & Diluted EPS", "tone": "sage" }
+            ],
+            "edges": [
+              ["rev", "gp"],
+              ["gp", "op"],
+              ["op", "ni"]
+            ]
+          }
+        },
+        {
+          "id": "3.2",
+          "title": "Valuasi Dasar: Market Cap, P/E Ratio & Jebakan Harga Murah",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-24",
+          "file": "modules/3.2-valuasi-dasar-pe-dan-market-cap.md"
+        },
+        {
+          "id": "3.3",
+          "title": "Katalis Harga: Earnings Report, Guidance & Filing SEC 8-K",
+          "type": "article",
+          "durationMin": 11,
+          "dueDate": "2026-12-25",
+          "file": "modules/3.3-katalis-earnings-dan-8k.md"
+        },
+        {
+          "id": "3.4",
+          "title": "Kuis 2: TradingView, Fundamental SEC & Katalis Earnings",
+          "type": "quiz",
+          "durationMin": 8,
+          "dueDate": "2026-12-25",
+          "file": "quizzes/3.4-kuis-fundamental.json"
+        }
+      ]
+    },
+    {
+      "id": "track-4",
+      "title": "Teknikal Dasar untuk Timing Masuk",
+      "items": [
+        {
+          "id": "4.1",
+          "title": "Market Structure: Uptrend (HH/HL), Downtrend (LH/LL) & Break of Structure",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-26",
+          "file": "modules/4.1-market-structure-dan-tren.md",
+          "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+          "timestamps": [
+            {
+              "time": "22:36",
+              "label": "Dasar Technical Analysis & 3 Jenis Tren Pasar",
+              "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs&t=1356s"
+            }
+          ]
+        },
+        {
+          "id": "4.2",
+          "title": "Support, Resistance, Trendline & Konfluensi Pullback",
+          "type": "article",
+          "durationMin": 13,
+          "dueDate": "2026-12-26",
+          "file": "modules/4.2-support-resistance-dan-trendline.md",
+          "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+          "timestamps": [
+            {
+              "time": "28:30",
+              "label": "Menentukan Area Support, Resistance & Break-Retest",
+              "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs&t=1710s"
+            }
+          ]
+        },
+        {
+          "id": "4.3",
+          "title": "Indikator Esensial: Moving Average (MA20/50/200), Volume & RSI(14)",
+          "type": "article",
+          "durationMin": 13,
+          "dueDate": "2026-12-27",
+          "file": "modules/4.3-moving-average-volume-dan-rsi.md"
+        }
+      ]
+    },
+    {
+      "id": "track-5",
+      "title": "Money Management, Psikologi & Sistem Jurnal (Memory)",
+      "items": [
+        {
+          "id": "5.1",
+          "title": "Position Sizing, Stop-Loss & Matematika Risk:Reward 1:2",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-28",
+          "file": "modules/5.1-position-sizing-dan-risk-reward.md",
+          "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+          "timestamps": [
+            {
+              "time": "36:29",
+              "label": "Prinsip Money Management & Matematika Risk:Reward 1:2",
+              "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs&t=2189s"
+            }
+          ],
+          "diagram": {
+            "title": "Urutan Sizing Wajib Sebelum Klik Buy",
+            "nodes": [
+              { "id": "sl", "label": "1. Tentukan Stop-Loss (Chart)", "tone": "amber" },
+              { "id": "risk", "label": "2. Tetapkan Max Loss USD (1-2%)", "tone": "primary" },
+              { "id": "qty", "label": "3. Hitung Porsi = Max Loss / Risk", "tone": "info" },
+              { "id": "rr", "label": "4. Cek Target Min 1:2 (atau Skip)", "tone": "sage" }
+            ],
+            "edges": [
+              ["sl", "risk"],
+              ["risk", "qty"],
+              ["qty", "rr"]
+            ]
+          }
+        },
+        {
+          "id": "5.2",
+          "title": "Psikologi Trading, Bias Pemula & Membangun Layer Memory (Jurnal)",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-28",
+          "file": "modules/5.2-psikologi-dan-jurnal-memory.md",
+          "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs",
+          "timestamps": [
+            {
+              "time": "43:22",
+              "label": "Psychology Trading: Disiplin & Fokus ke Skill Dulu",
+              "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs&t=2602s"
+            }
+          ]
+        },
+        {
+          "id": "5.3",
+          "title": "Kuis 3: Teknikal, Money Management & Psikologi",
+          "type": "quiz",
+          "durationMin": 8,
+          "dueDate": "2026-12-28",
+          "file": "quizzes/5.3-kuis-teknikal-risiko.json"
+        }
+      ]
+    },
+    {
+      "id": "track-6",
+      "title": "Study Case Saham Aktual (Des 2026) & Bonus AI Copilot",
+      "items": [
+        {
+          "id": "6.1",
+          "title": "Study Case 1: Bedah Aktual Apple (AAPL) — Pullback di Uptrend Primer",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2026-12-29",
+          "file": "modules/6.1-study-case-aapl-aktual.md",
+          "diagram": {
+            "title": "Checklist 5 Langkah Bedah Saham AAPL",
+            "nodes": [
+              { "id": "f", "label": "1. 10-K FY26: Rev +15.1%, GM 48.8%", "tone": "sage" },
+              { "id": "v", "label": "2. Valuasi: P/E 37x (Premium)", "tone": "amber" },
+              { "id": "t", "label": "3. Teknikal: > MA200 $309, RSI 36", "tone": "info" },
+              { "id": "p", "label": "4. Simulasi Plan 1:2 + Sizing", "tone": "primary" }
+            ],
+            "edges": [
+              ["f", "v"],
+              ["v", "t"],
+              ["t", "p"]
+            ]
+          }
+        },
+        {
+          "id": "6.2",
+          "title": "Study Case 2: Bedah Aktual NVIDIA (NVDA) — Bisnis Meroket vs Saham Turun -49%",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2026-12-29",
+          "file": "modules/6.2-study-case-nvda-aktual.md",
+          "diagram": {
+            "title": "Paradoks NVDA Des 2026: Fundamental vs Harga",
+            "nodes": [
+              { "id": "sec", "label": "SEC 10-Q Q3: Rev +103% YoY", "tone": "sage" },
+              { "id": "px", "label": "Chart: -49.2% & < MA200", "tone": "coral" },
+              { "id": "act", "label": "Keputusan: Watchlist & Tunggu BOS", "tone": "primary" }
+            ],
+            "edges": [
+              ["sec", "act"],
+              ["px", "act"]
+            ]
+          }
+        },
+        {
+          "id": "6.3",
+          "title": "Bonus: Setup TradingMCP & Workflow 4 Organ AI Research Copilot",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-30",
+          "file": "modules/6.3-bonus-tradingmcp-ai-copilot.md",
+          "diagram": {
+            "title": "Arsitektur 4 Organ AI Trading Research",
+            "nodes": [
+              { "id": "eyes", "label": "1. Eyes (TradingView / TradingMCP)", "tone": "info" },
+              { "id": "brains", "label": "2. Brains (Checklist + Debat Bull/Bear)", "tone": "primary" },
+              { "id": "hands", "label": "3. Hands (Manual Approval di Gotrade)", "tone": "amber" },
+              { "id": "mem", "label": "4. Memory (Jurnal & Evaluasi R)", "tone": "sage" }
+            ],
+            "edges": [
+              ["eyes", "brains"],
+              ["brains", "hands"],
+              ["hands", "mem"]
+            ]
+          }
+        },
+        {
+          "id": "6.4",
+          "title": "Ujian Akhir Study Case: Integrasi Fundamental, Teknikal & Risiko",
+          "type": "quiz",
+          "durationMin": 10,
+          "dueDate": "2026-12-30",
+          "file": "quizzes/6.4-ujian-akhir-study-case.json"
+        }
+      ]
+    }
+  ]
+}

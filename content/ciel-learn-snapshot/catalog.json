@@ -65,6 +65,19 @@
       "tracksCount": 5,
       "modulesCount": 13,
       "reportedTotalModules": 13
+    },
+    {
+      "slug": "saham-as-dari-nol",
+      "title": "Saham AS & Trading dari Nol: Dari ETF Gotrade ke Study Case Aktual",
+      "subtitle": "Panduan faktual dari 0: transisi ETF S&P 500/Nasdaq di Gotrade, TradingView Mastery, fundamental SEC EDGAR, teknikal daily, money management, psikologi, hingga bedah kasus aktual AAPL & NVDA + TradingMCP.",
+      "category": "Finance",
+      "level": "Dasar",
+      "dueDate": "2026-12-30",
+      "estimatedHours": 12,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 6,
+      "modulesCount": 21,
+      "reportedTotalModules": 21
     }
   ]
 }

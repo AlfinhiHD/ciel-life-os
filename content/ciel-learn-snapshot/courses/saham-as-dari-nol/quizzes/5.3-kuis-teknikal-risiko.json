@@ -1,0 +1,69 @@
+{
+  "id": "5.3",
+  "title": "Kuis 3: Teknikal, Money Management & Psikologi",
+  "passingScore": 75,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Saham Z terus membentuk Lower High (LH) dan Lower Low (LL) di bawah MA200, dan RSI(14) baru saja menyentuh angka 28 (oversold). Apa keputusan paling disiplin untuk akun spot pemula?",
+      "options": [
+        "Langsung All-In karena RSI di bawah 30 pasti langsung memantul hari ini",
+        "Tahan dulu (Wait & See) di Watchlist; RSI oversold di dalam downtrend kuat tetap bisa turun lebih dalam sampai ada sinyal stabilisasi / Break of Structure",
+        "Hapus Stop-Loss dan pakai leverage agar cepat balik modal",
+        "Jual seluruh ETF VOO untuk membeli Saham Z"
+      ],
+      "correctIndex": 1,
+      "explanation": "Indikator RSI tidak boleh dipakai melawan tren turun (LH/LL) curam sendirian. Tunggu struktur harga berhenti mencetak lower low atau membentuk Break of Structure."
+    },
+    {
+      "id": "q2",
+      "prompt": "Apa yang dimaksud dengan konsep 'Break & Retest' (Role Reversal) dalam Support & Resistance?",
+      "options": [
+        "Saham yang jatuh langsung delisting dari bursa",
+        "Area bekas Resistance yang berhasil ditembus (candle closed + volume) kemudian diuji ulang dari atas dan berfungsi sebagai Support baru",
+        "Membeli saham tepat sebelum rilis laporan keuangan",
+        "Mengubah timeframe dari Daily ke 1 menit setelah harga naik"
+      ],
+      "correctIndex": 1,
+      "explanation": "Ketika Resistance ditembus secara solid, area tersebut sering beralih peran menjadi Support baru saat harga melakukan retest, memberi titik entry dengan SL yang terukur."
+    },
+    {
+      "id": "q3",
+      "prompt": "Hitung Position Sizing: Dana Satellite-mu $500 dengan aturan Max Loss 2% ($10) per trade. Kamu merencanakan Entry di $200 dan Stop-Loss di $190 (risiko $10 per lembar). Berapa total nilai dolar pembelian maksimal yang diizinkan aturanmu?",
+      "options": [
+        "$500 (2.5 lembar) supaya untungnya maksimal",
+        "$200 (1.0 lembar saham)",
+        "$10 (0.05 lembar saham)",
+        "$400 (2.0 lembar saham)"
+      ],
+      "correctIndex": 1,
+      "explanation": "Jumlah lembar = Max Loss ($10) / Risiko per lembar ($10) = 1.0 lembar. Total nilai beli = 1.0 x $200 = $200. Jika kena SL di $190, kerugianmu tepat $10 (2% dari $500)."
+    },
+    {
+      "id": "q4",
+      "prompt": "Dengan disiplin Risk:Reward 1:2 (rugi -1R saat salah, untung +2R saat benar), berapa minimal Win Rate agar sistemmu mencapai titik impas (break-even) secara matematis?",
+      "options": [
+        "Minimal harus menang 75% dari seluruh transaksi",
+        "Minimal harus menang 50%",
+        "Cukup di atas 33.3% (1 / (1 + 2))",
+        "Minimal harus menang 90%"
+      ],
+      "correctIndex": 2,
+      "explanation": "Rumus Break-Even Win Rate adalah 1 / (1 + R). Pada R = 2, break-even adalah 1/3 = 33.3%. Dengan win rate 40% saja kamu sudah profit bersih +2R tiap 10 trade."
+    },
+    {
+      "id": "q5",
+      "prompt": "Mengapa menuliskan 'Tesis Bear' (3 alasan kenapa pembelianmu bisa salah) di Jurnal sebelum klik Buy sangat membantu melawan Confirmation Bias?",
+      "options": [
+        "Supaya kamu tidak jadi belajar investasi selamanya",
+        "Memaksa otak melihat risiko dan skenario invalidasi secara objektif sebelum uang masuk, bukan hanya mencari pembenaran dari berita positif",
+        "Karena broker Gotrade mewajibkan upload esai sebelum transaksi",
+        "Agar kamu bisa memperlebar Stop-Loss saat harga turun"
+      ],
+      "correctIndex": 1,
+      "explanation": "Memaksa debat Bull vs Bear sebelum entry menetralkan bias jatuh cinta pada saham tertentu dan memastikan kamu sudah punya batas invalidasi yang jelas."
+    }
+  ]
+}

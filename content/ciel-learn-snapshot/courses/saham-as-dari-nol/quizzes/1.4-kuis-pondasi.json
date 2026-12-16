@@ -1,0 +1,69 @@
+{
+  "id": "1.4",
+  "title": "Kuis 1: Pondasi Saham AS, ETF & Mekanisme Order",
+  "passingScore": 75,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Berdasarkan data pasar aktual 1 tahun (Des 2025 – Des 2026), mengapa strategi Core-Satellite menyarankan 80–90% dana tetap di ETF indeks seperti VOO?",
+      "options": [
+        "Karena ETF VOO dijamin tidak pernah turun sama sekali",
+        "Karena volatilitas VOO (15.4%) dan max drawdown (-12.1%) jauh lebih stabil dibanding saham satuan volatil seperti NVDA (volatilitas 51.8%, drawdown -49.2%)",
+        "Karena membeli saham satuan dilarang untuk investor ritel Indonesia",
+        "Karena ETF VOO memberikan return 10 kali lipat lebih tinggi dari semua saham satuan setiap tahun"
+      ],
+      "correctIndex": 1,
+      "explanation": "Data aktual membuktikan ETF indeks terdiversifikasi ke ~500 perusahaan sehingga guncangan dan penurunan terdalamnya jauh lebih terkendali dibanding taruhan tunggal pada 1 saham."
+    },
+    {
+      "id": "q2",
+      "prompt": "Apa yang dimaksud dengan 'Fund Overlap' ketika kamu membeli VOO dan QQQM secara bersamaan?",
+      "options": [
+        "Biaya admin kedua ETF digabungkan menjadi 2 kali lipat di setiap transaksi",
+        "Sebagian besar perusahaan raksasa penyusun QQQM (seperti AAPL, MSFT, NVDA) juga merupakan bobot terbesar di VOO, sehingga kepemilikan sektor teknologi menumpuk",
+        "Order VOO otomatis membatalkan order QQQM di aplikasi Gotrade",
+        "Dividen dari kedua ETF dibayarkan pada tanggal yang sama persis"
+      ],
+      "correctIndex": 1,
+      "explanation": "VOO (S&P 500) dan QQQM (Nasdaq-100) memiliki tumpang tindih saham teknologi raksasa yang tinggi, sehingga menggabungkannya berarti melakukan tilt (memperbesar bobot) ke sektor tech."
+    },
+    {
+      "id": "q3",
+      "prompt": "Apa perbedaan paling krusial antara membeli saham AS spot di Gotrade dengan trading Forex CFD seperti di contoh MetaTrader?",
+      "options": [
+        "Saham AS spot tidak punya grafik candlestick",
+        "Saham AS spot pada akun cash tidak menggunakan leverage wajib sehingga bebas margin call otomatis, dan kamu memiliki saham asli perusahaan",
+        "Forex CFD hanya bisa dibeli pada malam hari WIB",
+        "Saham AS spot selalu menghasilkan profit lebih cepat dari Forex"
+      ],
+      "correctIndex": 1,
+      "explanation": "Di saham spot akun cash (1:1), kamu membeli aset riil perusahaan tanpa pinjaman leverage broker, sehingga tidak terkena likuidasi margin call otomatis seperti CFD ber-leverage 1:100."
+    },
+    {
+      "id": "q4",
+      "prompt": "Kapan waktu terbaik bagi pemula di Indonesia untuk mengeksekusi transaksi saham AS agar Bid-Ask Spread paling tipis?",
+      "options": [
+        "Sesi Overnight tengah siang WIB saat bursa tutup",
+        "Sesi Regular NYSE/NASDAQ (21:30–04:00 WIB saat musim dingin / 20:30–03:00 WIB saat DST)",
+        "Hari Sabtu pagi agar tidak antre",
+        "Tepat 1 menit sebelum rilis laporan keuangan di After-Hours"
+      ],
+      "correctIndex": 1,
+      "explanation": "Likuiditas tertinggi dan Bid-Ask Spread paling rapat terjadi selama Regular Session bursa AS."
+    },
+    {
+      "id": "q5",
+      "prompt": "Kamu ingin membeli saham AAPL hanya jika harganya turun menyentuh area support $325.00 atau lebih murah. Jenis order mana yang paling tepat?",
+      "options": [
+        "Market Buy Order",
+        "Limit Buy Order di $325.00",
+        "Market Sell Order",
+        "Margin Call Order"
+      ],
+      "correctIndex": 1,
+      "explanation": "Limit Buy Order menjamin ordermu hanya terisi pada harga $325.00 atau lebih rendah, sehingga menghindari slippage dan disiplin sesuai rencana."
+    }
+  ]
+}
