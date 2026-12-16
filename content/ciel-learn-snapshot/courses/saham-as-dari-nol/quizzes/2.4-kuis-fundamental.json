@@ -1,21 +1,21 @@
 {
-  "id": "3.4",
-  "title": "Kuis 2: TradingView, Fundamental SEC & Katalis Earnings",
+  "id": "2.4",
+  "title": "Kuis 2: Fundamental SEC, Valuasi & Katalis Earnings",
   "passingScore": 75,
   "durationSeconds": 300,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Mengapa aturan 'tunggu candle Daily closed' sangat penting saat menganalisis saham AS dari Indonesia?",
+      "prompt": "Berdasarkan data resmi SEC 10-K Apple FY2022–FY2026, Gross Margin Apple meningkat stabil dari 43.3% ke 48.8% sementara Revenue FY2026 tumbuh +15.1%. Apa makna sehat dari kombinasi ini?",
       "options": [
-        "Karena TradingView tidak bisa menampilkan warna candle sebelum tutup",
-        "Karena candle yang masih berjalan (forming) masih bisa berbalik arah sebelum sesi 16:00 ET berakhir; mengecek candle closed di pagi WIB menghindari sinyal palsu dan begadang",
-        "Karena aplikasi Gotrade hanya menerima order setelah candle closed",
-        "Karena candle closed menjamin harga besok pasti naik"
+        "Apple menjual produknya dengan harga diskon besar-besaran",
+        "Bisnis tidak hanya membesarkan omzet, tetapi juga memperkuat daya tawar harga (pricing power) dan porsi segmen bermargin tinggi seperti Services",
+        "Apple tidak lagi membayar pajak korporasi",
+        "Harga saham Apple dijamin naik setiap hari tanpa koreksi"
       ],
       "correctIndex": 1,
-      "explanation": "Candle yang belum tutup bisa membentuk ekor panjang dan berbalik merah sebelum penutupan bursa. Menunggu candle Daily closed memberi sinyal yang matang tanpa harus begadang."
+      "explanation": "Kombinasi pertumbuhan Revenue sekaligus ekspansi Gross Margin menandakan produk memiliki daya saing (moat) dan kualitas laba yang makin kuat."
     },
     {
       "id": "q2",

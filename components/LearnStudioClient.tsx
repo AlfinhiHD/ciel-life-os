@@ -34,7 +34,11 @@ import {
 import { CielShell } from "./CielShell";
 import { showCielToast } from "./CielToast";
 import { EmptyState } from "./EmptyState";
-import { MarkdownLesson, type LessonFontSize } from "./MarkdownLesson";
+import {
+  ChatMarkdownText,
+  MarkdownLesson,
+  type LessonFontSize,
+} from "./MarkdownLesson";
 import { NotionNotesDrawer, type NotePage } from "./NotionNotesDrawer";
 import { ScrollTabs } from "./ScrollTabs";
 import { extractVideoEmbed, parseClockToSeconds } from "@/lib/media-embed";
@@ -64,6 +68,72 @@ interface QuizAttemptRow {
   scorePct: number;
   passed: boolean;
   createdAt: string;
+}
+
+interface QuickQuizOption {
+  key: string;
+  label: string;
+}
+
+interface ParsedQuickQuiz {
+  question: string;
+  options: QuickQuizOption[];
+  outro: string;
+}
+
+function parseQuickQuizMessage(rawText: string): ParsedQuickQuiz | null {
+  const text = rawText.trim();
+  // Match A. / B. / C. / D. (or A) B) C) D)) either on new lines or inline after whitespace
+  const markerRe = /(?:^|[\s\n])(\*{0,2})([A-D])([.)])\1\s+/g;
+  const matches: Array<{ key: string; start: number; contentStart: number }> = [];
+  let m: RegExpExecArray | null;
+  while ((m = markerRe.exec(text)) !== null) {
+    const key = m[2];
+    const start = m.index + (m[0].startsWith(m[1] + key) ? 0 : 1);
+    matches.push({ key, start, contentStart: markerRe.lastIndex });
+  }
+
+  // Must start cleanly with A followed by B (at least 2 sequential choices)
+  const firstA = matches.findIndex((x) => x.key === "A");
+  if (firstA === -1) return null;
+  const seq: typeof matches = [];
+  const expected = ["A", "B", "C", "D"];
+  for (let i = firstA; i < matches.length && seq.length < 4; i++) {
+    if (matches[i].key === expected[seq.length]) {
+      seq.push(matches[i]);
+    }
+  }
+  if (seq.length < 2) return null;
+
+  const question = text.slice(0, seq[0].start).trim();
+  const options: QuickQuizOption[] = [];
+  let outro = "";
+
+  for (let i = 0; i < seq.length; i++) {
+    const segEnd = i < seq.length - 1 ? seq[i + 1].start : text.length;
+    let body = text.slice(seq[i].contentStart, segEnd).trim();
+    if (i === seq.length - 1) {
+      const nlSplit = body.indexOf("\n\n");
+      if (nlSplit > 0) {
+        outro = body.slice(nlSplit + 2).trim();
+        body = body.slice(0, nlSplit).trim();
+      } else {
+        const trailingPrompt = body.match(
+          /^([\s\S]*?[.!?])\s+((?:Coba|Pilih|Silakan|Menurutmu|Mana|Jawaban|Ketik)[\s\S]+)$/i
+        );
+        if (trailingPrompt) {
+          body = trailingPrompt[1].trim();
+          outro = trailingPrompt[2].trim();
+        }
+      }
+    }
+    if (body) {
+      options.push({ key: seq[i].key, label: body });
+    }
+  }
+
+  if (options.length < 2) return null;
+  return { question, options, outro };
 }
 
 interface MiniChatBubble {
@@ -1236,6 +1306,7 @@ export function LearnStudioClient({
   const [miniOpen, setMiniOpen] = useState(false);
   const [miniQ, setMiniQ] = useState("");
   const [miniLoading, setMiniLoading] = useState(false);
+  const [miniSelectedByMsg, setMiniSelectedByMsg] = useState<Record<string, string>>({});
   const [miniMessages, setMiniMessages] = useState<MiniChatBubble[]>([
     {
       id: "welcome",
@@ -2952,9 +3023,9 @@ export function LearnStudioClient({
   return (
     <CielShell>
       <div style={classroomInsetStyle} className="transition-[padding] duration-150 motion-reduce:transition-none">
-        {/* Classroom Top Bar */}
-        <header className="mb-3.5 md:mb-4 px-3.5 py-2.5 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 min-w-0 max-w-full sm:max-w-[65%]">
+        {/* Classroom Top Bar (Sticky Header) */}
+        <header className="sticky top-2.5 z-30 mb-3.5 md:mb-4 px-3.5 py-2.5 rounded-2xl bg-[var(--surface)]/92 backdrop-blur-md border border-[var(--border-subtle)] shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0 max-w-full sm:max-w-[70%]">
             {!syllabusOpen ? (
               <button
                 type="button"
@@ -2981,8 +3052,8 @@ export function LearnStudioClient({
               <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{course.title}</span>
               {activeItem ? (
-                <span className="md:hidden text-[11px] font-mono text-[var(--text-muted)] shrink-0">
-                  · {activeItem.id}
+                <span className="text-[11px] font-mono text-[var(--amber)] shrink-0">
+                  · Bab {activeItem.id}
                 </span>
               ) : null}
             </button>
@@ -3031,12 +3102,12 @@ export function LearnStudioClient({
 
       {/* Main Split Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
-        {/* Left Collapsible Syllabus Sidebar */}
-        <aside className={`${syllabusSpan} space-y-2.5`}>
+        {/* Left Collapsible Syllabus Sidebar (Sticky like Notes Drawer) */}
+        <aside className={`${syllabusSpan} space-y-2.5 sticky top-[4.15rem] lg:top-[4.75rem] z-20 lg:self-start`}>
           <button
             type="button"
             onClick={() => setMobileSyllabusOpen((v) => !v)}
-            className="lg:hidden w-full rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between text-xs font-semibold cursor-pointer"
+            className="lg:hidden w-full rounded-2xl bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between text-xs font-semibold cursor-pointer shadow-sm"
           >
             <span className="inline-flex items-center gap-1.5">
               <ListTree className="w-3.5 h-3.5 text-[var(--amber)]" />
@@ -3121,7 +3192,7 @@ export function LearnStudioClient({
             </div>
 
             {/* Collapsible Tracks */}
-            <div className="space-y-3 max-h-[54vh] overflow-y-auto pr-0.5">
+            <div className="space-y-3 max-h-[54vh] lg:max-h-[calc(100vh-14.5rem)] overflow-y-auto pr-0.5">
               {course.tracks.map((track) => {
                 const visibleItems = normalizedSyllabusQuery
                   ? track.items.filter(
@@ -3898,19 +3969,78 @@ export function LearnStudioClient({
             </button>
           </div>
 
-          <div className="max-h-48 overflow-y-auto space-y-2 pr-0.5 flex flex-col">
-            {miniMessages.map((msg) => (
-              <div
-                key={msg.id}
-                className={
-                  msg.role === "user"
-                    ? "self-end max-w-[85%] rounded-2xl bg-[var(--elevated)] border border-[var(--border-subtle)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-                    : "self-start max-w-[95%] rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)] leading-relaxed"
-                }
-              >
-                {msg.text}
-              </div>
-            ))}
+          <div className="max-h-72 overflow-y-auto space-y-2.5 pr-0.5 flex flex-col">
+            {miniMessages.map((msg) => {
+              const parsedQuiz = msg.role === "ciel" ? parseQuickQuizMessage(msg.text) : null;
+              const pickedKey = miniSelectedByMsg[msg.id];
+              return (
+                <div
+                  key={msg.id}
+                  className={
+                    msg.role === "user"
+                      ? "self-end max-w-[88%] rounded-2xl bg-[var(--elevated)] border border-[var(--border-subtle)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+                      : "self-start max-w-[96%] rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2.5 text-xs text-[var(--text-secondary)] leading-relaxed space-y-2"
+                  }
+                >
+                  {parsedQuiz ? (
+                    <>
+                      {parsedQuiz.question ? (
+                        <ChatMarkdownText text={parsedQuiz.question} />
+                      ) : null}
+                      <div className="space-y-1.5 pt-0.5">
+                        {parsedQuiz.options.map((opt) => {
+                          const isPicked = pickedKey === opt.key;
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              disabled={miniLoading || Boolean(pickedKey)}
+                              onClick={() => {
+                                setMiniSelectedByMsg((prev) => ({
+                                  ...prev,
+                                  [msg.id]: opt.key,
+                                }));
+                                void askMiniCiel(
+                                  `Jawaban saya adalah ${opt.key} (${opt.label}). Beri tahu apakah benar atau salah dan jelaskan singkat alasannya dengan format poin rapi.`,
+                                  `Pilih ${opt.key}: ${opt.label}`
+                                );
+                              }}
+                              className={`w-full text-left rounded-xl px-2.5 py-2 border text-[11.5px] leading-snug flex items-start gap-2 transition-colors cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                                isPicked
+                                  ? "bg-[var(--amber)] text-[var(--amber-ink)] border-[var(--amber)] font-semibold"
+                                  : pickedKey
+                                  ? "bg-[var(--surface)]/50 border-[var(--border-subtle)] text-[var(--text-muted)] opacity-65"
+                                  : "bg-[var(--surface)] border-[var(--border-default)] text-[var(--text-primary)] hover:border-[var(--amber)] hover:bg-[var(--amber-tint)]/45"
+                              }`}
+                            >
+                              <span
+                                className={`inline-flex items-center justify-center w-5 h-5 rounded-md font-mono text-[10.5px] font-bold shrink-0 mt-0.5 ${
+                                  isPicked
+                                    ? "bg-black/15 text-[var(--amber-ink)]"
+                                    : "bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)]"
+                                }`}
+                              >
+                                {opt.key}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <ChatMarkdownText text={opt.label} />
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {parsedQuiz.outro ? (
+                        <div className="text-[11px] text-[var(--text-muted)] pt-0.5">
+                          <ChatMarkdownText text={parsedQuiz.outro} />
+                        </div>
+                      ) : null}
+                    </>
+                  ) : (
+                    <ChatMarkdownText text={msg.text} />
+                  )}
+                </div>
+              );
+            })}
             {miniLoading ? (
               <div className="self-start inline-flex items-center gap-1.5 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-1.5 text-xs text-[var(--text-muted)]">
                 <Loader2 className="w-3 h-3 animate-spin text-[var(--amber)]" />
@@ -3925,7 +4055,7 @@ export function LearnStudioClient({
               disabled={miniLoading}
               onClick={() =>
                 askMiniCiel(
-                  "Berikan 1 soal latihan singkat tentang materi ini dengan 3 opsi pilihan atau pertanyaan refleksi singkat.",
+                  "Berikan 1 soal pilihan ganda singkat tentang materi bab ini. Tulis pertanyaannya terlebih dahulu, lalu tulis tepat 3 pilihan jawaban di baris terpisah persis dengan format:\nA. ...\nB. ...\nC. ...\nJangan beri tahu kunci jawabannya dulu sampai aku memilih.",
                   "Kasih 1 soal latihan bab ini"
                 )
               }
@@ -3956,7 +4086,7 @@ export function LearnStudioClient({
               type="text"
               value={miniQ}
               onChange={(e) => setMiniQ(e.target.value)}
-              placeholder="Tanya Ciel soal kode ini..."
+              placeholder="Tanya Ciel soal bab ini..."
               className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none min-w-0"
             />
             <button

@@ -124,6 +124,8 @@ test("getCourseBundleWithContents preloads course detail and all item contents",
 
   const stocksCourse = await getCourseBundleWithContents("saham-as-dari-nol");
   assert.equal(stocksCourse.course.slug, "saham-as-dari-nol");
+  assert.match(stocksCourse.course.tracks[1].title, /Fundamental/i);
+  assert.match(stocksCourse.course.tracks[2].title, /TradingView/i);
   const stockItems = stocksCourse.course.tracks.flatMap((t) => t.items);
   assert.equal(stockItems.length, 21);
   for (const item of stockItems) {

@@ -118,15 +118,67 @@
     },
     {
       "id": "track-2",
-      "title": "TradingView Mastery dari Nol",
+      "title": "Fundamental Praktis: Memilih Perusahaan Bagus",
       "items": [
         {
           "id": "2.1",
+          "title": "Membaca Laporan Keuangan SEC EDGAR (10-K & 10-Q) Tanpa Pusing",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-22",
+          "file": "modules/2.1-membaca-laporan-keuangan-sec.md",
+          "diagram": {
+            "title": "Alur Laba Perusahaan dari Atas ke Bawah (Income Statement)",
+            "nodes": [
+              { "id": "rev", "label": "Revenue (Omzet)", "tone": "info" },
+              { "id": "gp", "label": "Gross Profit (HPP)", "tone": "amber" },
+              { "id": "op", "label": "Operating Income (R&D/OpEx)", "tone": "primary" },
+              { "id": "ni", "label": "Net Income & Diluted EPS", "tone": "sage" }
+            ],
+            "edges": [
+              ["rev", "gp"],
+              ["gp", "op"],
+              ["op", "ni"]
+            ]
+          }
+        },
+        {
+          "id": "2.2",
+          "title": "Valuasi Dasar: Market Cap, P/E Ratio & Jebakan Harga Murah",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-23",
+          "file": "modules/2.2-valuasi-dasar-pe-dan-market-cap.md"
+        },
+        {
+          "id": "2.3",
+          "title": "Katalis Harga: Earnings Report, Guidance & Filing SEC 8-K",
+          "type": "article",
+          "durationMin": 11,
+          "dueDate": "2026-12-23",
+          "file": "modules/2.3-katalis-earnings-dan-8k.md"
+        },
+        {
+          "id": "2.4",
+          "title": "Kuis 2: Fundamental SEC, Valuasi & Katalis Earnings",
+          "type": "quiz",
+          "durationMin": 8,
+          "dueDate": "2026-12-24",
+          "file": "quizzes/2.4-kuis-fundamental.json"
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "TradingView Mastery dari Nol",
+      "items": [
+        {
+          "id": "3.1",
           "title": "Setup TradingView Gratis & Bedah Layar Superchart Aktual",
           "type": "article",
           "durationMin": 12,
-          "dueDate": "2026-12-22",
-          "file": "modules/2.1-setup-tradingview-dan-superchart.md",
+          "dueDate": "2026-12-24",
+          "file": "modules/3.1-setup-tradingview-dan-superchart.md",
           "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8",
           "timestamps": [
             {
@@ -152,12 +204,12 @@
           ]
         },
         {
-          "id": "2.2",
+          "id": "3.2",
           "title": "Anatomi Candlestick OHLC & Hierarki Timeframe",
           "type": "article",
           "durationMin": 12,
-          "dueDate": "2026-12-22",
-          "file": "modules/2.2-anatomi-candlestick-dan-timeframe.md",
+          "dueDate": "2026-12-25",
+          "file": "modules/3.2-anatomi-candlestick-dan-timeframe.md",
           "videoUrl": "https://www.youtube.com/watch?v=yimrVJdzQLs",
           "timestamps": [
             {
@@ -173,12 +225,12 @@
           ]
         },
         {
-          "id": "2.3",
+          "id": "3.3",
           "title": "Tools Wajib TradingView: Trendline, Long Position, Replay & Paper Trading",
           "type": "article",
           "durationMin": 11,
-          "dueDate": "2026-12-23",
-          "file": "modules/2.3-tools-wajib-tradingview.md",
+          "dueDate": "2026-12-25",
+          "file": "modules/3.3-tools-wajib-tradingview.md",
           "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8",
           "timestamps": [
             {
@@ -212,58 +264,6 @@
               "videoUrl": "https://www.youtube.com/watch?v=OfU3Gnlf1F8&t=705s"
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "track-3",
-      "title": "Fundamental Praktis: Memilih Perusahaan Bagus",
-      "items": [
-        {
-          "id": "3.1",
-          "title": "Membaca Laporan Keuangan SEC EDGAR (10-K & 10-Q) Tanpa Pusing",
-          "type": "article",
-          "durationMin": 14,
-          "dueDate": "2026-12-24",
-          "file": "modules/3.1-membaca-laporan-keuangan-sec.md",
-          "diagram": {
-            "title": "Alur Laba Perusahaan dari Atas ke Bawah (Income Statement)",
-            "nodes": [
-              { "id": "rev", "label": "Revenue (Omzet)", "tone": "info" },
-              { "id": "gp", "label": "Gross Profit (HPP)", "tone": "amber" },
-              { "id": "op", "label": "Operating Income (R&D/OpEx)", "tone": "primary" },
-              { "id": "ni", "label": "Net Income & Diluted EPS", "tone": "sage" }
-            ],
-            "edges": [
-              ["rev", "gp"],
-              ["gp", "op"],
-              ["op", "ni"]
-            ]
-          }
-        },
-        {
-          "id": "3.2",
-          "title": "Valuasi Dasar: Market Cap, P/E Ratio & Jebakan Harga Murah",
-          "type": "article",
-          "durationMin": 12,
-          "dueDate": "2026-12-24",
-          "file": "modules/3.2-valuasi-dasar-pe-dan-market-cap.md"
-        },
-        {
-          "id": "3.3",
-          "title": "Katalis Harga: Earnings Report, Guidance & Filing SEC 8-K",
-          "type": "article",
-          "durationMin": 11,
-          "dueDate": "2026-12-25",
-          "file": "modules/3.3-katalis-earnings-dan-8k.md"
-        },
-        {
-          "id": "3.4",
-          "title": "Kuis 2: TradingView, Fundamental SEC & Katalis Earnings",
-          "type": "quiz",
-          "durationMin": 8,
-          "dueDate": "2026-12-25",
-          "file": "quizzes/3.4-kuis-fundamental.json"
         }
       ]
     },
@@ -365,7 +365,7 @@
         },
         {
           "id": "5.3",
-          "title": "Kuis 3: Teknikal, Money Management & Psikologi",
+          "title": "Kuis 3: TradingView, Teknikal, Money Management & Psikologi",
           "type": "quiz",
           "durationMin": 8,
           "dueDate": "2026-12-28",
@@ -421,16 +421,44 @@
         },
         {
           "id": "6.3",
-          "title": "Bonus: Setup TradingMCP & Workflow 4 Organ AI Research Copilot",
+          "title": "Bonus: Official TradingView MCP & TradingMCP di Antigravity (4 Organ Copilot)",
           "type": "article",
-          "durationMin": 12,
+          "durationMin": 14,
           "dueDate": "2026-12-30",
           "file": "modules/6.3-bonus-tradingmcp-ai-copilot.md",
+          "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Rilis Beta Official TradingView MCP Server (Sep 2026)",
+              "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk&t=0s"
+            },
+            {
+              "time": "01:12",
+              "label": "Syarat Paket Essential+ & Limitasi Rate Limit Beta",
+              "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk&t=72s"
+            },
+            {
+              "time": "02:02",
+              "label": "Setup Connector & Aturan Keamanan Needs Approval",
+              "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk&t=122s"
+            },
+            {
+              "time": "03:55",
+              "label": "Fitur Utama: OHLC, Screener, Alert & SEC Fundamentals",
+              "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk&t=235s"
+            },
+            {
+              "time": "06:15",
+              "label": "Contoh Prompt Screener Breakout & Kalender Makro AS",
+              "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk&t=375s"
+            }
+          ],
           "diagram": {
-            "title": "Arsitektur 4 Organ AI Trading Research",
+            "title": "Arsitektur 4 Organ AI Trading Research di Antigravity",
             "nodes": [
-              { "id": "eyes", "label": "1. Eyes (TradingView / TradingMCP)", "tone": "info" },
-              { "id": "brains", "label": "2. Brains (Checklist + Debat Bull/Bear)", "tone": "primary" },
+              { "id": "eyes", "label": "1. Eyes (TV Official MCP / TradingMCP)", "tone": "info" },
+              { "id": "brains", "label": "2. Brains (Antigravity + Bull/Bear)", "tone": "primary" },
               { "id": "hands", "label": "3. Hands (Manual Approval di Gotrade)", "tone": "amber" },
               { "id": "mem", "label": "4. Memory (Jurnal & Evaluasi R)", "tone": "sage" }
             ],

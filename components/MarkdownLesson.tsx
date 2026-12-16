@@ -1,7 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
-import { ArrowDown, ArrowRight, Check, Copy, Lightbulb } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import {
+  ArrowDown,
+  ArrowRight,
+  Check,
+  Copy,
+  ExternalLink,
+  Lightbulb,
+  Minus,
+  Plus,
+  X,
+  ZoomIn,
+} from "lucide-react";
 import { extractVideoEmbed } from "@/lib/media-embed";
 import {
   parseMarkdownBlocks,
@@ -69,6 +80,198 @@ function renderInline(text: string): React.ReactNode[] {
   });
 }
 
+export function renderInlineMarkdown(text: string): React.ReactNode[] {
+  return renderInline(text);
+}
+
+export function ChatMarkdownText({
+  text,
+  className = "",
+}: {
+  text: string;
+  className?: string;
+}) {
+  const blocks = parseMarkdownBlocks(text);
+  if (blocks.length === 0) {
+    return <span className={className}>{text}</span>;
+  }
+  return (
+    <div className={`space-y-1.5 text-pretty break-words ${className}`}>
+      {blocks.map((b, idx) => {
+        if (b.kind === "heading") {
+          return (
+            <div key={idx} className="font-bold text-[var(--text-primary)] pt-0.5">
+              {renderInline(b.text)}
+            </div>
+          );
+        }
+        if (b.kind === "list") {
+          const ListTag = b.ordered ? "ol" : "ul";
+          return (
+            <ListTag
+              key={idx}
+              className={`space-y-1 pl-4 ${
+                b.ordered ? "list-decimal" : "list-disc"
+              }`}
+            >
+              {b.items.map((item, k) => (
+                <li key={k} className="leading-relaxed">
+                  <span>{renderInline(item.text)}</span>
+                  {item.children?.length ? (
+                    <ul className="mt-1 space-y-0.5 pl-4 list-[circle]">
+                      {item.children.map((sub, sIdx) => (
+                        <li key={sIdx}>{renderInline(sub)}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              ))}
+            </ListTag>
+          );
+        }
+        if (b.kind === "code") {
+          return (
+            <pre
+              key={idx}
+              className="rounded-xl bg-[var(--code-bg)] border border-white/10 px-3 py-2 overflow-x-auto font-mono text-[11px] leading-relaxed text-[#EBD282]"
+            >
+              <code>{b.code}</code>
+            </pre>
+          );
+        }
+        if (b.kind === "callout") {
+          return (
+            <blockquote
+              key={idx}
+              className="pl-2.5 py-1 border-l-2 border-[var(--amber)] bg-[var(--amber-tint)]/35 rounded-r-lg text-[var(--text-primary)]"
+            >
+              {renderInline(b.text)}
+            </blockquote>
+          );
+        }
+        if (b.kind === "divider") {
+          return <hr key={idx} className="border-[var(--border-subtle)] my-1.5" />;
+        }
+        if (b.kind === "paragraph") {
+          return (
+            <p key={idx} className="leading-relaxed whitespace-pre-wrap">
+              {renderInline(b.text)}
+            </p>
+          );
+        }
+        return null;
+      })}
+    </div>
+  );
+}
+
+function ImageLightbox({
+  src,
+  alt,
+  onClose,
+}: {
+  src: string;
+  alt: string;
+  onClose: () => void;
+}) {
+  const [zoom, setZoom] = useState<number>(1);
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+      if (e.key === "+" || e.key === "=") setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)));
+      if (e.key === "-") setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)));
+      if (e.key === "0") setZoom(1);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={alt || "Pratinjau gambar diperbesar"}
+      onClick={onClose}
+      className="fixed inset-0 z-[120] bg-black/85 backdrop-blur-sm flex flex-col p-3 sm:p-5"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex flex-wrap items-center justify-between gap-2 pb-3 text-xs text-[#F5F1E8]"
+      >
+        <p className="font-medium text-xs sm:text-sm text-[#F5F1E8] line-clamp-2 max-w-2xl">
+          {alt || "Pratinjau Gambar"}
+        </p>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))}
+            aria-label="Perkecil gambar"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+          >
+            <Minus className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom(1)}
+            title="Reset zoom ke 100%"
+            className="px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 font-mono text-[11px] tabular-nums text-white cursor-pointer"
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)))}
+            aria-label="Perbesar gambar"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+          <a
+            href={src}
+            target="_blank"
+            rel="noreferrer"
+            title="Buka gambar asli di tab baru"
+            aria-label="Buka gambar asli di tab baru"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+          >
+            <ExternalLink className="w-4 h-4" />
+          </a>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup pratinjau"
+            className="p-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] hover:opacity-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex-1 overflow-auto rounded-2xl border border-white/10 bg-[#15131A]/95 p-3 sm:p-5 flex items-center justify-center"
+      >
+        <img
+          src={src}
+          alt={alt}
+          style={{
+            width: zoom === 1 ? "auto" : `${Math.round(zoom * 100)}%`,
+            maxWidth: zoom === 1 ? "100%" : "none",
+            maxHeight: zoom === 1 ? "80vh" : "none",
+          }}
+          className="rounded-xl object-contain select-none transition-all duration-150 motion-reduce:transition-none"
+        />
+      </div>
+    </div>
+  );
+}
+
 const CODE_FONT: Record<LessonFontSize, string> = {
   sm: "text-[11px]",
   base: "text-xs",
@@ -93,6 +296,233 @@ function getDiagramNodeTone(tone?: string): string {
 
 function AnalogyIllustrationSvg({ scene }: { scene: string }) {
   // Hand-drawn chalk/whiteboard stickman & sketch style matching Ciel dark/light tokens
+  if (scene.includes("stocks-basket")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        {/* Left: Basket of 500 ETFs */}
+        <rect x="12" y="18" width="90" height="86" rx="10" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="57" y="34" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--sage)">ETF Indeks</text>
+        <rect x="24" y="44" width="14" height="24" rx="2.5" fill="none" stroke="var(--sage)" strokeWidth="1.6" />
+        <rect x="42" y="39" width="14" height="29" rx="2.5" fill="none" stroke="var(--sage)" strokeWidth="1.6" />
+        <rect x="60" y="46" width="14" height="22" rx="2.5" fill="none" stroke="var(--sage)" strokeWidth="1.6" />
+        <rect x="78" y="42" width="14" height="26" rx="2.5" fill="none" stroke="var(--sage)" strokeWidth="1.6" />
+        <path d="M20 72 H94 L88 86 H26 Z" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.6" />
+        <text x="57" y="98" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="var(--text-secondary)">500 Bisnis (Stabil)</text>
+        {/* Right: Single Stock */}
+        <rect x="118" y="18" width="90" height="86" rx="10" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="163" y="34" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--amber)">Saham Satuan</text>
+        <rect x="148" y="42" width="30" height="38" rx="3.5" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.8" />
+        <path d="M155 50 H159 M167 50 H171 M155 58 H159 M167 58 H171 M155 66 H159 M167 66 H171" stroke="var(--amber)" strokeWidth="1.6" strokeLinecap="round" />
+        <text x="163" y="98" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="var(--text-secondary)">1 Bisnis (Fokus)</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("stocks-overlap")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <circle cx="80" cy="64" r="42" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="2" />
+        <circle cx="140" cy="64" r="42" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="2" />
+        <text x="58" y="59" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--sage)">VOO</text>
+        <text x="58" y="72" textAnchor="middle" fontSize="8" fill="var(--text-muted)">500 Saham</text>
+        <text x="162" y="59" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">QQQM</text>
+        <text x="162" y="72" textAnchor="middle" fontSize="8" fill="var(--text-muted)">100 Tech</text>
+        <rect x="86" y="49" width="48" height="30" rx="7" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.5" />
+        <text x="110" y="62" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--text-primary)">OVERLAP</text>
+        <text x="110" y="73" textAnchor="middle" fontSize="7.5" fill="var(--amber)">Big Tech</text>
+        <text x="110" y="118" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">AAPL · MSFT · NVDA ada di keduanya</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("stocks-spread")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="14" y="26" width="72" height="58" rx="10" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.8" />
+        <text x="50" y="45" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--coral)">BID (Jual)</text>
+        <text x="50" y="65" textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--text-primary)">$329.03</text>
+        <rect x="134" y="26" width="72" height="58" rx="10" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="170" y="45" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--sage)">ASK (Beli)</text>
+        <text x="170" y="65" textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--text-primary)">$329.97</text>
+        <path d="M90 55 H130" stroke="var(--amber)" strokeWidth="2.2" strokeDasharray="3 2" />
+        <path d="M94 50 L89 55 L94 60 M126 50 L131 55 L126 60" fill="none" stroke="var(--amber)" strokeWidth="1.8" strokeLinecap="round" />
+        <rect x="82" y="92" width="56" height="20" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.4" />
+        <text x="110" y="105" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--amber)">SPREAD</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("stocks-radar") || scene.includes("stocks-copilot")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="14" y="20" width="76" height="72" rx="10" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="52" y="37" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--amber)">
+          {scene.includes("copilot") ? "AI / MCP" : "TradingView"}
+        </text>
+        <path d="M24 74 L38 60 L50 66 L66 48 L78 54" fill="none" stroke="var(--sage)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="52" y="85" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Riset &amp; Chart</text>
+        <path d="M96 56 H122" stroke="var(--text-muted)" strokeWidth="2" strokeDasharray="4 3" />
+        <path d="M117 51 L123 56 L117 61" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" />
+        <rect x="130" y="20" width="76" height="72" rx="10" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="168" y="37" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--sage)">Gotrade</text>
+        <circle cx="168" cy="57" r="11" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.8" />
+        <path d="M163 57 L167 61 L174 53" fill="none" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round" />
+        <text x="168" y="85" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Eksekusi Manual</text>
+        <text x="110" y="114" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Pisahkan ruang analisis dari klik Buy/Sell</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("stocks-candle")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        {/* Bullish */}
+        <line x1="62" y1="18" x2="62" y2="100" stroke="var(--sage)" strokeWidth="2.6" strokeLinecap="round" />
+        <rect x="46" y="36" width="32" height="44" rx="4" fill="var(--sage)" />
+        <text x="62" y="116" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--sage)">Bullish (+)</text>
+        <text x="20" y="42" fontSize="8" fill="var(--text-muted)">Close</text>
+        <text x="20" y="80" fontSize="8" fill="var(--text-muted)">Open</text>
+        {/* Bearish */}
+        <line x1="158" y1="18" x2="158" y2="100" stroke="var(--coral)" strokeWidth="2.6" strokeLinecap="round" />
+        <rect x="142" y="36" width="32" height="44" rx="4" fill="var(--coral)" />
+        <text x="158" y="116" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--coral)">Bearish (-)</text>
+        <text x="180" y="24" fontSize="8" fill="var(--text-muted)">High</text>
+        <text x="180" y="100" fontSize="8" fill="var(--text-muted)">Low</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("stocks-blueprint")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="34" y="16" width="152" height="52" rx="7" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="110" y="40" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="var(--sage)">TARGET PROFIT (+2R)</text>
+        <text x="110" y="55" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">2x lebih besar dari risiko</text>
+        <line x1="24" y1="68" x2="196" y2="68" stroke="var(--amber)" strokeWidth="2.4" />
+        <rect x="34" y="68" width="152" height="32" rx="7" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.8" />
+        <text x="110" y="88" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--coral)">STOP-LOSS (-1R)</text>
+        <text x="110" y="116" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--amber)">Rasio Risk : Reward = 1 : 2</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("stocks-funnel")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="20" y="14" width="180" height="22" rx="6" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.6" />
+        <text x="110" y="29" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">1. Revenue (Omzet Kotor)</text>
+        <rect x="38" y="42" width="144" height="22" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="110" y="57" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--amber)">2. Gross Profit (Margin)</text>
+        <rect x="56" y="70" width="108" height="22" rx="6" fill="var(--surface)" stroke="var(--amber-border)" strokeWidth="1.6" />
+        <text x="110" y="85" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text-secondary)">3. Operating Income</text>
+        <rect x="72" y="98" width="76" height="22" rx="6" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="110" y="113" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">4. Net Income</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("stocks-pizza")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <circle cx="62" cy="56" r="34" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="2" />
+        <line x1="62" y1="22" x2="62" y2="90" stroke="var(--amber)" strokeWidth="1.5" />
+        <line x1="28" y1="56" x2="96" y2="56" stroke="var(--amber)" strokeWidth="1.5" />
+        <text x="62" y="106" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--amber)">4 Iris (Rp50rb/iris)</text>
+        <text x="62" y="118" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Total Rp200rb</text>
+
+        <circle cx="158" cy="56" r="34" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="2" />
+        <line x1="158" y1="22" x2="158" y2="90" stroke="var(--coral)" strokeWidth="1.2" />
+        <line x1="124" y1="56" x2="192" y2="56" stroke="var(--coral)" strokeWidth="1.2" />
+        <line x1="134" y1="32" x2="182" y2="80" stroke="var(--coral)" strokeWidth="1.2" />
+        <line x1="182" y1="32" x2="134" y2="80" stroke="var(--coral)" strokeWidth="1.2" />
+        <text x="158" y="106" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--coral)">40 Iris (Rp10rb/iris)</text>
+        <text x="158" y="118" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Total Rp400rb (2x Mahal!)</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("stocks-stairs")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <path d="M18 96 L42 64 L58 78 L84 42 L100 56 L124 24" fill="none" stroke="var(--sage)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="42" y="57" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--sage)">HH</text>
+        <text x="58" y="91" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--sage)">HL</text>
+        <text x="84" y="35" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--sage)">HH</text>
+        <text x="72" y="114" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--sage)">Uptrend (Ikuti)</text>
+
+        <path d="M136 30 L154 66 L168 50 L186 86 L198 72 L208 100" fill="none" stroke="var(--coral)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="168" y="43" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--coral)">LH</text>
+        <text x="186" y="99" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--coral)">LL</text>
+        <text x="172" y="114" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--coral)">Downtrend (Tunggu)</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("stocks-floor")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <line x1="16" y1="64" x2="204" y2="64" stroke="var(--amber)" strokeWidth="2.2" strokeDasharray="5 3" />
+        <path d="M22 98 L48 68 L74 92 L114 34 L142 60 L188 24" fill="none" stroke="var(--sage)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="142" cy="60" r="5" fill="var(--amber)" />
+        <text x="54" y="54" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--coral)">Resistance (Atap)</text>
+        <text x="162" y="80" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--sage)">Retest = Support Baru</text>
+        <text x="110" y="115" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Break &amp; Retest (Role Reversal)</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("stocks-river")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <path d="M16 96 Q80 80 130 62 T206 34" fill="none" stroke="var(--amber)" strokeWidth="3" strokeLinecap="round" />
+        <path d="M16 86 L42 64 L64 76 L94 48 L120 60 L152 34 L178 44 L204 20" fill="none" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="160" y="72" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Arus MA200</text>
+        <text x="72" y="34" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--sage)">Harga di Atas MA200</text>
+        <text x="110" y="115" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Berenang searah tren utama lebih ringan</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("stocks-sizing") || scene.includes("stocks-mirror") || scene.includes("stocks-earnings") || scene.includes("stocks-blackbox")) {
+    const labelTop = scene.includes("mirror")
+      ? "10-Q (Spion) vs Chart (Depan)"
+      : scene.includes("earnings")
+      ? "Ekspektasi + Guidance"
+      : scene.includes("blackbox")
+      ? "Black Box Jurnal (Memory)"
+      : "Perisai Max Risk 1-2%";
+    const leftTitle = scene.includes("mirror")
+      ? "10-Q"
+      : scene.includes("earnings")
+      ? "Actual"
+      : scene.includes("blackbox")
+      ? "Tesis"
+      : "SL Ketat";
+    const rightTitle = scene.includes("mirror")
+      ? "Tren Harga"
+      : scene.includes("earnings")
+      ? "Guidance"
+      : scene.includes("blackbox")
+      ? "Evaluasi R"
+      : "SL Lebar";
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="16" y="14" width="188" height="24" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="110" y="30" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">{labelTop}</text>
+        <rect x="18" y="48" width="84" height="58" rx="10" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="60" y="70" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--sage)">{leftTitle}</text>
+        <text x="60" y="88" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">
+          {scene.includes("sizing") ? "Porsi Normal" : scene.includes("blackbox") ? "Catat Sebelum Buy" : "Data Masa Lalu"}
+        </text>
+        <rect x="118" y="48" width="84" height="58" rx="10" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.8" />
+        <text x="160" y="70" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--coral)">{rightTitle}</text>
+        <text x="160" y="88" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">
+          {scene.includes("sizing") ? "Porsi Diperkecil" : scene.includes("blackbox") ? "Audit Post-Mortem" : "Penentu Arah"}
+        </text>
+      </svg>
+    );
+  }
+
   if (scene.includes("split") || scene.includes("choice")) {
     return (
       <svg viewBox="0 0 180 112" aria-hidden="true" className="w-full h-full">
@@ -323,17 +753,17 @@ function AnalogyCard({
   calloutClass: string;
 }) {
   return (
-    <section className="my-2 rounded-2xl border border-[var(--amber-border)] bg-[var(--inset)] p-4 sm:p-5 space-y-3.5">
+    <section className="my-3 rounded-2xl border border-[var(--amber-border)] bg-[var(--inset)] p-4 sm:p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="w-44 h-[106px] shrink-0 rounded-xl bg-[var(--surface)] border border-dashed border-[var(--amber-border)] p-2">
+        <div className="w-full sm:w-64 h-40 sm:h-[146px] shrink-0 rounded-xl bg-[var(--surface)] border border-dashed border-[var(--amber-border)] p-2.5 flex items-center justify-center">
           <AnalogyIllustrationSvg scene={scene} />
         </div>
-        <div className="space-y-1 min-w-0">
+        <div className="space-y-1.5 min-w-0">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-mono uppercase tracking-wider text-[var(--amber)] font-semibold">
             <Lightbulb className="w-3 h-3" />
             <span>Ilustrasi &amp; Analogi</span>
           </span>
-          <h4 className="text-sm sm:text-base font-bold text-[var(--text-primary)] leading-snug">
+          <h4 className="text-base sm:text-lg font-bold text-[var(--text-primary)] leading-snug">
             {title}
           </h4>
         </div>
@@ -481,6 +911,7 @@ export function MarkdownLesson({
   fontSize = "base",
   skipLeadingH1 = false,
 }: MarkdownLessonProps) {
+  const [lightboxImg, setLightboxImg] = useState<{ src: string; alt: string } | null>(null);
   const parsed = parseMarkdownBlocks(markdown);
   const blocks =
     skipLeadingH1 && parsed[0]?.kind === "heading" && parsed[0].level === 1
@@ -489,6 +920,7 @@ export function MarkdownLesson({
   const scale = FONT_SCALE[fontSize];
 
   return (
+    <>
     <div className={`space-y-4.5 ${scale.body} text-pretty`}>
       {blocks.map((b, idx) => {
         if (b.kind === "heading") {
@@ -580,13 +1012,24 @@ export function MarkdownLesson({
           return (
             <figure
               key={idx}
-              className="my-2 rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-3.5 sm:p-4 space-y-2.5"
+              className="my-3 rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-3 sm:p-4 space-y-2.5"
             >
-              <img
-                src={b.src}
-                alt={b.alt}
-                className="max-h-96 w-full mx-auto rounded-xl object-contain"
-              />
+              <button
+                type="button"
+                onClick={() => setLightboxImg({ src: b.src, alt: b.alt })}
+                aria-label={`Perbesar gambar: ${b.alt || "Ilustrasi materi"}`}
+                className="group relative block w-full rounded-xl overflow-hidden cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
+              >
+                <img
+                  src={b.src}
+                  alt={b.alt}
+                  className="max-h-[560px] w-full mx-auto rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01] motion-reduce:transition-none"
+                />
+                <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 border border-white/15 text-[11px] font-medium text-white shadow-md opacity-90 group-hover:opacity-100 transition-opacity">
+                  <ZoomIn className="w-3.5 h-3.5 text-[var(--amber)]" />
+                  <span>Perbesar</span>
+                </span>
+              </button>
               {b.alt ? (
                 <figcaption className="text-xs text-center text-[var(--text-muted)]">
                   {b.alt}
@@ -658,5 +1101,13 @@ export function MarkdownLesson({
         );
       })}
     </div>
+    {lightboxImg ? (
+      <ImageLightbox
+        src={lightboxImg.src}
+        alt={lightboxImg.alt}
+        onClose={() => setLightboxImg(null)}
+      />
+    ) : null}
+    </>
   );
 }
