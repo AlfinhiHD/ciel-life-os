@@ -1,57 +1,81 @@
 {
   "id": "3.5",
-  "title": "Kuis Prompting, Context & Keamanan",
+  "title": "Ujian Akhir Course 1: Fondasi LLM, Context & Keamanan AI",
   "passingScore": 75,
-  "durationSeconds": 300,
+  "durationSeconds": 420,
   "cooldownSeconds": 60,
   "questions": [
     {
       "id": "q1",
-      "prompt": "Mengapa memberi 1 contoh output yang bagus (atau file referensi .md) sering menghasilkan jawaban jauh lebih baik daripada sekadar menulis 'Kamu adalah expert'?",
+      "prompt": "Mengapa melampirkan 2 contoh output terbaik dalam format Markdown (.md) sering menghasilkan jawaban jauh lebih presisi daripada menulis 'Kamu adalah expert berpengalaman 20 tahun'?",
       "options": [
-        "Karena AI hanya bisa membaca file berekstensi .md",
-        "Karena AI tidak perlu menebak standar kualitas dan gaya yang kita maksud; ia mendapat referensi konkret untuk diadaptasi",
-        "Karena kata 'expert' membuat kuota token langsung habis",
-        "Karena contoh konkret menonaktifkan filter keamanan AI"
+        "Karena LLM tidak dapat membaca kalimat yang mengandung angka tahun",
+        "Karena konteks konkret dan few-shot examples menghilangkan ambiguitas sehingga AI langsung mengunci standar struktur, nada, dan kualitas tanpa menebak dari rata-rata internet",
+        "Karena format .md secara otomatis mengaktifkan model Opus tanpa biaya",
+        "Karena file .md mematikan seluruh pembatasan keamanan model"
       ],
       "correctIndex": 1,
-      "explanation": "Konteks dan contoh konkret menghilangkan ambiguitas sehingga AI tidak menebak-nebak gaya, struktur, maupun standar hasil yang diinginkan."
+      "explanation": "Context Management bekerja dengan memberi patokan nyata (few-shot + format .md jernih) sehingga LLM tidak lagi menebak selera pengguna secara statistik."
     },
     {
       "id": "q2",
-      "prompt": "Saat kamu bingung data apa saja yang perlu dimasukkan untuk tugas besar (misal rencana konten 30 hari), trik tercepat apa yang dianjurkan?",
+      "prompt": "Saat kamu diminta merancang strategi proyek besar tetapi bingung informasi apa saja yang perlu diberikan di awal, teknik prompting mana yang paling efektif?",
       "options": [
-        "Memaksa AI menebak dengan prompt 3 kata",
-        "Mengulang prompt yang sama di 5 tab berbeda",
-        "Meminta AI bertanya balik lebih dulu hal-hal yang perlu ia ketahui sebelum mengeksekusi tugas",
-        "Mengunggah seluruh file PDF kantor yang tidak disaring"
+        "Menulis prompt 3 kata lalu mengulangnya di 5 tab berbeda",
+        "Meminta AI mewawancaraimu dulu (menanyakan 3-5 hal penting) dan menambahkan klausul jujur agar AI mengkritik jika rencanamu punya celah",
+        "Mengunggah seluruh file PDF kantor 500 halaman tanpa disaring",
+        "Langsung menyuruh AI menulis jawaban akhir tanpa menyebutkan audiens"
       ],
-      "correctIndex": 2,
-      "explanation": "Menyuruh AI mengajukan pertanyaan klarifikasi lebih dulu membuat AI menggali konteks yang tepat sebelum menyusun rencana akhir."
+      "correctIndex": 1,
+      "explanation": "Teknik Reverse Interview + klausul anti-yes-man membuat AI menggali konteks yang kurang sekaligus memberi masukan kritis sebelum menyusun rencana."
     },
     {
       "id": "q3",
-      "prompt": "Manakah tindakan yang PALING BERISIKO dari sisi privasi saat memakai AI cloud publik?",
+      "prompt": "Kamu ingin menghitung simulasi pajak, margin laba bersih, dan batas kerugian maksimal (position sizing) dari 500 baris transaksi. Mengapa mengandalkan hitungan teks polos LLM berisiko?",
       "options": [
-        "Meminta AI merangkum artikel berita publik",
-        "Mengunggah foto struk belanja tanpa nama",
-        "Mengirimkan file berisi data KTP, nomor rekening, dan password nasabah",
-        "Menggunakan Mode Incognito untuk berdiskusi ide nama produk"
+        "Karena LLM bersifat probabilistik sehingga rawan salah hitung atau berhalusinasi angka; hitungan kritis wajib memakai skrip deterministik (Python/Excel/kalkulator) sementara LLM fokus di orkestrasi & sintesis",
+        "Karena LLM tidak bisa membaca angka lebih dari 100",
+        "Karena Excel lebih mahal daripada API LLM",
+        "Karena angka tidak boleh ditampilkan dalam bentuk tabel Markdown"
       ],
-      "correctIndex": 2,
-      "explanation": "Data sensitif seperti KTP, PIN, OTP, password, rekening, dan identitas pribadi pelanggan tidak boleh dikirim ke AI cloud publik."
+      "correctIndex": 0,
+      "explanation": "Prinsip engineering AI modern memisahkan penalaran bahasa (LLM) dari kalkulasi angka deterministik (kode/spreadsheet) agar hasil matematis 100% akurat dan dapat direproduksi."
     },
     {
       "id": "q4",
-      "prompt": "Dari pilihan berikut, strategi mana yang paling efektif untuk menghemat kuota token di Claude?",
+      "prompt": "Manakah tindakan yang PALING BERISIKO dari sisi privasi saat memakai layanan AI cloud publik?",
       "options": [
-        "Menumpuk semua tugas berbeda (laporan, coding, caption IG) di satu chat panjang yang sama",
-        "Mengajukan 5 pertanyaan terpisah satu per satu dalam 5 giliran chat",
-        "Membuat sesi chat baru untuk tugas baru, menggabungkan pertanyaan terkait sekaligus, dan menyaring file lampiran seperlunya",
-        "Selalu menyalakan mode Research dan model Fable untuk terjemahan ringan"
+        "Meminta AI merangkum dokumentasi publik resmi",
+        "Mengunggah CSV transaksi setelah seluruh nama dan nomor HP pelanggan diganti menjadi ID acak (CUST-001)",
+        "Menempelkan API key, password database, atau foto KTP pelanggan langsung ke kotak chat",
+        "Menggunakan Mode Incognito setelah mematikan opsi model training di Settings"
       ],
       "correctIndex": 2,
-      "explanation": "Setiap balasan di chat lama mengirim ulang seluruh histori percakapan; sesi baru per tugas dan penyaringan lampiran menjaga konsumsi token tetap hemat."
+      "explanation": "Kredensial (API key, password, PIN, OTP) dan data identitas pribadi (KTP, nomor rekening) tidak boleh dikirim ke kolom chat AI cloud publik."
+    },
+    {
+      "id": "q5",
+      "prompt": "Seorang pengguna mengeluh kuota 5 jam dan mingguan AI-nya sangat cepat habis setiap hari. Kebiasaan mana yang paling tepat untuk langsung menghemat token secara drastis?",
+      "options": [
+        "Menyatukan semua urusan (coding, marketing, keuangan, curhat) dalam 1 sesi chat super panjang agar tidak perlu bikin chat baru",
+        "Membuka sesi chat baru untuk tugas baru, menggabungkan pertanyaan terkait sekaligus, menyaring baris Excel yang relevan saja, dan menyesuaikan tier model dengan berat tugas",
+        "Selalu menyalakan model Fable + Effort Extra High untuk semua terjemahan ringan",
+        "Mengunggah ulang file PDF 200 halaman setiap kali mengirim balasan baru"
+      ],
+      "correctIndex": 1,
+      "explanation": "Setiap balasan baru di chat lama mengirim ulang seluruh histori sebelumnya sebagai input token; sesi baru per tugas, penyaringan lampiran, dan pemilihan tier model menghemat kuota berkali-kali lipat."
+    },
+    {
+      "id": "q6",
+      "prompt": "Setelah lulus Course 1 (Fondasi LLM, Context & Prompting), kamu melihat peluang membangun aplikasi CS otomatis untuk klinik gigi lokal tanpa melatih model LLM sendiri. Di layer ekosistem AI manakah aplikasi tersebut berada?",
+      "options": [
+        "Layer 0 — Infrastruktur GPU",
+        "Layer 1 — Foundation Model",
+        "Layer 3 — AI Solutions (Vertical SaaS yang mengemas SOP industri & UX rapi di atas otak Layer 1)",
+        "Bukan bagian dari ekosistem AI karena tidak melatih model sendiri"
+      ],
+      "correctIndex": 2,
+      "explanation": "Layer 3 adalah ruang peluang terbesar bagi builder: mengambil model Layer 1 lalu membungkusnya dengan SOP domain spesifik, integrasi, dan keamanan yang menyelesaikan masalah nyata bisnis."
     }
   ]
 }

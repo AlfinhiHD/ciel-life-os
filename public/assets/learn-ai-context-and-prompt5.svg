@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 540" width="980" height="540">
+  <rect width="980" height="540" fill="#15131A" rx="16"/>
+  <text x="36" y="40" fill="#F5F1E8" font-size="20" font-weight="800" font-family="system-ui,sans-serif">Anatomi Context Management &amp; Rumus 5 Bahan Prompt</text>
+  <text x="36" y="62" fill="#9B94AB" font-size="12.5" font-family="system-ui,sans-serif">Kenapa konteks konkret (.md/.json + contoh nyata) mengalahkan mantra prompt panjang &amp; menghemat kuota token</text>
+
+  <!-- TOP: CONTEXT WINDOW COMPARISON -->
+  <rect x="36" y="82" width="908" height="196" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="56" y="108" fill="#EBD282" font-size="14" font-weight="800" font-family="system-ui,sans-serif">1. Kualitas Konteks vs Token Bloat di Context Window</text>
+
+  <!-- Bad Context Box -->
+  <rect x="56" y="122" width="420" height="138" fill="#2A1C1F" stroke="#E07A5F" stroke-width="1.6" rx="10"/>
+  <text x="74" y="146" fill="#E07A5F" font-size="13" font-weight="800" font-family="system-ui,sans-serif">SALAH: Prompt Polos + Chat Campur Aduk</text>
+  <text x="74" y="168" fill="#F5F1E8" font-size="11.5" font-family="ui-monospace,monospace">&quot;Kamu expert marketing. Buat caption kue.&quot;</text>
+  <text x="74" y="190" fill="#D4CEDF" font-size="11.5" font-family="system-ui,sans-serif">• Upload PDF 120 halaman mentah (penuh layout &amp; noise)</text>
+  <text x="74" y="209" fill="#D4CEDF" font-size="11.5" font-family="system-ui,sans-serif">• 1 chat dipakai untuk IG + Laporan Pajak + Coding</text>
+  <text x="74" y="232" fill="#E07A5F" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Akibat: Jawaban generik (AI slop) + kuota 5 jam cepat habis!</text>
+
+  <!-- Good Context Box -->
+  <rect x="504" y="122" width="420" height="138" fill="#172720" stroke="#67C587" stroke-width="1.8" rx="10"/>
+  <text x="522" y="146" fill="#67C587" font-size="13" font-weight="800" font-family="system-ui,sans-serif">BENAR: Context Engineering (.md + Few-Shot)</text>
+  <text x="522" y="168" fill="#F5F1E8" font-size="11.5" font-family="ui-monospace,monospace">Lampirkan konteks.md + 2 contoh output terbaik</text>
+  <text x="522" y="190" fill="#D4CEDF" font-size="11.5" font-family="system-ui,sans-serif">• Konversi PDF -> Markdown (.md) / JSON agar mesin baca presisi</text>
+  <text x="522" y="209" fill="#D4CEDF" font-size="11.5" font-family="system-ui,sans-serif">• 1 Tugas = 1 Sesi Chat Baru (atau simpan di Project terisolasi)</text>
+  <text x="522" y="232" fill="#67C587" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Hasil: Output akurat sesuai selera tim + hemat token hingga 5x</text>
+
+  <!-- BOTTOM: 5 INGREDIENTS BLUEPRINT -->
+  <rect x="36" y="296" width="908" height="202" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="56" y="324" fill="#EBD282" font-size="14" font-weight="800" font-family="system-ui,sans-serif">2. Rumus 5 Bahan Prompt + Loop Iterasi &amp; Interview Balik</text>
+
+  <rect x="56" y="340" width="164" height="92" fill="#24202E" stroke="#76A9FA" stroke-width="1.5" rx="9"/>
+  <text x="138" y="362" text-anchor="middle" fill="#76A9FA" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">1. Peran (Opsional)</text>
+  <text x="138" y="383" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Keahlian spesifik</text>
+  <text x="138" y="400" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">mis. Copywriter UMKM</text>
+  <text x="138" y="418" text-anchor="middle" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">(skip jika tugas simpel)</text>
+
+  <rect x="232" y="340" width="164" height="92" fill="#292318" stroke="#EBD282" stroke-width="1.7" rx="9"/>
+  <text x="314" y="362" text-anchor="middle" fill="#EBD282" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">2. Konteks (WAJIB)</text>
+  <text x="314" y="383" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Siapa kamu, produk,</text>
+  <text x="314" y="400" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">target audiens &amp;</text>
+  <text x="314" y="418" text-anchor="middle" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">situasi aktual</text>
+
+  <rect x="408" y="340" width="164" height="92" fill="#172720" stroke="#67C587" stroke-width="1.7" rx="9"/>
+  <text x="490" y="362" text-anchor="middle" fill="#67C587" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">3. Tugas Spesifik</text>
+  <text x="490" y="383" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Kata kerja terukur</text>
+  <text x="490" y="400" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">mis. Buat 3 opsi promo</text>
+  <text x="490" y="418" text-anchor="middle" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">diskon 20% akhir pekan</text>
+
+  <rect x="584" y="340" width="164" height="92" fill="#231E2E" stroke="#B695F8" stroke-width="1.5" rx="9"/>
+  <text x="666" y="362" text-anchor="middle" fill="#B695F8" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">4. Format Output</text>
+  <text x="666" y="383" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Tabel / Poin / WA</text>
+  <text x="666" y="400" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Maks 80 kata, kolom</text>
+  <text x="666" y="418" text-anchor="middle" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">jelas &amp; nada bicara</text>
+
+  <rect x="760" y="340" width="164" height="92" fill="#2A1C1F" stroke="#E07A5F" stroke-width="1.5" rx="9"/>
+  <text x="842" y="362" text-anchor="middle" fill="#E07A5F" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">5. Contoh &amp; Batas</text>
+  <text x="842" y="383" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Few-shot referensi</text>
+  <text x="842" y="400" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">+ Larangan (hindari</text>
+  <text x="842" y="418" text-anchor="middle" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">klise / jangan mengarang)</text>
+
+  <!-- Iteration bar -->
+  <rect x="56" y="446" width="868" height="36" fill="#24202E" stroke="#EBD282" stroke-width="1.3" stroke-dasharray="5 3" rx="8"/>
+  <text x="490" y="468" text-anchor="middle" fill="#EBD282" font-size="12" font-weight="700" font-family="system-ui,sans-serif">Trik Pro: Bingung mulai? Tulis &quot;Tanyakan dulu 3–5 hal yang perlu kamu ketahui sebelum menyusun rencana.&quot; Lalu iterasi di sesi yang sama.</text>
+
+  <text x="36" y="522" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">Aturan Emas: 30 detik merapikan konteks + 2 contoh konkret jauh lebih hemat daripada 15 menit revisi jawaban yang melenceng.</text>
+</svg>

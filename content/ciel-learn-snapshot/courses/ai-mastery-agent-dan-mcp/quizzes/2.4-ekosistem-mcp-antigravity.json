@@ -1,0 +1,69 @@
+{
+  "id": "2.4",
+  "title": "Kuis Ekosistem Fitur, Memory & MCP Antigravity",
+  "passingScore": 75,
+  "durationSeconds": 360,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Apa perbedaan teknis utama antara jalur Remote MCP (Streamable HTTP) dan Local MCP (Stdio) saat dipasang di ~/.gemini/config/mcp_config.json Google Antigravity?",
+      "options": [
+        "Remote MCP hanya memakai endpoint url HTTPS dan autentikasi OAuth 2.1 tanpa install runtime lokal, sedangkan Local MCP menjalankan proses lokal lewat command dan args (seperti uvx/npx)",
+        "Remote MCP tidak bisa mengakses internet, sedangkan Local MCP hanya jalan di iOS",
+        "Remote MCP wajib menempelkan password mentah di prompt chat setiap sesi",
+        "Tidak ada perbedaan; keduanya selalu berbayar dan membutuhkan Docker"
+      ],
+      "correctIndex": 0,
+      "explanation": "Remote MCP (seperti https://mcp.tradingview.com/mcp) memakai transport Streamable HTTP + OAuth 2.1 yang cepat dipasang, sedangkan Local MCP menjalankan proses Stdio lokal di mesin pengguna."
+    },
+    {
+      "id": "q2",
+      "prompt": "Mengapa menumpuk detail 3 proyek bisnis berbeda ke dalam Global Memory justru merusak kualitas jawaban AI?",
+      "options": [
+        "Karena Global Memory tidak mendukung bahasa Indonesia",
+        "Karena memicu context bloat dan cross-contamination (konteks proyek A bocor ke proyek B serta memboroskan token); detail proyek wajib diisolasi di Projects/Workspace masing-masing",
+        "Karena Global Memory otomatis menghapus semua file di laptop",
+        "Karena Projects tidak bisa membaca file Markdown"
+      ],
+      "correctIndex": 1,
+      "explanation": "Global Memory sebaiknya hanya menyimpan preferensi umum pengguna, sedangkan dokumen & aturan proyek diisolasi di Projects terpisah untuk mencegah context bloat."
+    },
+    {
+      "id": "q3",
+      "prompt": "Apa yang membedakan Outcome-Weighted Memory (seperti pola tradememory-protocol & post-mortem) dari sekadar log aktivitas mentah?",
+      "options": [
+        "Outcome-Weighted Memory menyimpan ukuran file gambar dalam megabyte",
+        "Outcome-Weighted Memory mencatat hasil nyata dan akar penyebab kegagalan (post-mortem) sehingga keputusan berikutnya mencegah pengulangan kesalahan yang sama",
+        "Outcome-Weighted Memory otomatis mengizinkan semua aksi MCP tanpa persetujuan",
+        "Keduanya sama persis selama disimpan dalam format PDF"
+      ],
+      "correctIndex": 1,
+      "explanation": "Append-only log hanya mencatat apa yang pernah terjadi; Outcome-Weighted Memory mengaitkan keputusan dengan hasil riil & post-mortem agar agent dan manusia belajar secara sistematis."
+    },
+    {
+      "id": "q4",
+      "prompt": "Kamu menghubungkan server MCP yang memiliki tool untuk membaca data sekaligus tool untuk mengubah data / mengirim email. Pengaturan izin mana yang paling aman?",
+      "options": [
+        "Set seluruh tool ke 'Always allow' agar tidak pernah muncul popup",
+        "Biarkan tool tulis/ubah/kirim pada mode 'Needs approval' (Allow once) sehingga manusia selalu memeriksa parameter sebelum aksi berdampak dieksekusi",
+        "Tempelkan password akun email di chat agar AI bisa login langsung tanpa OAuth",
+        "Matikan seluruh firewall komputer"
+      ],
+      "correctIndex": 1,
+      "explanation": "Aksi baca bisa berjalan cepat, tetapi aksi tulis, kirim pesan, deploy, atau finansial wajib menggunakan 'Needs approval' agar tidak ada eksekusi keliru tanpa kontrol manusia."
+    },
+    {
+      "id": "q5",
+      "prompt": "Kamu memasang Scheduled Task untuk ringkasan berita harian yang ingin sudah siap dibaca pukul 07.00 pagi tanpa menumpuk 300 file baru dalam setahun. Strategi mana yang paling tepat?",
+      "options": [
+        "Jadwalkan pukul 07.00 tepat, buat dokumen baru tiap hari, dan biarkan aktif saat cuti 2 minggu",
+        "Pasang buffer ~1 jam lebih awal (06.00), arahkan untuk memperbarui 1 dokumen yang sama, uji langsung dengan Run Now, dan Pause saat sedang tidak dipakai",
+        "Gunakan mode Deep Research setiap 15 menit",
+        "Ganti Scheduled Task dengan Voice Mode sepanjang malam"
+      ],
+      "correctIndex": 1,
+      "explanation": "Buffer ~1 jam mengantisipasi jendela eksekusi jadwal, memperbarui 1 dokumen menjaga arsip bersih, Run Now memvalidasi prompt seketika, dan Pause menghemat kuota saat libur."
+    }
+  ]
+}

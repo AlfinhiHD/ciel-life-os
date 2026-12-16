@@ -110,28 +110,18 @@ test("getCourseBundleWithContents preloads course detail and all item contents",
     );
   }
 
-  const aiCourse = await getCourseBundleWithContents("ai-mastery-nol-ke-mahir");
-  assert.equal(aiCourse.course.slug, "ai-mastery-nol-ke-mahir");
-  const aiItems = aiCourse.course.tracks.flatMap((t) => t.items);
-  assert.equal(aiItems.length, 23);
-  for (const item of aiItems) {
-    assert.ok(
-      typeof aiCourse.itemsContent[item.file] === "string" &&
-        aiCourse.itemsContent[item.file].length > 50,
-      `Expected preloaded content for ${item.file}`
-    );
-  }
-
   for (const [slug, expectedCount] of [
+    ["ai-mastery-nol-ke-mahir", 12],
+    ["ai-mastery-agent-dan-mcp", 12],
     ["investasi-saham-etf-fundamental", 9],
     ["trading-teknikal-dan-risiko", 13],
   ] as const) {
-    const finCourse = await getCourseBundleWithContents(slug);
-    assert.equal(finCourse.course.slug, slug);
-    const finItems = finCourse.course.tracks.flatMap((t) => t.items);
-    assert.equal(finItems.length, expectedCount);
-    for (const item of finItems) {
-      const content = finCourse.itemsContent[item.file];
+    const richCourse = await getCourseBundleWithContents(slug);
+    assert.equal(richCourse.course.slug, slug);
+    const richItems = richCourse.course.tracks.flatMap((t) => t.items);
+    assert.equal(richItems.length, expectedCount);
+    for (const item of richItems) {
+      const content = richCourse.itemsContent[item.file];
       assert.ok(typeof content === "string" && content.length > 50, `Expected content for ${slug}/${item.file}`);
       if (item.type === "article") {
         const blocks = parseMarkdownBlocks(content);
@@ -197,12 +187,13 @@ test("parseMarkdownBlocks parses GFM tables, alignments, inline code pipes, and 
     ]);
   }
 
-  const mod53 = aiCourse.itemsContent["modules/5.3-studi-kasus-hermes-vs-opencode.md"];
-  const blocks53 = parseMarkdownBlocks(mod53);
-  assert.ok(blocks53.some((b) => b.kind === "image"), "Module 5.3 includes generated illustrations");
-  assert.ok(blocks53.some((b) => b.kind === "analogy"), "Module 5.3 includes visual analogy cards");
-  assert.ok(blocks53.some((b) => b.kind === "diagram"), "Module 5.3 includes inline workflow diagram");
-  assert.ok(blocks53.some((b) => b.kind === "table"), "Module 5.3 includes comparison table");
+  const aiCourse2 = await getCourseBundleWithContents("ai-mastery-agent-dan-mcp");
+  const mod33 = aiCourse2.itemsContent["modules/3.3-studi-kasus-hermes-vs-opencode.md"];
+  const blocks33 = parseMarkdownBlocks(mod33);
+  assert.ok(blocks33.some((b) => b.kind === "image"), "AI Mastery 2 Module 3.3 includes generated illustrations");
+  assert.ok(blocks33.some((b) => b.kind === "analogy"), "AI Mastery 2 Module 3.3 includes visual analogy cards");
+  assert.ok(blocks33.some((b) => b.kind === "diagram"), "AI Mastery 2 Module 3.3 includes inline workflow diagram");
+  assert.ok(blocks33.some((b) => b.kind === "table"), "AI Mastery 2 Module 3.3 includes comparison table");
 
   assert.ok(DEFAULT_EXTERNAL_COURSES.some((c) => c.platform === "Dicoding" && c.url.includes("/51/")));
   assert.ok(DEFAULT_EXTERNAL_COURSES.some((c) => c.platform === "Dicoding" && c.url.includes("/570/")));

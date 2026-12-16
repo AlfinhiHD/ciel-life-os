@@ -42,16 +42,16 @@
     },
     {
       "slug": "ai-mastery-nol-ke-mahir",
-      "title": "AI Mastery: Dari Nol Hingga Otomatisasi",
-      "subtitle": "Fondasi LLM & Harness, 4 Layer Ekosistem AI, Prompt & Context Engineering, Artifacts, Projects, MCP, hingga Studi Kasus Bisnis.",
+      "title": "AI Mastery 1: Fondasi LLM, Context & Prompting",
+      "subtitle": "Mulai dari 0: 4 Tangga AI, LLM vs Harness, 4 Layer Ekosistem, Closed vs Open Model Lokal, AI Trinity & Tier, Context Management (.md), Rumus 5 Bahan Prompt, privasi, hemat kuota & matematika deterministik.",
       "category": "System",
       "level": "Dasar",
-      "dueDate": "2026-12-13",
-      "estimatedHours": 8,
+      "dueDate": "2026-12-18",
+      "estimatedHours": 5,
       "voiceDrillNextPhase": false,
-      "tracksCount": 6,
-      "modulesCount": 23,
-      "reportedTotalModules": 23
+      "tracksCount": 3,
+      "modulesCount": 12,
+      "reportedTotalModules": 12
     },
     {
       "slug": "orca-ade-multi-agent",
@@ -65,6 +65,19 @@
       "tracksCount": 5,
       "modulesCount": 13,
       "reportedTotalModules": 13
+    },
+    {
+      "slug": "ai-mastery-agent-dan-mcp",
+      "title": "AI Mastery 2: Ekosistem Fitur, MCP Antigravity & Arsitektur Agent",
+      "subtitle": "Lanjutan setelah fondasi: Upload/Deep Research, Artifacts, Scheduled Tasks, Skills/Projects & Outcome-Weighted Memory, MCP di Google Antigravity (OAuth 2.1 vs Stdio), Arsitektur Agent 4 Organ + Multi-Agent Debate, High-Stakes 3-Gate SHA-256, hingga Studi Kasus Bisnis & Hermes vs OpenCode.",
+      "category": "System",
+      "level": "Menengah",
+      "dueDate": "2026-12-22",
+      "estimatedHours": 6,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 4,
+      "modulesCount": 12,
+      "reportedTotalModules": 12
     },
     {
       "slug": "investasi-saham-etf-fundamental",

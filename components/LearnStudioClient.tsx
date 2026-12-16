@@ -249,10 +249,12 @@ const COURSE_ARCHITECT_PROMPT = `Gunakan skill \`course-architect\` untuk membua
 Topik: [Tulis topik kursus, mis. Next.js App Router & Caching]
 Kategori: [Tech | Finance | Language | Custom]
 Target Due Date: [YYYY-MM-DD]
-Sertakan:
-- Update catalog.json & courses/<slug>/course.json
-- Minimal 3 modul Markdown (.md) dengan frontmatter, banyak analogi sehari-hari (\`\`\`analogi), diagram alur inline (\`\`\`diagram), tabel perbandingan, ilustrasi gambar jika relevan, dan poin Saku Catatan
-- 1 file kuis JSON (passingScore 75, 4 soal konseptual)`;
+Aturan Wajib:
+- Urutan Fundamental dulu baru praktik/study case; pecah jadi 2 course berjenjang (Dasar & Menengah, ~8-13 item/course) bila topik besar > 15 item
+- Materi faktual, aktual & detail (verifikasi docs/Context7, tanpa angka karangan); jika topik AI/MCP utamakan konfigurasi Google Antigravity (mcp_config.json) + guardrail Needs approval
+- Update catalog.json, courses/<slug>/course.json, & sinkronkan ke content/ciel-learn-snapshot
+- Setiap modul Markdown (.md) wajib punya frontmatter, minimal 1 blok \`\`\`analogi (pakai scene SVG sesuai domain di MarkdownLesson.tsx), 1 blok \`\`\`diagram, tabel perbandingan, ilustrasi/SVG faktual tajam untuk Lightbox zoom, dan 2 poin Saku Catatan (Zero Notion)
+- Minimal 1 file kuis JSON (passingScore 75, 4-6 soal konseptual) + lolos npm run learn:validate, tsc --noEmit, npm test, dan npm run build`;
 
 function createStarterNote(
   courseSlug?: string,
@@ -474,6 +476,19 @@ function CourseCoverVisual({ course }: { course: LearnCatalogEntry }) {
       <>
         <img
           src="/assets/learn-stocks-cover.jpg"
+          alt={course.title}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/25 pointer-events-none" />
+      </>
+    );
+  }
+
+  if (slug.includes("agent-dan-mcp") || slug.includes("ai-mastery-2")) {
+    return (
+      <>
+        <img
+          src="/assets/learn-ai-coding-workflow.jpg"
           alt={course.title}
           className="w-full h-full object-cover"
         />

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 540" width="980" height="540">
+  <rect width="980" height="540" fill="#15131A" rx="16"/>
+  <text x="36" y="40" fill="#F5F1E8" font-size="20" font-weight="800" font-family="system-ui,sans-serif">Peta 4 Layer Ekosistem AI &amp; AI Trinity + Tier Model</text>
+  <text x="36" y="62" fill="#9B94AB" font-size="12.5" font-family="system-ui,sans-serif">Semakin ke atas semakin dekat ke solusi bisnis &amp; pengguna · Pilih otak (Layer 1) dan harness (Layer 2) secara sadar</text>
+
+  <!-- LEFT PANEL: 4 LAYERS -->
+  <rect x="36" y="82" width="468" height="414" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="56" y="110" fill="#EBD282" font-size="14" font-weight="800" font-family="system-ui,sans-serif">A. Arsitektur 4 Layer Industri AI</text>
+
+  <!-- Layer 3 -->
+  <rect x="56" y="128" width="428" height="78" fill="#182721" stroke="#67C587" stroke-width="1.8" rx="10"/>
+  <text x="74" y="152" fill="#67C587" font-size="13.5" font-weight="800" font-family="system-ui,sans-serif">LAYER 3 — AI Solutions (Vertical SaaS &amp; Workflow)</text>
+  <text x="74" y="172" fill="#F5F1E8" font-size="12" font-family="system-ui,sans-serif">Produk siap pakai untuk 1 masalah nyata: CS Klinik, Auto-Invoice, Ciel Life OS</text>
+  <text x="74" y="191" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">Nilai bisnis lahir dari SOP industri + UX rapi, bukan melatih LLM dari nol</text>
+
+  <!-- Layer 2 -->
+  <rect x="56" y="218" width="428" height="78" fill="#292318" stroke="#EBD282" stroke-width="1.8" rx="10"/>
+  <text x="74" y="242" fill="#EBD282" font-size="13.5" font-weight="800" font-family="system-ui,sans-serif">LAYER 2 — Interface &amp; Product Harness (Badan &amp; Alat)</text>
+  <text x="74" y="262" fill="#F5F1E8" font-size="12" font-family="system-ui,sans-serif">Google Antigravity, ChatGPT/Claude/Gemini App, OpenCode, Orca ADE, Perplexity</text>
+  <text x="74" y="281" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">Membungkus model dengan Tools, File Access, MCP, Projects, Skills &amp; Memory</text>
+
+  <!-- Layer 1 -->
+  <rect x="56" y="308" width="428" height="78" fill="#1C2233" stroke="#76A9FA" stroke-width="1.8" rx="10"/>
+  <text x="74" y="332" fill="#76A9FA" font-size="13.5" font-weight="800" font-family="system-ui,sans-serif">LAYER 1 — Foundation Models (Otak / Raw Intelligence)</text>
+  <text x="74" y="352" fill="#F5F1E8" font-size="12" font-family="system-ui,sans-serif">Closed Cloud: GPT, Claude (Haiku/Sonnet/Opus/Fable), Gemini (Flash/Pro)</text>
+  <text x="74" y="371" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">Open Weights (Lokal/Self-Host): DeepSeek, Qwen, Llama</text>
+
+  <!-- Layer 0 -->
+  <rect x="56" y="398" width="428" height="78" fill="#231E2E" stroke="#B695F8" stroke-width="1.5" rx="10"/>
+  <text x="74" y="422" fill="#B695F8" font-size="13.5" font-weight="800" font-family="system-ui,sans-serif">LAYER 0 — Infrastruktur Fisik (Fondasi Komputasi)</text>
+  <text x="74" y="442" fill="#F5F1E8" font-size="12" font-family="system-ui,sans-serif">GPU Cluster (NVIDIA / TPU), Data Center, Listrik, &amp; Jaringan Cloud</text>
+  <text x="74" y="461" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">Biaya CAPEX triliunan rupiah — dikuasai raksasa semikonduktor &amp; hyperscaler</text>
+
+  <!-- RIGHT PANEL: AI TRINITY & TIER MATRIX -->
+  <rect x="524" y="82" width="420" height="414" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="544" y="110" fill="#EBD282" font-size="14" font-weight="800" font-family="system-ui,sans-serif">B. AI Trinity &amp; Tangga Tier Model</text>
+
+  <!-- Trinity Cards -->
+  <rect x="544" y="128" width="120" height="96" fill="#24202E" stroke="#76A9FA" stroke-width="1.5" rx="9"/>
+  <text x="604" y="150" text-anchor="middle" fill="#76A9FA" font-size="13" font-weight="800" font-family="system-ui,sans-serif">ChatGPT</text>
+  <text x="604" y="170" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Generalis Kuat</text>
+  <text x="604" y="187" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Kuota Web vs</text>
+  <text x="604" y="202" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Codex terpisah</text>
+
+  <rect x="674" y="128" width="120" height="96" fill="#292318" stroke="#EBD282" stroke-width="1.6" rx="9"/>
+  <text x="734" y="150" text-anchor="middle" fill="#EBD282" font-size="13" font-weight="800" font-family="system-ui,sans-serif">Claude</text>
+  <text x="734" y="170" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Tulis &amp; Coding</text>
+  <text x="734" y="187" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Artifacts, Skills,</text>
+  <text x="734" y="202" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Claude Code</text>
+
+  <rect x="804" y="128" width="120" height="96" fill="#182721" stroke="#67C587" stroke-width="1.6" rx="9"/>
+  <text x="864" y="150" text-anchor="middle" fill="#67C587" font-size="13" font-weight="800" font-family="system-ui,sans-serif">Gemini</text>
+  <text x="864" y="170" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Google &amp; AGY</text>
+  <text x="864" y="187" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">YouTube, Drive,</text>
+  <text x="864" y="202" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Antigravity IDE</text>
+
+  <!-- Tier Scale -->
+  <text x="544" y="252" fill="#F5F1E8" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">Strategi Pilih Tier Model (Contoh Keluarga Claude &amp; Effort)</text>
+
+  <rect x="544" y="266" width="380" height="42" fill="#23202B" stroke="#3B354A" stroke-width="1.2" rx="8"/>
+  <text x="560" y="285" fill="#76A9FA" font-size="12" font-weight="800" font-family="system-ui,sans-serif">Haiku / Flash</text>
+  <text x="665" y="285" fill="#F5F1E8" font-size="11.5" font-family="system-ui,sans-serif">Cepat &amp; hemat kuota — terjemahan, ringkas singkat</text>
+  <text x="560" y="300" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">Tersedia di Free &amp; Pro · Effort: Low</text>
+
+  <rect x="544" y="316" width="380" height="42" fill="#23202B" stroke="#67C587" stroke-width="1.3" rx="8"/>
+  <text x="560" y="335" fill="#67C587" font-size="12" font-weight="800" font-family="system-ui,sans-serif">Sonnet / Standard</text>
+  <text x="678" y="335" fill="#F5F1E8" font-size="11.5" font-family="system-ui,sans-serif">Seimbang — email, analisis rutin, coding harian</text>
+  <text x="560" y="350" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">Optimal untuk mayoritas pekerjaan · Effort: Medium</text>
+
+  <rect x="544" y="366" width="380" height="42" fill="#292318" stroke="#EBD282" stroke-width="1.5" rx="8"/>
+  <text x="560" y="385" fill="#EBD282" font-size="12" font-weight="800" font-family="system-ui,sans-serif">Opus / Pro</text>
+  <text x="665" y="385" fill="#F5F1E8" font-size="11.5" font-family="system-ui,sans-serif">Penalaran dalam — arsitektur sistem, debugging rumit</text>
+  <text x="560" y="400" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">Paket berbayar (Pro/Max) · Effort: Medium–High</text>
+
+  <rect x="544" y="416" width="380" height="42" fill="#2B1D20" stroke="#E07A5F" stroke-width="1.5" rx="8"/>
+  <text x="560" y="435" fill="#E07A5F" font-size="12" font-weight="800" font-family="system-ui,sans-serif">Fable / Ultra</text>
+  <text x="665" y="435" fill="#F5F1E8" font-size="11.5" font-family="system-ui,sans-serif">Kasus super kompleks — audit codebase, logika ERP</text>
+  <text x="560" y="450" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">Kuota paling boros — simpan untuk keputusan krusial</text>
+
+  <text x="36" y="520" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">Prinsip Kunci: Jangan menghakimi AI dari model gratis/default yang lemah, dan jangan habiskan model termahal untuk tugas ringan.</text>
+</svg>

@@ -1,0 +1,81 @@
+{
+  "id": "4.2",
+  "title": "Ujian Akhir Course 2: MCP Antigravity, 4-Organ Agent & High-Stakes Safety",
+  "passingScore": 75,
+  "durationSeconds": 480,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Dalam Kerangka 4 Organ AI Agent (@Axel_bitblaze69), organ manakah yang paling sering dilupakan orang saat membangun bot, padahal menjadi penentu utama agar sistem tidak mengulang kesalahan yang sama?",
+      "options": [
+        "Eyes — karena bot tidak butuh data pasar/eksternal",
+        "Memory — khususnya Outcome-Weighted Memory & Post-Mortem Audit atas hasil nyata dan kegagalan sebelumnya",
+        "Hands — karena semua bot sebaiknya langsung auto-execute tanpa approval",
+        "Hanya warna tema antarmuka web"
+      ],
+      "correctIndex": 1,
+      "explanation": "Memory (#1) yang mencatat outcome nyata dan post-mortem mencegah sistem terus-menerus mengulang kesalahan seperti overfit, bug berulang, atau bad sizing."
+    },
+    {
+      "id": "q2",
+      "prompt": "Mengapa pola Multi-Agent Debate ('Disagreement is the insight' ala TradingAgents: Bull vs Bear + Risk Veto) lebih sehat dibanding memakai 1 prompt tunggal untuk keputusan penting?",
+      "options": [
+        "Karena memaksa pengujian argumen dari sudut pandang pro dan kontra plus verifikasi batas risiko sehingga mengurangi confirmation bias / perilaku yes-man LLM",
+        "Karena mengurangi jumlah kata menjadi 1 kalimat",
+        "Karena menghilangkan kebutuhan akan data faktual dari Eyes",
+        "Karena membuat biaya token selalu Rp 0"
+      ],
+      "correctIndex": 0,
+      "explanation": "Satu prompt tunggal rentan confirmation bias; keputusan yang bertahan melewati debat pro-kontra dan Risk Manager Veto jauh lebih tangguh."
+    },
+    {
+      "id": "q3",
+      "prompt": "Dalam pola Gold-Standard High-Stakes Skill (seperti jakeschincariol/day-trader-skill), apa fungsi utama SHA-256 Fingerprint antara tahap validasi (risk check) dan tahap eksekusi?",
+      "options": [
+        "Untuk mempercepat rendering grafik di browser",
+        "Mengikat status PASS ke payload aksi persisnya: jika 1 digit angka atau parameter berubah diam-diam sebelum eksekusi, hash tidak cocok dan eksekusi otomatis diblokir",
+        "Untuk menerjemahkan file Python menjadi PDF",
+        "Untuk mematikan kebutuhan persetujuan manusia"
+      ],
+      "correctIndex": 1,
+      "explanation": "Cryptographic SHA-256 fingerprint memastikan payload yang dieksekusi 100% identik dengan payload yang baru saja lolos rule check deterministik."
+    },
+    {
+      "id": "q4",
+      "prompt": "Apa saja 3 gerbang wajib dalam Three-Gate Execution Safety untuk aksi berisiko tinggi pada AI Agent?",
+      "options": [
+        "Prompt panjang, Mode Voice, dan Dark Mode",
+        "(1) Validasi rule deterministik PASS + SHA-256 cocok, (2) persetujuan eksplisit manusia ('yes' untuk 1 aksi spesifik, tolak 'yes to all'/ambigu), dan (3) izin tool MCP 'Needs approval' (klik 'Allow once')",
+        "(1) Set semua tool ke 'Always allow', (2) matikan test, (3) hapus log",
+        "Cukup 1 kata 'ok' untuk mengeksekusi 10 aksi sekaligus"
+      ],
+      "correctIndex": 1,
+      "explanation": "Three-Gate Execution Safety memadukan validasi deterministik terikat hash, konfirmasi eksplisit manusia per 1 aksi, dan gerbang sistem 'Needs approval' di client MCP."
+    },
+    {
+      "id": "q5",
+      "prompt": "Kamu ingin memasang Official TradingView MCP (https://mcp.tradingview.com/mcp) di Google Antigravity, tetapi akun TradingView-mu masih paket Free. Pilihan faktual mana yang benar?",
+      "options": [
+        "Official TradingView MCP wajib paket Essential ke atas (OAuth 2.1); untuk akun Free, gunakan alternatif Local Stdio MCP open-source gratis seperti tradingmcp-local di ~/.gemini/config/mcp_config.json",
+        "Official TradingView MCP otomatis gratis untuk semua akun tanpa login",
+        "Google Antigravity tidak mendukung protokol MCP sama sekali",
+        "Tempel password TradingView langsung di kolom chat agar bisa bypass paket berbayar"
+      ],
+      "correctIndex": 0,
+      "explanation": "Official TradingView MCP mensyaratkan paket Essential+ via OAuth 2.1; alternatif gratisnya adalah Local Stdio MCP (seperti uvx tradingmcp) yang dikonfigurasi di mcp_config.json."
+    },
+    {
+      "id": "q6",
+      "prompt": "Dalam eksperimen membangun aplikasi fullstack 65 task dengan otak identik (DeepSeek V4.1 Flash), mengapa biaya token OpenCode ($1,44) sedikit lebih tinggi daripada Hermes Agent ($0,98) namun hasil kodenya lebih minim bug?",
+      "options": [
+        "Karena OpenCode mengenakan tarif pajak 50% per baris kode",
+        "Karena OpenCode sebagai dedicated coding harness menanyakan klarifikasi desain, menulis serta menjalankan E2E test otomatis, lalu melakukan iterasi perbaikan atas bug yang ditemukan test",
+        "Karena Hermes Agent tidak bisa mengakses database PostgreSQL",
+        "Karena OpenCode tidak mengikuti PRD yang diberikan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Token tambahan pada OpenCode terpakai untuk klarifikasi visual, pembuatan E2E test, dan iterasi perbaikan bug—yang jauh lebih murah dibanding waktu debugging manual."
+    }
+  ]
+}

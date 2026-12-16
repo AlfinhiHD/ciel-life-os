@@ -1,0 +1,383 @@
+{
+  "slug": "ai-mastery-agent-dan-mcp",
+  "title": "AI Mastery 2: Ekosistem Fitur, MCP Antigravity & Arsitektur Agent",
+  "dueDate": "2026-12-22",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-1",
+      "title": "Ekosistem Fitur Produktivitas AI",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "Upload File, Gambar Struk, Web Search & Deep Research",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-19",
+          "file": "modules/1.1-upload-file-web-search-research.md",
+          "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "timestamps": [
+            {
+              "time": "01:04:49",
+              "label": "Upload PDF, Excel, CSV & Foto Struk",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=3889s"
+            },
+            {
+              "time": "01:17:11",
+              "label": "Web Search Real-Time & Allow Websites",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=4631s"
+            },
+            {
+              "time": "01:22:02",
+              "label": "Mode Deep Research (Pro) & Verifikasi Sumber",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=4922s"
+            }
+          ]
+        },
+        {
+          "id": "1.2",
+          "title": "Artifacts: Dokumen, Slide, Dashboard CSV & Mini App",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-19",
+          "file": "modules/1.2-artifacts-slide-dashboard-miniapp.md",
+          "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "timestamps": [
+            {
+              "time": "01:30:02",
+              "label": "Mengenal Artifacts & Mengaktifkannya",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=5402s"
+            },
+            {
+              "time": "01:33:47",
+              "label": "Membuat & Mengekspor Slide Presentasi",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=5627s"
+            },
+            {
+              "time": "01:38:30",
+              "label": "Dashboard Penjualan dari CSV",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=5910s"
+            },
+            {
+              "time": "01:41:53",
+              "label": "Membuat Mini Web App Tanpa Coding",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=6113s"
+            }
+          ],
+          "diagram": {
+            "title": "Pipeline Artifacts dari Data ke Hasil Siap Presentasi",
+            "nodes": [
+              { "id": "in", "label": "Prompt + File CSV", "tone": "info" },
+              { "id": "art", "label": "Artifacts Engine", "tone": "primary" },
+              { "id": "out", "label": "Docs · Slides · Mini App", "tone": "sage" }
+            ],
+            "edges": [
+              ["in", "art"],
+              ["art", "out"]
+            ]
+          }
+        },
+        {
+          "id": "1.3",
+          "title": "Scheduled Tasks, Voice Mode & Aplikasi Desktop/Mobile",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-19",
+          "file": "modules/1.3-scheduled-tasks-dan-voice-mode.md",
+          "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "timestamps": [
+            {
+              "time": "02:03:18",
+              "label": "Aplikasi Mobile/Desktop & Voice Mode vs Dictate",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=7398s"
+            },
+            {
+              "time": "02:14:49",
+              "label": "Scheduled Tasks: Otomasi Harian/Mingguan",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=8089s"
+            },
+            {
+              "time": "02:23:57",
+              "label": "Buffer Jam, Run Now, Auto Approval & Pause",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=8637s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "Skills, Projects, Memory & MCP di Google Antigravity",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "Skills, Projects & Memory: Anti Context Bloat & Outcome-Weighted Recall",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2026-12-20",
+          "file": "modules/2.1-skills-projects-dan-memory.md",
+          "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0",
+          "timestamps": [
+            {
+              "time": "13:36",
+              "label": "Skills: Menyimpan SOP Tugas Berulang",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=816s"
+            },
+            {
+              "time": "15:37",
+              "label": "Projects: Folder Konteks & Skill Terisolasi",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=937s"
+            },
+            {
+              "time": "22:19",
+              "label": "Memory Management & Hindari Context Bloat",
+              "videoUrl": "https://www.youtube.com/watch?v=avUsTRL5XS0&t=1339s"
+            }
+          ],
+          "diagram": {
+            "title": "Hierarki Penyimpanan Konteks & Memori Agent",
+            "nodes": [
+              { "id": "skills", "label": "Skills (SKILL.md SOP)", "tone": "info" },
+              { "id": "proj", "label": "Projects (Konteks Terisolasi)", "tone": "primary" },
+              { "id": "mem", "label": "Outcome-Weighted Memory", "tone": "sage" }
+            ],
+            "edges": [
+              ["skills", "proj"],
+              ["proj", "mem"]
+            ]
+          }
+        },
+        {
+          "id": "2.2",
+          "title": "MCP & Connectors di Google Antigravity: Streamable HTTP OAuth 2.1 vs Stdio",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2026-12-20",
+          "file": "modules/2.2-mcp-antigravity-dan-connectors.md",
+          "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Kenapa Official Remote MCP Mengubah Permainan",
+              "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk&t=0s"
+            },
+            {
+              "time": "01:15",
+              "label": "Autentikasi OAuth 2.1, Syarat Paket & Batas Rate Limit",
+              "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk&t=75s"
+            },
+            {
+              "time": "02:40",
+              "label": "Menghubungkan Endpoint https://mcp.tradingview.com/mcp",
+              "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk&t=160s"
+            },
+            {
+              "time": "05:10",
+              "label": "Use Case Nyata: Screener, Watchlist & Kalender Makro",
+              "videoUrl": "https://www.youtube.com/watch?v=RyOKcP6gOUk&t=310s"
+            }
+          ],
+          "diagram": {
+            "title": "Arsitektur Jembatan Dua Arah MCP di Antigravity",
+            "nodes": [
+              { "id": "ai", "label": "Google Antigravity / IDE", "tone": "info" },
+              { "id": "mcp", "label": "MCP (HTTP OAuth 2.1 / Stdio)", "tone": "primary" },
+              { "id": "ext", "label": "TradingView · Gmail · DB", "tone": "sage" }
+            ],
+            "edges": [
+              ["ai", "mcp"],
+              ["mcp", "ext"]
+            ]
+          }
+        },
+        {
+          "id": "2.3",
+          "title": "Lab Praktik: Susun mcp_config.json Antigravity & Guardrail SKILL.md",
+          "type": "lab",
+          "durationMin": 12,
+          "dueDate": "2026-12-20",
+          "file": "labs/2.3-antigravity-mcp-skill-lab.json"
+        },
+        {
+          "id": "2.4",
+          "title": "Kuis Ekosistem Fitur, Memory & MCP Antigravity",
+          "type": "quiz",
+          "durationMin": 6,
+          "dueDate": "2026-12-20",
+          "file": "quizzes/2.4-ekosistem-mcp-antigravity.json"
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "Arsitektur Agent 4 Organ & High-Stakes Skill Engineering",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "Arsitektur AI Agent 4 Organ (Eyes · Brains · Hands · Memory) & Multi-Agent Debate",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2026-12-21",
+          "file": "modules/3.1-arsitektur-agent-4-organ.md",
+          "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY",
+          "timestamps": [
+            {
+              "time": "12:10",
+              "label": "3 Jalur Monetisasi AI (GenAI, Vibe Coding, Workflow)",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=730s"
+            },
+            {
+              "time": "12:47",
+              "label": "Menghindari AI Slop dengan Taste & Domain Knowledge",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=767s"
+            },
+            {
+              "time": "13:52",
+              "label": "Menjual Sistem Operasional & Layer 3 SaaS ke Bisnis",
+              "videoUrl": "https://www.youtube.com/watch?v=me0Zrh69WgY&t=832s"
+            }
+          ],
+          "diagram": {
+            "title": "Anatomi AI Agent 4 Organ",
+            "nodes": [
+              { "id": "eyes", "label": "1. Eyes (MCP/Data)", "tone": "info" },
+              { "id": "brains", "label": "2. Brains (Debat + Risk)", "tone": "amber" },
+              { "id": "hands", "label": "3. Hands (3-Gate Aman)", "tone": "coral" },
+              { "id": "mem", "label": "4. Memory (Audit #1)", "tone": "sage" }
+            ],
+            "edges": [
+              ["eyes", "brains"],
+              ["brains", "hands"],
+              ["hands", "mem"]
+            ]
+          }
+        },
+        {
+          "id": "3.2",
+          "title": "Gold Standard High-Stakes Skill: Deterministic Core, State Bus & 3-Gate SHA-256",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2026-12-21",
+          "file": "modules/3.2-desain-skill-high-stakes-dan-3-gate.md",
+          "diagram": {
+            "title": "Pipeline Keamanan High-Stakes Agent Skill",
+            "nodes": [
+              { "id": "det", "label": "Deterministic Script", "tone": "info" },
+              { "id": "g1", "label": "Gate 1: Rule + SHA-256", "tone": "amber" },
+              { "id": "g2", "label": "Gate 2: Explicit yes", "tone": "coral" },
+              { "id": "g3", "label": "Gate 3: Allow Once", "tone": "sage" }
+            ],
+            "edges": [
+              ["det", "g1"],
+              ["g1", "g2"],
+              ["g2", "g3"]
+            ]
+          }
+        },
+        {
+          "id": "3.3",
+          "title": "Studi Kasus Harness AI Coding: Hermes Agent vs OpenCode",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2026-12-21",
+          "file": "modules/3.3-studi-kasus-hermes-vs-opencode.md",
+          "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8",
+          "timestamps": [
+            {
+              "time": "00:00",
+              "label": "Personal Agent (Hermes) vs Coding Harness (OpenCode)",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=0s"
+            },
+            {
+              "time": "01:28",
+              "label": "Setup OpenCode & Koneksi DeepSeek V4.1 Flash",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=88s"
+            },
+            {
+              "time": "03:28",
+              "label": "Setup Hermes Agent di VPS 24 Jam via Telegram",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=208s"
+            },
+            {
+              "time": "11:03",
+              "label": "Workflow AI Coding 5 Tahap (PRD -> HTML -> Code -> Test)",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=663s"
+            },
+            {
+              "time": "25:36",
+              "label": "Banding Hasil UI, Audit Codebase & Biaya Token",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=1536s"
+            },
+            {
+              "time": "34:26",
+              "label": "Kesimpulan: Kapan Pilih Hermes vs OpenCode",
+              "videoUrl": "https://www.youtube.com/watch?v=Yh0Z1YDXDf8&t=2066s"
+            }
+          ],
+          "diagram": {
+            "title": "1 Otak (DeepSeek V4.1 Flash) -> 2 Karakter Harness",
+            "nodes": [
+              { "id": "hermes", "label": "Hermes Agent (24/7 VPS · Telegram)", "tone": "info" },
+              { "id": "brain", "label": "DeepSeek V4.1 Flash (Max)", "tone": "primary" },
+              { "id": "opencode", "label": "OpenCode (IDE · E2E Test)", "tone": "sage" }
+            ],
+            "edges": [
+              ["brain", "hermes"],
+              ["brain", "opencode"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "track-4",
+      "title": "Studi Kasus Bisnis End-to-End & Ujian Akhir",
+      "items": [
+        {
+          "id": "4.1",
+          "title": "Studi Kasus Toko Kue End-to-End & 5 Kebiasaan Pro AI Orchestrator",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2026-12-22",
+          "file": "modules/4.1-studi-kasus-bisnis-dan-kebiasaan-pro.md",
+          "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE",
+          "timestamps": [
+            {
+              "time": "01:49:30",
+              "label": "Setup Project Dapur Manis & Konteks Produk",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=6570s"
+            },
+            {
+              "time": "02:33:16",
+              "label": "Rekap Transkrip Rapat (Audio/Teks)",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=9196s"
+            },
+            {
+              "time": "02:35:48",
+              "label": "Tabel Tugas, Email Tim & WhatsApp Supplier",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=9348s"
+            },
+            {
+              "time": "02:39:42",
+              "label": "Ekspor Laporan Menjadi 5 Slide Presentasi",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=9582s"
+            },
+            {
+              "time": "02:42:02",
+              "label": "5 Kebiasaan Wajib Pengguna AI Produktif",
+              "videoUrl": "https://www.youtube.com/watch?v=L3e_wP_hAlE&t=9722s"
+            }
+          ]
+        },
+        {
+          "id": "4.2",
+          "title": "Ujian Akhir Course 2: MCP Antigravity, 4-Organ Agent & High-Stakes Safety",
+          "type": "quiz",
+          "durationMin": 8,
+          "dueDate": "2026-12-22",
+          "file": "quizzes/4.2-ujian-akhir-agent-mcp.json"
+        }
+      ]
+    }
+  ]
+}

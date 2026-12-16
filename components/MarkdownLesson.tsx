@@ -353,6 +353,288 @@ function getDiagramNodeTone(tone?: string): string {
 }
 
 function AnalogyIllustrationSvg({ scene }: { scene: string }) {
+  // Dedicated AI Mastery domain SVG illustrations (viewBox 220x128 for crisp visibility)
+  if (scene.includes("ai-stairs")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="14" y="88" width="44" height="24" rx="5" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.6" />
+        <text x="36" y="103" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--text-primary)">1. Dasar</text>
+        <rect x="62" y="66" width="46" height="46" rx="5" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="85" y="88" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--amber)">2. Tools</text>
+        <text x="85" y="100" textAnchor="middle" fontSize="7" fill="var(--text-secondary)">MCP/Proj</text>
+        <rect x="112" y="42" width="46" height="70" rx="5" fill="var(--surface)" stroke="var(--amber-border)" strokeWidth="1.7" />
+        <text x="135" y="68" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--text-primary)">3. Builder</text>
+        <text x="135" y="80" textAnchor="middle" fontSize="7" fill="var(--text-muted)">Apps/SOP</text>
+        <rect x="162" y="16" width="46" height="96" rx="5" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.9" />
+        <text x="185" y="42" textAnchor="middle" fontSize="8" fontWeight="800" fill="var(--sage)">4. Orch</text>
+        <text x="185" y="55" textAnchor="middle" fontSize="7" fill="var(--text-secondary)">4 Organ</text>
+        <path d="M22 76 L154 20" fill="none" stroke="var(--amber)" strokeWidth="1.8" strokeDasharray="4 3" />
+        <path d="M148 18 L155 20 L152 26" fill="none" stroke="var(--amber)" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (scene.includes("ai-brain-harness")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="10" y="24" width="58" height="62" rx="10" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="39" y="48" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--amber)">LLM</text>
+        <text x="39" y="62" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Otak</text>
+        <text x="39" y="74" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Penalaran</text>
+        <text x="77" y="60" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--amber)">+</text>
+        <rect x="86" y="24" width="60" height="62" rx="10" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.8" />
+        <text x="116" y="46" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--text-primary)">Harness</text>
+        <text x="116" y="60" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Tools + SOP</text>
+        <text x="116" y="73" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Memory</text>
+        <text x="155" y="60" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--sage)">=</text>
+        <rect x="164" y="24" width="46" height="62" rx="10" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="2" />
+        <text x="187" y="50" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">AI</text>
+        <text x="187" y="64" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">Agent</text>
+        <text x="110" y="108" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Otak pintar butuh badan &amp; perkakas kerja</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("ai-layers")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="20" y="10" width="180" height="22" rx="6" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="110" y="24" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--sage)">L3 · AI Solutions (SaaS / SOP Bisnis)</text>
+        <rect x="20" y="38" width="180" height="22" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.7" />
+        <text x="110" y="52" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--amber)">L2 · Harness (Antigravity / Web / CLI)</text>
+        <rect x="20" y="66" width="180" height="22" rx="6" fill="var(--surface)" stroke="var(--amber-border)" strokeWidth="1.6" />
+        <text x="110" y="80" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--text-primary)">L1 · Foundation Model (GPT / Claude / Gemini)</text>
+        <rect x="20" y="94" width="180" height="22" rx="6" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.6" />
+        <text x="110" y="108" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="var(--text-secondary)">L0 · Infra (GPU, Data Center, Listrik)</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("ai-cloud-local")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="12" y="16" width="90" height="86" rx="10" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="57" y="34" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Closed (Cloud)</text>
+        <path d="M36 58 C31 52, 41 44, 51 47 C58 42, 72 46, 71 56 C78 59, 75 68, 66 68 H41 C33 68, 30 62, 36 58 Z" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="57" y="84" textAnchor="middle" fontSize="8" fill="var(--text-primary)">Otak Raksasa</text>
+        <text x="57" y="95" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Butuh Internet</text>
+
+        <rect x="118" y="16" width="90" height="86" rx="10" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="163" y="34" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">Open (Lokal)</text>
+        <rect x="142" y="45" width="42" height="24" rx="3.5" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.6" />
+        <line x1="136" y1="72" x2="190" y2="72" stroke="var(--sage)" strokeWidth="2.2" strokeLinecap="round" />
+        <text x="163" y="84" textAnchor="middle" fontSize="8" fill="var(--text-primary)">100% Privat</text>
+        <text x="163" y="95" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Offline · Butuh GPU</text>
+        <text x="110" y="118" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Pilih sesuai sensitivitas data &amp; berat tugas</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("ai-trinity")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="12" y="16" width="60" height="58" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.7" />
+        <text x="42" y="37" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--text-primary)">ChatGPT</text>
+        <text x="42" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Serba Bisa</text>
+        <text x="42" y="63" textAnchor="middle" fontSize="7" fill="var(--text-muted)">+ Codex</text>
+
+        <rect x="80" y="16" width="60" height="58" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="110" y="37" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--amber)">Claude</text>
+        <text x="110" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Tulis &amp; Code</text>
+        <text x="110" y="63" textAnchor="middle" fontSize="7" fill="var(--amber)">H·S·O·F</text>
+
+        <rect x="148" y="16" width="60" height="58" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="178" y="37" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--sage)">Gemini</text>
+        <text x="178" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Google &amp; AGY</text>
+        <text x="178" y="63" textAnchor="middle" fontSize="7" fill="var(--sage)">Multimodal</text>
+
+        <rect x="20" y="86" width="180" height="28" rx="7" fill="var(--elevated)" stroke="var(--amber-border)" strokeWidth="1.5" />
+        <text x="110" y="103" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--amber)">Pilih Model Terpintar untuk Tugas Kritis</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("ai-context")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="12" y="20" width="84" height="78" rx="9" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
+        <text x="54" y="38" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--coral)">Tanpa Konteks</text>
+        <line x1="26" y1="54" x2="82" y2="54" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round" />
+        <text x="54" y="72" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">&quot;Buatkan lagu&quot;</text>
+        <text x="54" y="86" textAnchor="middle" fontSize="7.5" fill="var(--coral)">AI Menebak Acak</text>
+
+        <path d="M100 58 H118" stroke="var(--amber)" strokeWidth="2" />
+        <path d="M113 53 L119 58 L113 63" fill="none" stroke="var(--amber)" strokeWidth="2" strokeLinecap="round" />
+
+        <rect x="124" y="20" width="84" height="78" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="166" y="38" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--sage)">Konteks .md</text>
+        <rect x="138" y="46" width="56" height="26" rx="4" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.4" />
+        <text x="166" y="57" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--text-primary)">2-3 Contoh</text>
+        <text x="166" y="67" textAnchor="middle" fontSize="7" fill="var(--sage)">+ Audiens</text>
+        <text x="166" y="86" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--sage)">Output Presisi!</text>
+        <text x="110" y="114" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Format .md / .json jauh lebih jernih dari PDF</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("ai-prompt-recipe")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="12" y="12" width="196" height="22" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="110" y="26" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--amber)">Rumus 5 Bahan Prompt</text>
+        <rect x="14" y="42" width="36" height="36" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="32" y="58" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--text-primary)">1.Peran</text>
+        <text x="32" y="70" textAnchor="middle" fontSize="6.5" fill="var(--text-muted)">Opsional</text>
+        <rect x="54" y="42" width="38" height="36" rx="6" fill="var(--surface)" stroke="var(--amber-border)" strokeWidth="1.5" />
+        <text x="73" y="58" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--amber)">2.Konteks</text>
+        <text x="73" y="70" textAnchor="middle" fontSize="6.5" fill="var(--text-muted)">Situasi</text>
+        <rect x="96" y="42" width="36" height="36" rx="6" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.5" />
+        <text x="114" y="58" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--sage)">3.Tugas</text>
+        <text x="114" y="70" textAnchor="middle" fontSize="6.5" fill="var(--text-muted)">Spesifik</text>
+        <rect x="136" y="42" width="36" height="36" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="154" y="58" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--text-primary)">4.Format</text>
+        <text x="154" y="70" textAnchor="middle" fontSize="6.5" fill="var(--text-muted)">Tabel</text>
+        <rect x="176" y="42" width="32" height="36" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="192" y="58" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--text-primary)">5.Batas</text>
+        <text x="192" y="70" textAnchor="middle" fontSize="6.5" fill="var(--text-muted)">Contoh</text>
+        <rect x="26" y="88" width="168" height="26" rx="7" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.6" />
+        <text x="110" y="104" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--sage)">Iterasi 1 Sesi · Suruh AI Bertanya Dulu</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("ai-quota-shield")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="12" y="18" width="60" height="78" rx="9" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
+        <text x="42" y="38" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--coral)">Cek Fakta</text>
+        <text x="42" y="55" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Minta Link</text>
+        <text x="42" y="68" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">&amp; Tanggal</text>
+        <text x="42" y="84" textAnchor="middle" fontSize="7" fill="var(--coral)">Anti Halu</text>
+
+        <rect x="80" y="18" width="60" height="78" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.7" />
+        <text x="110" y="38" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--amber)">Privasi</text>
+        <text x="110" y="55" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">No KTP/PIN</text>
+        <text x="110" y="68" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Incognito</text>
+        <text x="110" y="84" textAnchor="middle" fontSize="7" fill="var(--amber)">No Training</text>
+
+        <rect x="148" y="18" width="60" height="78" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.7" />
+        <text x="178" y="38" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--sage)">Kuota</text>
+        <text x="178" y="55" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Chat Baru</text>
+        <text x="178" y="68" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Saring File</text>
+        <text x="178" y="84" textAnchor="middle" fontSize="7" fill="var(--sage)">Hemat 5x</text>
+
+        <text x="110" y="114" textAnchor="middle" fontSize="8" fill="var(--text-muted)">3 Sabuk Pengaman Wajib Pengguna AI</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("ai-mcp-bridge")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="10" y="22" width="58" height="68" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="39" y="44" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--amber)">Antigravity</text>
+        <text x="39" y="58" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Cursor/CLI</text>
+        <text x="39" y="74" textAnchor="middle" fontSize="7" fill="var(--text-muted)">mcp_config</text>
+
+        <rect x="78" y="28" width="64" height="56" rx="9" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.9" />
+        <text x="110" y="46" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">MCP</text>
+        <text x="110" y="59" textAnchor="middle" fontSize="7" fill="var(--text-primary)">HTTP OAuth 2.1</text>
+        <text x="110" y="71" textAnchor="middle" fontSize="7" fill="var(--text-muted)">atau Stdio uvx</text>
+
+        <path d="M68 50 H78 M142 50 H152" stroke="var(--amber)" strokeWidth="2" />
+        <path d="M68 62 H78 M142 62 H152" stroke="var(--sage)" strokeWidth="2" strokeDasharray="3 2" />
+
+        <rect x="152" y="22" width="58" height="68" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="181" y="44" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--sage)">Apps</text>
+        <text x="181" y="58" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">TradingView</text>
+        <text x="181" y="72" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Gmail · DB</text>
+
+        <text x="110" y="112" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--coral)">Aksi Tulis Wajib &quot;Needs Approval&quot;</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("ai-memory-vault")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="12" y="16" width="60" height="76" rx="9" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.7" />
+        <text x="42" y="36" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--text-primary)">Skills</text>
+        <text x="42" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">SOP Baku</text>
+        <text x="42" y="66" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Reusable</text>
+        <text x="42" y="81" textAnchor="middle" fontSize="7" fill="var(--amber)">SKILL.md</text>
+
+        <rect x="80" y="16" width="60" height="76" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="110" y="36" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--amber)">Projects</text>
+        <text x="110" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Terisolasi</text>
+        <text x="110" y="66" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">1 Folder =</text>
+        <text x="110" y="81" textAnchor="middle" fontSize="7" fill="var(--amber)">1 Urusan</text>
+
+        <rect x="148" y="16" width="60" height="76" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="178" y="36" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--sage)">Memory</text>
+        <text x="178" y="52" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Audit Hasil</text>
+        <text x="178" y="66" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Post-Mortem</text>
+        <text x="178" y="81" textAnchor="middle" fontSize="7" fill="var(--sage)">Anti Bloat</text>
+
+        <text x="110" y="114" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Pisahkan SOP, Konteks Proyek &amp; Evaluasi Hasil</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("ai-four-organs")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="14" y="12" width="90" height="44" rx="8" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.7" />
+        <text x="59" y="29" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">1. EYES</text>
+        <text x="59" y="44" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Data &amp; MCP Aktual</text>
+
+        <rect x="116" y="12" width="90" height="44" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="161" y="29" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">2. BRAINS</text>
+        <text x="161" y="44" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Debat Bull vs Bear</text>
+
+        <rect x="14" y="66" width="90" height="44" rx="8" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
+        <text x="59" y="83" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--coral)">3. HANDS</text>
+        <text x="59" y="98" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Aksi + 3-Gate Aman</text>
+
+        <rect x="116" y="66" width="90" height="44" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.9" />
+        <text x="161" y="83" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">4. MEMORY</text>
+        <text x="161" y="98" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Audit &amp; Post-Mortem</text>
+
+        <text x="110" y="123" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">1 Tool/Organ · Memory = Lapisan #1 Penentu Hidup</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("ai-three-gate")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="12" y="14" width="196" height="22" rx="6" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.5" />
+        <text x="110" y="28" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--amber)">Python Deterministik + JSON State Bus</text>
+
+        <rect x="12" y="44" width="58" height="52" rx="8" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.7" />
+        <text x="41" y="62" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--amber)">Gate 1</text>
+        <text x="41" y="75" textAnchor="middle" fontSize="7" fill="var(--text-secondary)">Rule PASS</text>
+        <text x="41" y="86" textAnchor="middle" fontSize="7" fill="var(--amber)">+ SHA-256</text>
+
+        <path d="M71 70 H79" stroke="var(--text-muted)" strokeWidth="1.8" />
+
+        <rect x="81" y="44" width="58" height="52" rx="8" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
+        <text x="110" y="62" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--coral)">Gate 2</text>
+        <text x="110" y="75" textAnchor="middle" fontSize="7" fill="var(--text-primary)">Ketik &quot;yes&quot;</text>
+        <text x="110" y="86" textAnchor="middle" fontSize="7" fill="var(--coral)">1 Aksi Saja</text>
+
+        <path d="M140 70 H148" stroke="var(--text-muted)" strokeWidth="1.8" />
+
+        <rect x="150" y="44" width="58" height="52" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="179" y="62" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--sage)">Gate 3</text>
+        <text x="179" y="75" textAnchor="middle" fontSize="7" fill="var(--text-primary)">Allow Once</text>
+        <text x="179" y="86" textAnchor="middle" fontSize="7" fill="var(--sage)">MCP Card</text>
+
+        <text x="110" y="116" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Ubah 1 digit payload = Fingerprint otomatis batal!</text>
+      </svg>
+    );
+  }
+
   // Hand-drawn chalk/whiteboard stickman & sketch style matching Ciel dark/light tokens
   if (scene.includes("stocks-basket")) {
     return (

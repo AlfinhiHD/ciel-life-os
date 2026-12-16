@@ -548,22 +548,24 @@ export async function generateCourseBundleFromTopic(input: {
   byokGeminiKey?: string | null;
 }): Promise<{ bundle: GeneratedCourseBundle; provider: string }> {
   const fallback = buildDeterministicCourseBundle(input);
-  const prompt = `Buat kurikulum kursus yang sangat mudah dipahami, kaya analogi sehari-hari, dan penuh ilustrasi visual dalam Bahasa Indonesia untuk topik: "${input.topic}" (Kategori: ${input.category}, Level: ${input.level}).
+  const prompt = `Buat kurikulum kursus yang faktual, detail, urut dari fundamental dulu baru praktik/studi kasus, kaya analogi sehari-hari, dan penuh ilustrasi visual dalam Bahasa Indonesia untuk topik: "${input.topic}" (Kategori: ${input.category}, Level: ${input.level}).
 ${input.videoUrl ? `Sertakan referensi video ini: ${input.videoUrl}` : ""}
 
-WAJIB mengikuti gaya pengajaran visual-intuitif (gaya coret-coretan whiteboard / stickman sederhana agar langsung paham dalam 5 detik):
-- Jelaskan setiap konsep sulit memakai analogi kehidupan nyata yang langsung terbayang.
-- Di dalam markdown modul 1.1 dan 1.2, SERTAKAN blok visual fenced khusus agar UI Ciel merender ilustrasi sketsa stickman & diagram otomatis:
-  1) Blok \`\`\`analogi dengan format baris:
+WAJIB mengikuti aturan Course Architect Ciel:
+- Urutan belajar: bangun model mental & fundamental dulu di Modul 1.1, baru masuk ke implementasi praktis/studi kasus & guardrail di Modul 1.2.
+- Materi wajib faktual & spesifik (jangan mengarang angka/fakta; jika membahas MCP/AI Agent, prioritaskan konfigurasi Google Antigravity \`~/.gemini/config/mcp_config.json\` di samping client lain dan tekankan aturan keamanan \`Needs approval\`).
+- Jangan pernah menyebut Notion (gunakan Saku Catatan Materi Ciel .md).
+- Di dalam markdown modul 1.1 dan 1.2, SERTAKAN blok visual fenced khusus agar UI Ciel merender ilustrasi SVG & diagram otomatis:
+  1) Blok \`\`\`analogi dengan format baris (pilih scene yang maknanya cocok persis; JANGAN pakai \`pipeline\` kecuali membahas prototyping maket->bangun):
      judul: ...
-     scene: brain-tools | split-paths | pipeline | layers | cloud-device | shield
+     scene: brain-tools | split-paths | layers | cloud-device | shield | ai-stairs | ai-brain-harness | ai-layers | ai-cloud-local | ai-trinity | ai-context | ai-prompt-recipe | ai-quota-shield | ai-mcp-bridge | ai-memory-vault | ai-four-organs | ai-three-gate | stocks-basket | stocks-funnel | stocks-radar | stocks-copilot
      konsep: ...
      perumpamaan: ...
      inti: ...
   2) Blok \`\`\`diagram dengan format baris:
      title: ...
      [Tahap A] -> [Tahap B] -> [Tahap C]
-  3) Minimal 1 tabel perbandingan Markdown (\`| Kolom | ... |\`) di modul 1.1 atau 1.2.
+  3) Minimal 1 tabel perbandingan Markdown (\`| Kolom | ... |\`) di modul 1.1 dan 1.2.
 
 Kembalikan HANYA valid JSON dengan struktur persis berikut (tanpa teks tambahan di luar JSON):
 {

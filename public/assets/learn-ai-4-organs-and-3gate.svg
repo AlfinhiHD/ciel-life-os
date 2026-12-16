@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560">
+  <rect width="980" height="560" fill="#15131A" rx="16"/>
+  <text x="36" y="40" fill="#F5F1E8" font-size="20" font-weight="800" font-family="system-ui,sans-serif">Arsitektur Agent 4 Organ &amp; Gold-Standard 3-Gate Execution Safety</text>
+  <text x="36" y="62" fill="#9B94AB" font-size="12.5" font-family="system-ui,sans-serif">Sintesis Framework 4 Organ (@Axel_bitblaze69) + Multi-Agent Debate (TradingAgents) + Pola Keamanan High-Stakes (day-trader-skill)</text>
+
+  <!-- TOP ROW: 4 ORGANS -->
+  <rect x="36" y="82" width="214" height="162" fill="#1D1A24" stroke="#76A9FA" stroke-width="1.8" rx="12"/>
+  <text x="54" y="108" fill="#76A9FA" font-size="14" font-weight="800" font-family="system-ui,sans-serif">1. EYES (Mata)</text>
+  <text x="54" y="128" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Data Faktual &amp; Feed</text>
+  <text x="54" y="148" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• MCP resmi / API publik</text>
+  <text x="54" y="166" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Web/dokumen terverifikasi</text>
+  <text x="54" y="184" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Cegah data basi / halu</text>
+  <text x="54" y="226" fill="#76A9FA" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">Prinsip: 1 tool kuat cukup</text>
+
+  <path d="M250 163 H268" stroke="#EBD282" stroke-width="2.2"/>
+  <polygon points="266,158 275,163 266,168" fill="#EBD282"/>
+
+  <rect x="276" y="82" width="214" height="162" fill="#292318" stroke="#EBD282" stroke-width="1.8" rx="12"/>
+  <text x="294" y="108" fill="#EBD282" font-size="14" font-weight="800" font-family="system-ui,sans-serif">2. BRAINS (Otak)</text>
+  <text x="294" y="128" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Debat &amp; Probabilitas</text>
+  <text x="294" y="148" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Bull vs Bear Debate</text>
+  <text x="294" y="166" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Risk Manager Veto</text>
+  <text x="294" y="184" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Script deterministik</text>
+  <text x="294" y="226" fill="#EBD282" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">Disagreement = Insight!</text>
+
+  <path d="M490 163 H508" stroke="#E07A5F" stroke-width="2.2"/>
+  <polygon points="506,158 515,163 506,168" fill="#E07A5F"/>
+
+  <rect x="516" y="82" width="214" height="162" fill="#2A1C1F" stroke="#E07A5F" stroke-width="1.8" rx="12"/>
+  <text x="534" y="108" fill="#E07A5F" font-size="14" font-weight="800" font-family="system-ui,sans-serif">3. HANDS (Tangan)</text>
+  <text x="534" y="128" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Eksekusi + Guardrail</text>
+  <text x="534" y="148" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Dry-run / Paper default</text>
+  <text x="534" y="166" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• 3-Gate Human Approval</text>
+  <text x="534" y="184" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Audit log append-only</text>
+  <text x="534" y="226" fill="#E07A5F" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">Zero blind auto-execute</text>
+
+  <path d="M730 163 H748" stroke="#67C587" stroke-width="2.2"/>
+  <polygon points="746,158 755,163 746,168" fill="#67C587"/>
+
+  <rect x="756" y="82" width="188" height="162" fill="#172720" stroke="#67C587" stroke-width="2" rx="12"/>
+  <text x="774" y="108" fill="#67C587" font-size="14" font-weight="800" font-family="system-ui,sans-serif">4. MEMORY (#1)</text>
+  <text x="774" y="128" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Evaluasi &amp; Recall</text>
+  <text x="774" y="148" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Outcome-weighted</text>
+  <text x="774" y="166" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Post-mortem gagal</text>
+  <text x="774" y="184" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Bebas context bloat</text>
+  <text x="774" y="226" fill="#67C587" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">Cegah ulang kesalahan</text>
+
+  <!-- BOTTOM: GOLD STANDARD HIGH-STAKES PIPELINE -->
+  <rect x="36" y="268" width="908" height="244" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="56" y="296" fill="#EBD282" font-size="14.5" font-weight="800" font-family="system-ui,sans-serif">Gold Standard High-Stakes Agent Skill: Deterministic State Bus + 3-Gate Execution Safety</text>
+
+  <!-- Stage 0: Deterministic Python + State Bus -->
+  <rect x="56" y="314" width="212" height="126" fill="#15131A" stroke="#76A9FA" stroke-width="1.6" rx="10"/>
+  <text x="162" y="338" text-anchor="middle" fill="#76A9FA" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">Deterministic Core</text>
+  <text x="162" y="358" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Script Python / Code</text>
+  <text x="162" y="376" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Hitung angka, risiko &amp; aturan</text>
+  <rect x="74" y="392" width="176" height="34" fill="#23202B" stroke="#EBD282" stroke-width="1.2" rx="6"/>
+  <text x="162" y="413" text-anchor="middle" fill="#EBD282" font-size="10.5" font-family="ui-monospace,monospace">state/*.json (State Bus)</text>
+
+  <path d="M268 377 H292" stroke="#EBD282" stroke-width="2.2"/>
+  <polygon points="290,372 299,377 290,382" fill="#EBD282"/>
+
+  <!-- Gate 1 -->
+  <rect x="300" y="314" width="194" height="126" fill="#292318" stroke="#EBD282" stroke-width="1.8" rx="10"/>
+  <text x="397" y="338" text-anchor="middle" fill="#EBD282" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">GATE 1: Rule Check</text>
+  <text x="397" y="359" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Validasi keras (PASS/BLOCK)</text>
+  <text x="397" y="378" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Tulis SHA-256 Fingerprint</text>
+  <text x="397" y="396" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">payload aksi ke state file</text>
+  <text x="397" y="422" text-anchor="middle" fill="#E07A5F" font-size="10" font-weight="700" font-family="system-ui,sans-serif">Ubah 1 digit = PASS batal!</text>
+
+  <path d="M494 377 H518" stroke="#E07A5F" stroke-width="2.2"/>
+  <polygon points="516,372 525,377 516,382" fill="#E07A5F"/>
+
+  <!-- Gate 2 -->
+  <rect x="526" y="314" width="194" height="126" fill="#2A1C1F" stroke="#E07A5F" stroke-width="1.8" rx="10"/>
+  <text x="623" y="338" text-anchor="middle" fill="#E07A5F" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">GATE 2: Explicit &quot;yes&quot;</text>
+  <text x="623" y="359" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Manusia ketik &quot;yes&quot; jelas</text>
+  <text x="623" y="378" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Khusus 1 aksi spesifik</text>
+  <text x="623" y="396" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Tolak &quot;ok&quot;, &quot;maybe&quot;,</text>
+  <text x="623" y="414" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">&quot;yes to all&quot; secara ketat</text>
+
+  <path d="M720 377 H744" stroke="#67C587" stroke-width="2.2"/>
+  <polygon points="742,372 751,377 742,382" fill="#67C587"/>
+
+  <!-- Gate 3 -->
+  <rect x="752" y="314" width="172" height="126" fill="#172720" stroke="#67C587" stroke-width="1.8" rx="10"/>
+  <text x="838" y="338" text-anchor="middle" fill="#67C587" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">GATE 3: MCP Allow</text>
+  <text x="838" y="359" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Permission tool wajib</text>
+  <text x="838" y="378" text-anchor="middle" fill="#EBD282" font-size="11" font-weight="700" font-family="system-ui,sans-serif">&quot;Needs approval&quot;</text>
+  <text x="838" y="398" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Klik &quot;Allow once&quot;</text>
+  <text x="838" y="422" text-anchor="middle" fill="#67C587" font-size="10" font-weight="700" font-family="system-ui,sans-serif">Barulah eksekusi jalan</text>
+
+  <!-- Footer bar -->
+  <rect x="56" y="454" width="868" height="42" fill="#231E2E" stroke="#B695F8" stroke-width="1.2" rx="8"/>
+  <text x="490" y="479" text-anchor="middle" fill="#F5F1E8" font-size="11.5" font-weight="600" font-family="system-ui,sans-serif">Wajib di setiap SKILL.md berisiko tinggi: Seksi &quot;The Rules&quot;, &quot;What It Never Does&quot;, &quot;Safety&quot;, Dry-Run Default, dan Offline Test Fixtures.</text>
+
+  <text x="36" y="540" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">Catatan: LLM hebat untuk orkestrasi &amp; sintesis bahasa, namun kalkulasi kritis &amp; izin eksekusi wajib dikunci secara deterministik.</text>
+</svg>

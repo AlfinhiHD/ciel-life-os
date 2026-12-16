@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 540" width="980" height="540">
+  <rect width="980" height="540" fill="#15131A" rx="16"/>
+  <text x="36" y="40" fill="#F5F1E8" font-size="20" font-weight="800" font-family="system-ui,sans-serif">Arsitektur MCP di Google Antigravity (Streamable HTTP OAuth 2.1 vs Stdio)</text>
+  <text x="36" y="62" fill="#9B94AB" font-size="12.5" font-family="system-ui,sans-serif">Standar terbuka lintas client (Antigravity, Cursor, Claude Code) · Satu file mcp_config.json menghubungkan data aktual dengan aman</text>
+
+  <!-- LEFT: CLIENT (ANTIGRAVITY) -->
+  <rect x="36" y="88" width="262" height="398" fill="#1D1A24" stroke="#EBD282" stroke-width="1.8" rx="12"/>
+  <text x="167" y="116" text-anchor="middle" fill="#EBD282" font-size="15" font-weight="800" font-family="system-ui,sans-serif">Google Antigravity</text>
+  <text x="167" y="135" text-anchor="middle" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">(+ Cursor / Windsurf / Claude Code)</text>
+
+  <rect x="54" y="152" width="226" height="92" fill="#15131A" stroke="#3B354A" stroke-width="1.3" rx="8"/>
+  <text x="68" y="172" fill="#76A9FA" font-size="11" font-weight="700" font-family="ui-monospace,monospace">~/.gemini/config/</text>
+  <text x="68" y="188" fill="#76A9FA" font-size="11" font-weight="700" font-family="ui-monospace,monospace">mcp_config.json</text>
+  <text x="68" y="210" fill="#F5F1E8" font-size="10.5" font-family="system-ui,sans-serif">• Menu UI: (...) &gt; MCP Servers</text>
+  <text x="68" y="228" fill="#F5F1E8" font-size="10.5" font-family="system-ui,sans-serif">• Deteksi tools otomatis</text>
+
+  <rect x="54" y="260" width="226" height="106" fill="#2A1C1F" stroke="#E07A5F" stroke-width="1.6" rx="8"/>
+  <text x="68" y="282" fill="#E07A5F" font-size="12" font-weight="800" font-family="system-ui,sans-serif">Guardrail Keamanan Wajib</text>
+  <text x="68" y="303" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">1. Aksi BACA: boleh cepat</text>
+  <text x="68" y="322" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">2. Aksi TULIS/KIRIM/ORDER:</text>
+  <text x="68" y="340" fill="#EBD282" font-size="11" font-weight="700" font-family="system-ui,sans-serif">Wajib &quot;Needs approval&quot;</text>
+  <text x="68" y="356" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">(Dilarang &quot;Always allow&quot;!)</text>
+
+  <rect x="54" y="382" width="226" height="86" fill="#172720" stroke="#67C587" stroke-width="1.4" rx="8"/>
+  <text x="68" y="403" fill="#67C587" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">Keuntungan Tanpa Password</text>
+  <text x="68" y="423" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Kredensial tersimpan terenkripsi</text>
+  <text x="68" y="439" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">di OAuth / env lokal, TIDAK</text>
+  <text x="68" y="455" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">PERNAH ditempel di kolom chat.</text>
+
+  <!-- ARROWS FROM CLIENT TO 2 TRANSPORTS -->
+  <path d="M298 188 H346" stroke="#67C587" stroke-width="2.6"/>
+  <polygon points="346,182 358,188 346,194" fill="#67C587"/>
+  <path d="M298 378 H346" stroke="#76A9FA" stroke-width="2.6"/>
+  <polygon points="346,372 358,378 346,384" fill="#76A9FA"/>
+
+  <!-- TOP RIGHT: TRANSPORT 1 - REMOTE STREAMABLE HTTP -->
+  <rect x="362" y="88" width="582" height="190" fill="#1D1A24" stroke="#67C587" stroke-width="1.8" rx="12"/>
+  <text x="382" y="116" fill="#67C587" font-size="14.5" font-weight="800" font-family="system-ui,sans-serif">Jalur 1: Remote MCP (Streamable HTTP + OAuth 2.1)</text>
+  <text x="382" y="136" fill="#9B94AB" font-size="11.5" font-family="system-ui,sans-serif">Paling modern &amp; resmi dari vendor — tanpa install Python/Node, login langsung lewat popup OAuth 2.1</text>
+
+  <rect x="382" y="150" width="270" height="110" fill="#15131A" stroke="#2F3B34" stroke-width="1.3" rx="8"/>
+  <text x="394" y="170" fill="#9B94AB" font-size="10.5" font-family="ui-monospace,monospace">&quot;tradingview-official&quot;: {</text>
+  <text x="406" y="188" fill="#EBD282" font-size="10.5" font-family="ui-monospace,monospace">&quot;url&quot;: &quot;https://mcp.</text>
+  <text x="414" y="204" fill="#EBD282" font-size="10.5" font-family="ui-monospace,monospace">tradingview.com/mcp&quot;</text>
+  <text x="394" y="222" fill="#9B94AB" font-size="10.5" font-family="ui-monospace,monospace">}</text>
+  <text x="394" y="246" fill="#67C587" font-size="10.5" font-family="system-ui,sans-serif">Contoh lain: Vercel, Neon, GitHub</text>
+
+  <rect x="668" y="150" width="256" height="110" fill="#172720" stroke="#67C587" stroke-width="1.2" rx="8"/>
+  <text x="682" y="171" fill="#F5F1E8" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">Karakteristik Faktual:</text>
+  <text x="682" y="191" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">✓ Setup &lt; 30 detik (tinggal tempel URL)</text>
+  <text x="682" y="209" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">✓ Auth OAuth 2.1 resmi &amp; bisa dicabut</text>
+  <text x="682" y="227" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">✓ Rate limit &amp; izin jelas dari vendor</text>
+  <text x="682" y="245" fill="#EBD282" font-size="10.5" font-family="system-ui,sans-serif">! Kadang butuh tier berbayar (Essential+)</text>
+
+  <!-- BOTTOM RIGHT: TRANSPORT 2 - LOCAL STDIO -->
+  <rect x="362" y="296" width="582" height="190" fill="#1D1A24" stroke="#76A9FA" stroke-width="1.8" rx="12"/>
+  <text x="382" y="324" fill="#76A9FA" font-size="14.5" font-weight="800" font-family="system-ui,sans-serif">Jalur 2: Local MCP (Stdio Process via uvx / npx / Python)</text>
+  <text x="382" y="344" fill="#9B94AB" font-size="11.5" font-family="system-ui,sans-serif">Berjalan di mesin lokal sendiri — 100% gratis / open-source, cocok untuk file lokal, DB lokal, &amp; server komunitas</text>
+
+  <rect x="382" y="358" width="270" height="110" fill="#15131A" stroke="#2D354A" stroke-width="1.3" rx="8"/>
+  <text x="394" y="378" fill="#9B94AB" font-size="10.5" font-family="ui-monospace,monospace">&quot;tradingmcp-local&quot;: {</text>
+  <text x="406" y="396" fill="#EBD282" font-size="10.5" font-family="ui-monospace,monospace">&quot;command&quot;: &quot;uvx&quot;,</text>
+  <text x="406" y="414" fill="#EBD282" font-size="10.5" font-family="ui-monospace,monospace">&quot;args&quot;: [&quot;tradingmcp&quot;]</text>
+  <text x="394" y="432" fill="#9B94AB" font-size="10.5" font-family="ui-monospace,monospace">}</text>
+  <text x="394" y="454" fill="#76A9FA" font-size="10.5" font-family="system-ui,sans-serif">Contoh lain: Filesystem, Postgres, OpenBB</text>
+
+  <rect x="668" y="358" width="256" height="110" fill="#1C2233" stroke="#76A9FA" stroke-width="1.2" rx="8"/>
+  <text x="682" y="379" fill="#F5F1E8" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">Karakteristik Faktual:</text>
+  <text x="682" y="399" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">✓ Gratis &amp; bisa diaudit source code-nya</text>
+  <text x="682" y="417" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">✓ Akses langsung file/tool lokal komputer</text>
+  <text x="682" y="435" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">✓ Bisa custom script Python/Node sendiri</text>
+  <text x="682" y="453" fill="#E07A5F" font-size="10.5" font-family="system-ui,sans-serif">! Audit repo sebelum pasang (cek izin)</text>
+
+  <text x="36" y="518" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">Tips Multi-Client: Konfigurasi JSON yang sama langsung kompatibel di Antigravity, Cursor (~/.cursor/mcp.json), &amp; Claude Code (claude mcp add).</text>
+</svg>

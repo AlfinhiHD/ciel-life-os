@@ -19,27 +19,27 @@
     },
     {
       "id": "q2",
-      "prompt": "Menurut peta 4 Layer Ekosistem AI, di layer mana produk seperti aplikasi pencatat keuangan AI atau CS bot klinik berada?",
+      "prompt": "Menurut peta 4 Layer Ekosistem AI, di layer mana produk seperti Google Antigravity, Cursor, atau aplikasi web Claude/ChatGPT berada, dan di layer mana solusi vertikal seperti CS bot klinik berada?",
       "options": [
-        "Layer 0 — Infrastruktur GPU",
-        "Layer 1 — Foundation Models",
-        "Layer 2 — General Consumer Chat Interface",
-        "Layer 3 — AI Solutions (Vertical SaaS untuk masalah spesifik)"
+        "Keduanya berada di Layer 0 (Infrastruktur GPU)",
+        "Harness IDE/Web di Layer 2 (Interface & Product Harness), sedangkan solusi vertikal spesifik di Layer 3 (AI Solutions)",
+        "Harness di Layer 1 (Foundation Model), sedangkan solusi vertikal di Layer 0",
+        "Keduanya berada di Layer 1 karena menggunakan LLM"
       ],
-      "correctIndex": 3,
-      "explanation": "Layer 3 membungkus kecerdasan model dan tools menjadi solusi software spesifik untuk satu masalah bisnis atau kehidupan nyata."
+      "correctIndex": 1,
+      "explanation": "Layer 2 membungkus model Layer 1 dengan antarmuka, tools, dan MCP (seperti Antigravity/Claude/Cursor), sedangkan Layer 3 mengemasnya menjadi solusi vertikal untuk masalah bisnis spesifik."
     },
     {
       "id": "q3",
-      "prompt": "Kapan penggunaan Open Model secara lokal (Local AI) lebih diunggulkan dibanding Closed Model berbasis cloud?",
+      "prompt": "Seseorang memakai website resmi chat.deepseek.com dari browser untuk mengunggah data rahasia perusahaan karena mengira 'DeepSeek itu Open Model jadi pasti 100% lokal'. Apakah anggapan ini benar?",
       "options": [
-        "Ketika memproses data sangat rahasia tanpa koneksi internet dan ingin bebas biaya langganan (selama hardware memadai)",
-        "Ketika laptop memiliki RAM kecil dan ingin jawaban sekelas model flagship raksasa",
-        "Ketika ingin membuat gambar langsung dari server pihak ketiga",
-        "Ketika tidak ingin mengunduh file model sama sekali"
+        "Benar, semua model open-weight otomatis diproses di RAM browser",
+        "Salah: memakai web/API resmi tetap mengirim data ke server cloud penyedia. Data baru 100% lokal jika bobot model dijalankan sendiri di mesin lokal (mis. via Ollama) atau server privat",
+        "Benar, selama koneksi internet dimatikan setelah login",
+        "Salah, karena DeepSeek tidak bisa dijalankan secara lokal sama sekali"
       ],
-      "correctIndex": 0,
-      "explanation": "Open model lokal menjaga data tetap berada 100% di perangkat sendiri dan bebas biaya langganan, namun membutuhkan hardware (GPU/RAM) yang cukup."
+      "correctIndex": 1,
+      "explanation": "Perlu membedakan 'model' dengan 'harness/hosting': open-weight model baru privat 100% lokal saat diunduh dan dijalankan di perangkat atau server milik sendiri."
     },
     {
       "id": "q4",
@@ -51,7 +51,19 @@
         "Semua model memiliki konsumsi kuota dan kecepatan yang persis sama"
       ],
       "correctIndex": 2,
-      "explanation": "Haiku dirancang untuk respons cepat dan hemat biaya pada tugas ringan seperti terjemahan atau tanya jawab singkat; Opus/Fable disiapkan untuk tugas kompleks."
+      "explanation": "Haiku (atau Gemini Flash) dirancang untuk respons cepat dan hemat kuota pada tugas ringan; Opus/Pro/Fable disimpan untuk penalaran dan arsitektur kompleks."
+    },
+    {
+      "id": "q5",
+      "prompt": "Mengapa otak LLM yang sama bisa menghasilkan kinerja jauh lebih kuat di harness IDE/CLI (seperti Google Antigravity atau Claude Code) dibanding di chat web polos?",
+      "options": [
+        "Karena harness IDE mengubah ukuran parameter LLM menjadi 10x lebih besar",
+        "Karena harness IDE/CLI memberi akses langsung ke file proyek, terminal untuk menjalankan test, Skills, dan server MCP",
+        "Karena chat web polos tidak menggunakan LLM sama sekali",
+        "Karena harness IDE selalu gratis tanpa batas kuota"
+      ],
+      "correctIndex": 1,
+      "explanation": "Dengan otak yang sama, harness IDE/CLI memberi AI 'tangan dan mata' langsung ke codebase, terminal, dan MCP sehingga AI dapat membaca, menguji, dan memperbaiki error secara nyata."
     }
   ]
 }
