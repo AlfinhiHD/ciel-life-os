@@ -1,0 +1,200 @@
+{
+  "slug": "investasi-saham-etf-fundamental",
+  "title": "Pondasi Saham AS, ETF Gotrade & Fundamental",
+  "dueDate": "2026-12-26",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-1",
+      "title": "Pengenalan Pasar Saham AS & ETF Gotrade",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "Investasi vs Trading, Peta Bursa AS (WIB) & Strategi Core-Satellite",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-20",
+          "file": "modules/1.1-peta-pasar-dan-core-satellite.md",
+          "videoUrl": "https://www.youtube.com/watch?v=SH4ELXfLz9U",
+          "timestamps": [
+            {
+              "time": "00:13",
+              "label": "Apa Itu ETF & Paket Saham AS",
+              "videoUrl": "https://www.youtube.com/watch?v=SH4ELXfLz9U&t=13s"
+            },
+            {
+              "time": "07:26",
+              "label": "Mengenal ETF di Aplikasi Gotrade",
+              "videoUrl": "https://www.youtube.com/watch?v=SH4ELXfLz9U&t=446s"
+            },
+            {
+              "time": "08:50",
+              "label": "Perbandingan ETF Populer (S&P 500 vs Nasdaq)",
+              "videoUrl": "https://www.youtube.com/watch?v=SH4ELXfLz9U&t=530s"
+            },
+            {
+              "time": "16:37",
+              "label": "Keuntungan & Kekurangan Gotrade",
+              "videoUrl": "https://www.youtube.com/watch?v=SH4ELXfLz9U&t=997s"
+            }
+          ],
+          "diagram": {
+            "title": "Arsitektur Portofolio Core-Satellite untuk Pemula",
+            "nodes": [
+              { "id": "dca", "label": "Gaji / Dana Bulanan", "tone": "info" },
+              { "id": "core", "label": "Core 80-90% (ETF VOO/QQQM)", "tone": "sage" },
+              { "id": "sat", "label": "Satellite 10-20% (Saham Satuan)", "tone": "amber" },
+              { "id": "risk", "label": "Aturan Stop-Loss & Jurnal", "tone": "primary" }
+            ],
+            "edges": [
+              ["dca", "core"],
+              ["dca", "sat"],
+              ["sat", "risk"]
+            ]
+          }
+        },
+        {
+          "id": "1.2",
+          "title": "ETF (VOO/QQQM), Fund Overlap & Beda Saham Spot vs Forex",
+          "type": "article",
+          "durationMin": 11,
+          "dueDate": "2026-12-20",
+          "file": "modules/1.2-etf-overlap-dan-spot-vs-forex.md",
+          "videoUrl": "https://www.youtube.com/watch?v=AX7DW5m0Q9E",
+          "timestamps": [
+            {
+              "time": "00:27",
+              "label": "Apa Itu ETF & Cara Kerjanya",
+              "videoUrl": "https://www.youtube.com/watch?v=AX7DW5m0Q9E&t=27s"
+            },
+            {
+              "time": "07:05",
+              "label": "Cara Analisis ETF (Expense Ratio & Isi)",
+              "videoUrl": "https://www.youtube.com/watch?v=AX7DW5m0Q9E&t=425s"
+            },
+            {
+              "time": "13:31",
+              "label": "Cara Cek Fund Overlap (VOO vs QQQM)",
+              "videoUrl": "https://www.youtube.com/watch?v=AX7DW5m0Q9E&t=811s"
+            },
+            {
+              "time": "14:46",
+              "label": "Korelasi Portofolio",
+              "videoUrl": "https://www.youtube.com/watch?v=AX7DW5m0Q9E&t=886s"
+            }
+          ]
+        },
+        {
+          "id": "1.3",
+          "title": "Mekanisme Order (Market vs Limit), Spread & Biaya di Gotrade",
+          "type": "article",
+          "durationMin": 10,
+          "dueDate": "2026-12-21",
+          "file": "modules/1.3-mekanisme-order-dan-spread.md",
+          "diagram": {
+            "title": "Alur Eksekusi Order Saham AS",
+            "nodes": [
+              { "id": "plan", "label": "Tentukan Harga & Batas Rugi", "tone": "info" },
+              { "id": "order", "label": "Pilih Limit / Market Order", "tone": "primary" },
+              { "id": "spread", "label": "Cek Bid-Ask Spread & Jam Bursa", "tone": "amber" },
+              { "id": "fill", "label": "Order Tereksekusi (Fill)", "tone": "sage" }
+            ],
+            "edges": [
+              ["plan", "order"],
+              ["order", "spread"],
+              ["spread", "fill"]
+            ]
+          }
+        },
+        {
+          "id": "1.4",
+          "title": "Kuis 1: Pondasi Saham AS, ETF & Mekanisme Order",
+          "type": "quiz",
+          "durationMin": 8,
+          "dueDate": "2026-12-21",
+          "file": "quizzes/1.4-kuis-pondasi.json"
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "Fundamental Praktis: Memilih Perusahaan Bagus",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "Membaca Laporan Keuangan SEC EDGAR (10-K & 10-Q) Tanpa Pusing",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2026-12-22",
+          "file": "modules/2.1-membaca-laporan-keuangan-sec.md",
+          "diagram": {
+            "title": "Alur Laba Perusahaan dari Atas ke Bawah (Income Statement)",
+            "nodes": [
+              { "id": "rev", "label": "Revenue (Omzet)", "tone": "info" },
+              { "id": "gp", "label": "Gross Profit (HPP)", "tone": "amber" },
+              { "id": "op", "label": "Operating Income (R&D/OpEx)", "tone": "primary" },
+              { "id": "ni", "label": "Net Income & Diluted EPS", "tone": "sage" }
+            ],
+            "edges": [
+              ["rev", "gp"],
+              ["gp", "op"],
+              ["op", "ni"]
+            ]
+          }
+        },
+        {
+          "id": "2.2",
+          "title": "Valuasi Dasar: Market Cap, P/E Ratio & Jebakan Harga Murah",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-23",
+          "file": "modules/2.2-valuasi-dasar-pe-dan-market-cap.md"
+        },
+        {
+          "id": "2.3",
+          "title": "Katalis Harga: Earnings Report, Guidance & Filing SEC 8-K",
+          "type": "article",
+          "durationMin": 11,
+          "dueDate": "2026-12-24",
+          "file": "modules/2.3-katalis-earnings-dan-8k.md"
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "Praktik Audit Fundamental Aktual & Evaluasi",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "Checklist Audit Fundamental 10 Menit: Bandingkan Bisnis Aktual AAPL vs NVDA",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2026-12-25",
+          "file": "modules/3.1-checklist-audit-fundamental-aktual.md",
+          "diagram": {
+            "title": "Jalur 5 Menit Menentukan Layak Watchlist",
+            "nodes": [
+              { "id": "biz", "label": "1. Paham Bisnis & Overlap ETF", "tone": "info" },
+              { "id": "sec", "label": "2. Cek Rev, Margin & EPS (SEC)", "tone": "sage" },
+              { "id": "val", "label": "3. Cek Valuasi P/E & Earnings", "tone": "amber" },
+              { "id": "next", "label": "4. Lolos -> Cek Chart di Course 2", "tone": "primary" }
+            ],
+            "edges": [
+              ["biz", "sec"],
+              ["sec", "val"],
+              ["val", "next"]
+            ]
+          }
+        },
+        {
+          "id": "3.2",
+          "title": "Ujian Akhir Course 1: Pondasi ETF & Fundamental SEC",
+          "type": "quiz",
+          "durationMin": 8,
+          "dueDate": "2026-12-26",
+          "file": "quizzes/3.2-ujian-akhir-fundamental.json"
+        }
+      ]
+    }
+  ]
+}

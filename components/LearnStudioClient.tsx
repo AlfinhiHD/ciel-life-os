@@ -451,6 +451,19 @@ function CourseCoverVisual({ course }: { course: LearnCatalogEntry }) {
   const cat = course.category.toLowerCase();
   const slug = course.slug.toLowerCase();
 
+  if (slug.includes("investasi-saham") || slug.includes("etf-fundamental")) {
+    return (
+      <>
+        <img
+          src="/assets/learn-stocks-core-satellite.jpg"
+          alt={course.title}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/25 pointer-events-none" />
+      </>
+    );
+  }
+
   if (
     isFinanceCategory(cat) ||
     slug.includes("saham") ||
@@ -4067,8 +4080,11 @@ export function LearnStudioClient({
               type="button"
               disabled={!latestCielReply}
               onClick={() => {
+                const existingBase = activeNote.contentMd
+                  .replace(/^#{1,3}\s*$/gm, "")
+                  .trim();
                 updateActiveNote({
-                  contentMd: `${activeNote.contentMd.trimEnd()}\n\n### Penjelasan Mini-Ciel (${activeItem?.id || "Bab"})\n${latestCielReply}\n`,
+                  contentMd: `${existingBase ? `${existingBase}\n\n` : ""}### Penjelasan Mini-Ciel (${activeItem?.id || "Bab"})\n${latestCielReply.trim()}\n`,
                 });
                 window.dispatchEvent(new CustomEvent("ciel-notes-expand"));
               }}

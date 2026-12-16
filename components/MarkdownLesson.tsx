@@ -35,7 +35,9 @@ const TABLE_ALIGN_CLASS: Record<TableAlignment, string> = {
 };
 
 function renderInline(text: string): React.ReactNode[] {
-  const parts = text.split(/(`[^`]+`|\*\*[^]+?\*\*|\*[^*\n]+\*|\[[^\]]+\]\([^)]+\))/g);
+  const parts = text.split(
+    /(`[^`\n]+`|\*\*\*(?:[^*\n]|\*(?!\*\*))+?\*\*\*|\*\*(?:[^*\n]|\*(?!\*))+?\*\*|~~[^~\n]+~~|\*[^\s*\n](?:[^*\n]*[^\s*\n])?\*|\[[^\]]+\]\([^)]+\))/g
+  );
   return parts.map((p, idx) => {
     if (!p) return null;
     if (p.startsWith("`") && p.endsWith("`") && p.length >= 2) {
@@ -48,11 +50,25 @@ function renderInline(text: string): React.ReactNode[] {
         </code>
       );
     }
+    if (p.startsWith("***") && p.endsWith("***") && p.length > 6) {
+      return (
+        <strong key={idx} className="font-bold text-[var(--text-primary)]">
+          <em className="italic">{renderInline(p.slice(3, -3))}</em>
+        </strong>
+      );
+    }
     if (p.startsWith("**") && p.endsWith("**") && p.length > 4) {
       return (
         <strong key={idx} className="font-bold text-[var(--text-primary)]">
           {renderInline(p.slice(2, -2))}
         </strong>
+      );
+    }
+    if (p.startsWith("~~") && p.endsWith("~~") && p.length > 4) {
+      return (
+        <del key={idx} className="line-through opacity-75">
+          {renderInline(p.slice(2, -2))}
+        </del>
       );
     }
     if (p.startsWith("*") && p.endsWith("*") && p.length > 2) {
@@ -70,6 +86,7 @@ function renderInline(text: string): React.ReactNode[] {
           href={linkMatch[2]}
           target="_blank"
           rel="noreferrer"
+          onClick={(e) => e.stopPropagation()}
           className="text-[var(--amber)] underline underline-offset-2 hover:opacity-80"
         >
           {linkMatch[1]}
@@ -91,7 +108,7 @@ export function ChatMarkdownText({
   text: string;
   className?: string;
 }) {
-  const blocks = parseMarkdownBlocks(text);
+  const blocks = parseMarkdownBlocks(text, { preserveLineBreaks: true });
   if (blocks.length === 0) {
     return <span className={className}>{text}</span>;
   }
@@ -129,6 +146,47 @@ export function ChatMarkdownText({
             </ListTag>
           );
         }
+        if (b.kind === "table") {
+          return (
+            <div
+              key={idx}
+              className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]"
+            >
+              <table className="w-full border-collapse text-[11px]">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--inset)]">
+                    {b.headers.map((h, hIdx) => (
+                      <th
+                        key={hIdx}
+                        className={`px-2.5 py-1.5 font-bold text-[var(--text-primary)] ${
+                          TABLE_ALIGN_CLASS[b.alignments[hIdx] || "left"]
+                        }`}
+                      >
+                        {renderInline(h)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {b.rows.map((row, rIdx) => (
+                    <tr key={rIdx}>
+                      {row.map((cell, cIdx) => (
+                        <td
+                          key={cIdx}
+                          className={`px-2.5 py-1.5 text-[var(--text-secondary)] ${
+                            TABLE_ALIGN_CLASS[b.alignments[cIdx] || "left"]
+                          }`}
+                        >
+                          {renderInline(cell)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
         if (b.kind === "code") {
           return (
             <pre
@@ -143,18 +201,18 @@ export function ChatMarkdownText({
           return (
             <blockquote
               key={idx}
-              className="pl-2.5 py-1 border-l-2 border-[var(--amber)] bg-[var(--amber-tint)]/35 rounded-r-lg text-[var(--text-primary)]"
+              className="pl-2.5 py-1 border-l-2 border-[var(--amber)] bg-[var(--amber-tint)]/35 rounded-r-lg text-[var(--text-primary)] whitespace-pre-line"
             >
               {renderInline(b.text)}
             </blockquote>
           );
         }
         if (b.kind === "divider") {
-          return <hr key={idx} className="border-[var(--border-subtle)] my-1.5" />;
+          return <hr key={idx} className="border-[var(--border-subtle)] my-2" />;
         }
         if (b.kind === "paragraph") {
           return (
-            <p key={idx} className="leading-relaxed whitespace-pre-wrap">
+            <p key={idx} className="leading-relaxed whitespace-pre-line">
               {renderInline(b.text)}
             </p>
           );
@@ -1018,23 +1076,31 @@ export function MarkdownLesson({
                 type="button"
                 onClick={() => setLightboxImg({ src: b.src, alt: b.alt })}
                 aria-label={`Perbesar gambar: ${b.alt || "Ilustrasi materi"}`}
-                className="group relative block w-full rounded-xl overflow-hidden cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
+                className="group block w-full rounded-xl overflow-hidden cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
               >
                 <img
                   src={b.src}
                   alt={b.alt}
                   className="max-h-[560px] w-full mx-auto rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01] motion-reduce:transition-none"
                 />
-                <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 border border-white/15 text-[11px] font-medium text-white shadow-md opacity-90 group-hover:opacity-100 transition-opacity">
+              </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                {b.alt ? (
+                  <figcaption className="text-xs text-[var(--text-muted)] leading-snug">
+                    {b.alt}
+                  </figcaption>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  onClick={() => setLightboxImg({ src: b.src, alt: b.alt })}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--amber)] cursor-pointer transition-colors shrink-0"
+                >
                   <ZoomIn className="w-3.5 h-3.5 text-[var(--amber)]" />
                   <span>Perbesar</span>
-                </span>
-              </button>
-              {b.alt ? (
-                <figcaption className="text-xs text-center text-[var(--text-muted)]">
-                  {b.alt}
-                </figcaption>
-              ) : null}
+                </button>
+              </div>
             </figure>
           );
         }

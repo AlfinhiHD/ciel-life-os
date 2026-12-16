@@ -156,6 +156,7 @@ function extractMealMeta(
 
   // Hydrate paired demo/TKPI replies whose metadata sits on the preceding user message
   if (
+    msg.topic !== "finance" &&
     calories === undefined &&
     proteinG === undefined &&
     prevMsg?.sender === "user" &&
@@ -163,7 +164,7 @@ function extractMealMeta(
   ) {
     const prevCal = asFiniteNumber(prevMsg.metadata.calories);
     const prevFin = asFiniteNumber(prevMsg.metadata.financeDelta);
-    if (prevCal !== undefined || prevFin !== undefined) {
+    if (prevCal !== undefined) {
       const preset = matchTkpiPreset(msg.body) || matchTkpiPreset(prevMsg.body);
       if (preset) {
         title = title || preset.title;
@@ -176,7 +177,9 @@ function extractMealMeta(
       } else {
         calories = prevCal;
       }
-      if (financeDelta === undefined) financeDelta = prevFin;
+    }
+    if (financeDelta === undefined && prevFin !== undefined) {
+      financeDelta = prevFin;
     }
   }
 
@@ -833,34 +836,9 @@ export default function ChatPage() {
           throw new Error(json.error || "Gagal mengirim pesan.");
         }
 
-        const tkpi = matchTkpiPreset(trimmed);
-        const rpMatch = trimmed.match(/\b(\d+)\s?(k|rb)\b/i);
-        const amountRp = rpMatch ? Number(rpMatch[1]) * 1000 : 0;
-
-        const enrichedCiel = json.cielMessage
-          ? {
-              ...json.cielMessage,
-              metadata: {
-                ...(json.cielMessage.metadata || {}),
-                ...(tkpi
-                  ? {
-                      title: tkpi.title,
-                      calories: tkpi.calories,
-                      proteinG: tkpi.proteinG,
-                      carbsG: tkpi.carbsG,
-                      fatG: tkpi.fatG,
-                      fiberG: tkpi.fiberG,
-                      tkpiGrounded: true,
-                    }
-                  : {}),
-                ...(amountRp > 0 ? { financeDelta: -amountRp } : {}),
-              },
-            }
-          : undefined;
-
         appendMessages([
           ...(json.userMessage ? [json.userMessage] : []),
-          ...(enrichedCiel ? [enrichedCiel] : []),
+          ...(json.cielMessage ? [json.cielMessage] : []),
         ]);
         if (json.softQuotaWarning) setWarning(json.softQuotaWarning);
       }
