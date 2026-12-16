@@ -106,7 +106,7 @@ function isTableStart(lines: string[], index: number): boolean {
 }
 
 function isDividerLine(trimmed: string): boolean {
-  return trimmed === "---" || trimmed === "***";
+  return /^[-_*─━═—]{3,}$/.test(trimmed);
 }
 
 function isListLine(trimmed: string): boolean {
@@ -255,9 +255,19 @@ function parseAnalogyBlock(
   };
 }
 
+export interface ParseMarkdownOptions {
+  preserveLineBreaks?: boolean;
+}
+
 /** Parse lesson Markdown (frontmatter stripped) into structured blocks including GFM tables. */
-export function parseMarkdownBlocks(markdown: string): LessonBlock[] {
-  const body = markdown.replace(/^---[\s\S]*?---\s*/, "");
+export function parseMarkdownBlocks(
+  markdown: string,
+  options?: ParseMarkdownOptions
+): LessonBlock[] {
+  const preserveLineBreaks = Boolean(options?.preserveLineBreaks);
+  const body = preserveLineBreaks
+    ? markdown
+    : markdown.replace(/^---[\s\S]*?---\s*/, "");
   const lines = body.split(/\r?\n/);
   const blocks: LessonBlock[] = [];
   let i = 0;
@@ -340,7 +350,10 @@ export function parseMarkdownBlocks(markdown: string): LessonBlock[] {
         qLines.push(lines[i].trim().replace(/^>\s*/, ""));
         i += 1;
       }
-      blocks.push({ kind: "callout", text: qLines.join(" ") });
+      blocks.push({
+        kind: "callout",
+        text: qLines.join(preserveLineBreaks ? "\n" : " "),
+      });
       continue;
     }
 
@@ -428,7 +441,10 @@ export function parseMarkdownBlocks(markdown: string): LessonBlock[] {
       pLines.push(lines[i].trim());
       i += 1;
     }
-    blocks.push({ kind: "paragraph", text: pLines.join(" ") });
+    blocks.push({
+      kind: "paragraph",
+      text: pLines.join(preserveLineBreaks ? "\n" : " "),
+    });
   }
 
   return blocks;
