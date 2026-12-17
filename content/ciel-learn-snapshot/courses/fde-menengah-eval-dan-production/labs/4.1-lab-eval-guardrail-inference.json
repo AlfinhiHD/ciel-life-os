@@ -1,0 +1,42 @@
+{
+  "id": "4.1",
+  "title": "Lab Praktik: Rancang Eval Pipeline, Guardrail & Inference Budget JSON",
+  "prompt": "Klien asuransi bersiap memindahkan asisten AI klaim dari demo ke 300 agen CS aktif. Lengkapi blueprint JSON kesiapan produksi di bawah: (1) definisikan Golden Dataset minimal + pemisahan metrik retrieval vs faithfulness, (2) pasang pertahanan Prompt Injection/PII & Least Privilege, (3) konfigurasi LLM Gateway + optimasi inferensi (Prompt Caching/Routing/vLLM/Quantization), serta (4) aturan Shadow Deployment & Day 2 Ops.",
+  "starterSql": "{\n  \"serviceName\": \"Asisten Klaim Asuransi Prod\",\n  \"evalPipeline\": {\n    \"goldenDatasetMinCases\": 0,\n    \"retrievalMetric\": \"TODO\",\n    \"generationMetric\": \"TODO\",\n    \"ciRegressionGate\": false\n  },\n  \"securityAndGuardrails\": {\n    \"piiRedaction\": false,\n    \"promptInjectionDefense\": \"TODO\",\n    \"writeActionPolicy\": \"TODO\"\n  },\n  \"inferenceAndGateway\": {\n    \"gatewayEnabled\": false,\n    \"staticPrefixPromptCaching\": false,\n    \"fallbackModel\": \"TODO\",\n    \"optimizationTech\": [\"TODO\"]\n  },\n  \"releaseAndDay2\": {\n    \"rolloutStrategy\": \"TODO\",\n    \"killSwitchEnabled\": false\n  }\n}",
+  "expectedHints": [
+    "Set goldenDatasetMinCases minimal 30-50 kasus nyata (termasuk edge case & kasus tolak), retrievalMetric seperti Recall@5 / MRR, generationMetric seperti Faithfulness / Groundedness, dan ciRegressionGate: true.",
+    "Aktifkan piiRedaction: true, isi promptInjectionDefense (misal untrusted data isolation + input/output guardrail + allowlist egress), dan writeActionPolicy dengan Human-in-the-Loop / Least Privilege.",
+    "Aktifkan gatewayEnabled: true, staticPrefixPromptCaching: true, tentukan fallbackModel cadangan, dan isi optimizationTech dengan teknik seperti LLM Routing, Semantic Caching, Quantization (FP8/INT4), atau vLLM PagedAttention.",
+    "Isi rolloutStrategy dengan Shadow Deployment lalu Canary rollout, serta aktifkan killSwitchEnabled: true untuk Day 2 Ops."
+  ],
+  "checks": [
+    {
+      "label": "Format konfigurasi adalah JSON yang valid dan dapat di-parse",
+      "requireValidJson": true
+    },
+    {
+      "label": "Menetapkan Golden Dataset (>= 30 kasus), metrik retrieval & faithfulness, serta CI gate aktif",
+      "mustMatch": "\"goldenDatasetMinCases\"\\s*:\\s*([3-9][0-9]|[1-9][0-9]{2,})[\\s\\S]*\"ciRegressionGate\"\\s*:\\s*true"
+    },
+    {
+      "label": "Mengukur retrieval (recall/precision/mrr) dan generation (faithfulness/groundedness)",
+      "mustMatch": "(recall|precision|mrr)[\\s\\S]*(faithful|grounded)"
+    },
+    {
+      "label": "Mengaktifkan PII redaction dan kebijakan aksi tulis Least Privilege / Human Approval",
+      "mustMatch": "\"piiRedaction\"\\s*:\\s*true[\\s\\S]*(human|approval|least|hitl|review)"
+    },
+    {
+      "label": "Mengaktifkan LLM Gateway, Prompt Caching, dan fallback model",
+      "mustMatch": "\"gatewayEnabled\"\\s*:\\s*true[\\s\\S]*\"staticPrefixPromptCaching\"\\s*:\\s*true"
+    },
+    {
+      "label": "Menyertakan Shadow/Canary deployment dan Kill Switch aktif untuk Day 2 Ops",
+      "mustMatch": "(shadow|canary)[\\s\\S]*\"killSwitchEnabled\"\\s*:\\s*true"
+    },
+    {
+      "label": "Bebas dari placeholder TODO",
+      "mustNotMatch": "(TODO|\"TODO\")"
+    }
+  ]
+}

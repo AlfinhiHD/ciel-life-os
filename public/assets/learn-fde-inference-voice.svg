@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560">
+  <rect width="980" height="560" fill="#15131A" rx="16"/>
+  <text x="36" y="40" fill="#F5F1E8" font-size="20" font-weight="800" font-family="system-ui,sans-serif">Production AI System Design: LLM Gateway, vLLM Inference &amp; Voice Latency Budget</text>
+  <text x="36" y="62" fill="#9B94AB" font-size="12.5" font-family="system-ui,sans-serif">Arsitektur serving tahan banting, optimasi Prefill/Decode GPU, dan pipeline Real-Time Voice Agent (&lt;800ms)</text>
+
+  <!-- TOP: LLM GATEWAY & SERVING -->
+  <rect x="36" y="84" width="908" height="202" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="56" y="112" fill="#EBD282" font-size="14" font-weight="800" font-family="system-ui,sans-serif">1. LLM Gateway &amp; Inference Optimization Stack</text>
+
+  <rect x="56" y="130" width="160" height="134" fill="#15131A" stroke="#76A9FA" stroke-width="1.5" rx="10"/>
+  <text x="136" y="156" text-anchor="middle" fill="#76A9FA" font-size="12" font-weight="800" font-family="system-ui,sans-serif">Apps &amp; Agents</text>
+  <text x="136" y="180" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Static Prefix First</text>
+  <text x="136" y="198" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">(Prompt Caching)</text>
+  <text x="136" y="226" text-anchor="middle" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">Streaming SSE /</text>
+  <text x="136" y="242" text-anchor="middle" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">WebRTC Audio</text>
+
+  <path d="M216 197 H242" stroke="#EBD282" stroke-width="2.2"/>
+  <polygon points="240,192 249,197 240,202" fill="#EBD282"/>
+
+  <rect x="250" y="130" width="290" height="134" fill="#292318" stroke="#EBD282" stroke-width="1.7" rx="10"/>
+  <text x="395" y="156" text-anchor="middle" fill="#EBD282" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">LLM Gateway (Single Control Plane)</text>
+  <text x="395" y="180" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">• LLM Router (70% SLM / 30% LRM)</text>
+  <text x="395" y="200" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">• Auto Fallback 429/5xx &amp; Circuit Breaker</text>
+  <text x="395" y="220" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">• Semantic Cache + Budget Cap / Tenant</text>
+  <text x="395" y="240" text-anchor="middle" fill="#EBD282" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">• PII Masking + Token Telemetry</text>
+
+  <path d="M540 172 H574" stroke="#76A9FA" stroke-width="2"/>
+  <polygon points="572,167 581,172 572,177" fill="#76A9FA"/>
+  <path d="M540 226 H574" stroke="#67C587" stroke-width="2"/>
+  <polygon points="572,221 581,226 572,231" fill="#67C587"/>
+
+  <rect x="582" y="130" width="342" height="60" fill="#15131A" stroke="#76A9FA" stroke-width="1.5" rx="9"/>
+  <text x="753" y="154" text-anchor="middle" fill="#76A9FA" font-size="12" font-weight="800" font-family="system-ui,sans-serif">Cloud VPC API (Bedrock / Vertex / ZDR)</text>
+  <text x="753" y="174" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Pay-per-token · Tanpa kelola GPU · PrivateLink</text>
+
+  <rect x="582" y="204" width="342" height="60" fill="#172720" stroke="#67C587" stroke-width="1.7" rx="9"/>
+  <text x="753" y="228" text-anchor="middle" fill="#67C587" font-size="12" font-weight="800" font-family="system-ui,sans-serif">On-Prem / Private GPU (vLLM / SGLang)</text>
+  <text x="753" y="248" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">PagedAttention + Continuous Batching + FP8/INT4 + LoRA</text>
+
+  <!-- BOTTOM: REAL-TIME VOICE AI AGENT -->
+  <rect x="36" y="308" width="908" height="220" fill="#1D1A24" stroke="#67C587" stroke-width="1.6" rx="12"/>
+  <text x="56" y="336" fill="#67C587" font-size="14" font-weight="800" font-family="system-ui,sans-serif">2. Study Case: Cascaded Real-Time Voice AI Agent (Target &lt; 800 ms Time-to-First-Audio)</text>
+
+  <rect x="56" y="356" width="186" height="94" fill="#15131A" stroke="#76A9FA" stroke-width="1.5" rx="10"/>
+  <text x="149" y="380" text-anchor="middle" fill="#76A9FA" font-size="12" font-weight="800" font-family="system-ui,sans-serif">1. Audio Transport</text>
+  <text x="149" y="400" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">WebRTC (UDP) / SIP</text>
+  <text x="149" y="418" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Semantic Turn Detection</text>
+  <text x="149" y="436" text-anchor="middle" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">Budget: ~50-100 ms</text>
+
+  <path d="M242 403 H262" stroke="#76A9FA" stroke-width="2"/>
+  <rect x="264" y="356" width="196" height="94" fill="#15131A" stroke="#76A9FA" stroke-width="1.5" rx="10"/>
+  <text x="362" y="380" text-anchor="middle" fill="#76A9FA" font-size="12" font-weight="800" font-family="system-ui,sans-serif">2. Streaming ASR</text>
+  <text x="362" y="400" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Keyword Boosting Brand</text>
+  <text x="362" y="418" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Noise &amp; Accent Handling</text>
+  <text x="362" y="436" text-anchor="middle" fill="#9B94AB" font-size="10" font-family="system-ui,sans-serif">Budget: ~150-250 ms</text>
+
+  <path d="M460 403 H480" stroke="#EBD282" stroke-width="2"/>
+  <rect x="482" y="356" width="212" height="94" fill="#292318" stroke="#EBD282" stroke-width="1.6" rx="10"/>
+  <text x="588" y="380" text-anchor="middle" fill="#EBD282" font-size="12" font-weight="800" font-family="system-ui,sans-serif">3. Streaming LLM + Tools</text>
+  <text x="588" y="400" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Sentence Chunking ke TTS</text>
+  <text x="588" y="418" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Filler saat slow tool call</text>
+  <text x="588" y="436" text-anchor="middle" fill="#EBD282" font-size="10" font-weight="700" font-family="system-ui,sans-serif">Budget TTFT: ~200-300 ms</text>
+
+  <path d="M694 403 H714" stroke="#67C587" stroke-width="2"/>
+  <rect x="716" y="356" width="208" height="94" fill="#172720" stroke="#67C587" stroke-width="1.7" rx="10"/>
+  <text x="820" y="380" text-anchor="middle" fill="#67C587" font-size="12" font-weight="800" font-family="system-ui,sans-serif">4. Streaming TTS</text>
+  <text x="820" y="400" text-anchor="middle" fill="#F5F1E8" font-size="11" font-family="system-ui,sans-serif">Pronunciation Dictionary</text>
+  <text x="820" y="418" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Audio keluar per frasa</text>
+  <text x="820" y="436" text-anchor="middle" fill="#67C587" font-size="10" font-weight="700" font-family="system-ui,sans-serif">Budget: ~120-200 ms</text>
+
+  <rect x="56" y="466" width="868" height="42" fill="#2A1C1F" stroke="#E07A5F" stroke-width="1.4" rx="8"/>
+  <text x="490" y="492" text-anchor="middle" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Barge-in &amp; Context Truncation: Saat user menyela, hentikan TTS instan &amp; pangkas memori LLM hanya sampai kata yang sempat terdengar!</text>
+</svg>

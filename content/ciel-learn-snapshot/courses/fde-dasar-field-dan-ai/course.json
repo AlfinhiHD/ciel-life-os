@@ -1,0 +1,312 @@
+{
+  "slug": "fde-dasar-field-dan-ai",
+  "title": "Forward Deployed Engineer 1: Field Discovery, Data Enterprise & Rapid Prototype",
+  "dueDate": "2027-01-12",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-1",
+      "title": "Fondasi Peran & Field Discovery",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "Peran FDE, The Delta & Engagement Lifecycle",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-01-06",
+          "file": "modules/1.1-peran-fde-delta-dan-lifecycle.md",
+          "sources": [
+            {
+              "title": "roadmap.sh: Forward Deployed Engineer Roadmap",
+              "url": "https://roadmap.sh/forward-deployed-engineer",
+              "type": "docs"
+            },
+            {
+              "title": "Amit Shekhar: Forward Deployed Engineer Roadmap (Engagement Lifecycle)",
+              "url": "https://github.com/amitshekhariitbhu/forward-deployed-engineer-roadmap",
+              "type": "repo"
+            },
+            {
+              "title": "roadmap.sh FDE Content: The Delta & Roles Responsibilities",
+              "url": "https://fde.academy/blog/how-palantir-invented-the-forward-deployed-engineer-model",
+              "type": "article"
+            }
+          ],
+          "diagram": {
+            "title": "FDE Engagement Lifecycle (Discover hingga Ship)",
+            "nodes": [
+              { "id": "disc", "label": "1. Discover", "tone": "info" },
+              { "id": "prot", "label": "2. Prototype", "tone": "primary" },
+              { "id": "eval", "label": "3. Prove Value", "tone": "amber" },
+              { "id": "hard", "label": "4. Harden & Deploy", "tone": "sage" }
+            ],
+            "edges": [
+              ["disc", "prot"],
+              ["prot", "eval"],
+              ["eval", "hard"]
+            ]
+          }
+        },
+        {
+          "id": "1.2",
+          "title": "Discovery, Requirements Gathering & Scoping (DoD)",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-01-06",
+          "file": "modules/1.2-discovery-requirements-dan-scoping.md",
+          "sources": [
+            {
+              "title": "OpenAI Academy: Use Case Discovery & System Scoping",
+              "url": "https://academy.openai.com/public/clubs/builders-etkn1/videos/ai-techniques-production-use-case-discovery-and-system-scoping-2025-12-11",
+              "type": "video"
+            },
+            {
+              "title": "Jama Software: Requirements Gathering in Software Engineering",
+              "url": "https://www.jamasoftware.com/requirements-management-guide/requirements-gathering-and-management-processes/what-is-requirements-gathering/",
+              "type": "article"
+            },
+            {
+              "title": "roadmap.sh: Forward Deployed Engineer (Discovery & Scoping)",
+              "url": "https://roadmap.sh/forward-deployed-engineer",
+              "type": "docs"
+            }
+          ],
+          "diagram": {
+            "title": "Dari Permintaan Kabur ke Definition of Done (DoD)",
+            "nodes": [
+              { "id": "obs", "label": "Observasi Lapangan", "tone": "info" },
+              { "id": "seq", "label": "Scoping & Sequencing", "tone": "primary" },
+              { "id": "dod", "label": "Definition of Done", "tone": "sage" }
+            ],
+            "edges": [
+              ["obs", "seq"],
+              ["seq", "dod"]
+            ]
+          }
+        },
+        {
+          "id": "1.3",
+          "title": "Business Acumen, ROI, Stakeholder & Product Feedback Loop",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-01-07",
+          "file": "modules/1.3-business-acumen-roi-dan-stakeholder.md",
+          "sources": [
+            {
+              "title": "FDE Times: Business Acumen for FDEs (Follow the Money)",
+              "url": "https://fdetimes.net/en/guides/fde-business-acumen-follow-the-money/",
+              "type": "article"
+            },
+            {
+              "title": "IBM Think: How to Maximize AI ROI",
+              "url": "https://www.ibm.com/think/insights/ai-roi",
+              "type": "article"
+            },
+            {
+              "title": "Amplitude: What Is Time to Value (TTV)",
+              "url": "https://amplitude.com/explore/analytics/time-to-value",
+              "type": "article"
+            },
+            {
+              "title": "LaunchDarkly: What Is a Product Feedback Loop",
+              "url": "https://launchdarkly.com/blog/product-feedback-loop/",
+              "type": "article"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "Enterprise Craft, Data Auditing & Integrasi",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "System of Record, Legacy Wrapping & Integration Engineering",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-01-08",
+          "file": "modules/2.1-system-of-record-dan-legacy-integration.md",
+          "sources": [
+            {
+              "title": "GUVI: Working With Legacy Systems (FDE Survival Guide)",
+              "url": "https://www.guvi.in/blog/working-with-legacy-systems-fde-guide/",
+              "type": "article"
+            },
+            {
+              "title": "ExtendFuture: Last-Mile Integration & FDE Scope",
+              "url": "https://www.extendfuture.com/blog/forward-deployed-engineer/",
+              "type": "article"
+            },
+            {
+              "title": "Coursera: Software Integration Examples & Patterns",
+              "url": "https://www.coursera.org/articles/software-integration",
+              "type": "article"
+            }
+          ],
+          "diagram": {
+            "title": "Strangler / API Wrapper di Atas Legacy System",
+            "nodes": [
+              { "id": "sor", "label": "System of Record (ERP/CRM)", "tone": "info" },
+              { "id": "wrap", "label": "API Wrapper + Auth", "tone": "amber" },
+              { "id": "ai", "label": "AI & Workflow Baru", "tone": "sage" }
+            ],
+            "edges": [
+              ["sor", "wrap"],
+              ["wrap", "ai"]
+            ]
+          }
+        },
+        {
+          "id": "2.2",
+          "title": "Data Auditing, Schema Modeling & Pipeline (Batch vs Streaming)",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-01-08",
+          "file": "modules/2.2-data-auditing-modeling-dan-pipeline.md",
+          "sources": [
+            {
+              "title": "IBM Topics: What is a Data Pipeline?",
+              "url": "https://www.ibm.com/topics/data-pipeline",
+              "type": "docs"
+            },
+            {
+              "title": "roadmap.sh: Forward Deployed Engineer (Data Engineering Skills)",
+              "url": "https://roadmap.sh/forward-deployed-engineer",
+              "type": "docs"
+            },
+            {
+              "title": "Outcome School: Optical Character Recognition (OCR) & Dirty Docs",
+              "url": "https://outcomeschool.com/blog/optical-character-recognition-ocr",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "2.3",
+          "title": "Auth, API Security & Cloud Architecture Decisions",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-01-09",
+          "file": "modules/2.3-auth-api-security-dan-cloud.md",
+          "sources": [
+            {
+              "title": "OWASP API Security Top 10 (2023)",
+              "url": "https://owasp.org/API-Security/editions/2023/en/0x00-toc/",
+              "type": "docs"
+            },
+            {
+              "title": "roadmap.sh Guides: Token & JWT Authentication",
+              "url": "https://roadmap.sh/guides/jwt-authentication",
+              "type": "docs"
+            },
+            {
+              "title": "The Forward Deployed: Security, Compliance & Data for FDEs",
+              "url": "https://www.theforwarddeployed.io/production/security-compliance",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "2.4",
+          "title": "Kuis Field Discovery, Integrasi & Data Enterprise",
+          "type": "quiz",
+          "durationMin": 10,
+          "dueDate": "2027-01-09",
+          "file": "quizzes/2.4-quiz-field-dan-integrasi.json"
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "Rapid Prototype: Model Selection & RAG Data Klien",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "Memilih Model untuk Klien: SLM, LRM, Routing & Privasi",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-01-10",
+          "file": "modules/3.1-memilih-model-slm-lrm-dan-routing.md",
+          "sources": [
+            {
+              "title": "Outcome School: What are Small Language Models (SLMs)?",
+              "url": "https://outcomeschool.com/blog/small-language-models-slms",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: Large Reasoning Models (LRMs) & Test-Time Compute",
+              "url": "https://outcomeschool.com/blog/large-reasoning-models",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: What is LLM Routing?",
+              "url": "https://outcomeschool.com/blog/llm-routing",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "3.2",
+          "title": "RAG Data Klien: Chunking, Hybrid Search (BM25 + Dense) & Reranker",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-01-11",
+          "file": "modules/3.2-rag-data-klien-hybrid-dan-reranker.md",
+          "sources": [
+            {
+              "title": "Google Cloud: What is Retrieval-Augmented Generation?",
+              "url": "https://cloud.google.com/use-cases/retrieval-augmented-generation",
+              "type": "docs"
+            },
+            {
+              "title": "Cloudflare Vectorize: What is a Vector Database?",
+              "url": "https://developers.cloudflare.com/vectorize/reference/what-is-a-vector-database/",
+              "type": "docs"
+            },
+            {
+              "title": "Outcome School: Chunking Strategies, Hybrid Search & Rerankers",
+              "url": "https://outcomeschool.com/blog/how-does-hybrid-search-work",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: Text-to-SQL & GraphRAG",
+              "url": "https://outcomeschool.com/blog/text-to-sql",
+              "type": "article"
+            }
+          ],
+          "diagram": {
+            "title": "Pipeline Hybrid RAG Kelas Produksi untuk Dokumen Klien",
+            "nodes": [
+              { "id": "ing", "label": "Parse + Chunking", "tone": "info" },
+              { "id": "hyb", "label": "Hybrid (BM25 + Dense)", "tone": "primary" },
+              { "id": "rer", "label": "Cross-Encoder Rerank", "tone": "amber" },
+              { "id": "ans", "label": "LLM + Sitasi Sumber", "tone": "sage" }
+            ],
+            "edges": [
+              ["ing", "hyb"],
+              ["hyb", "rer"],
+              ["rer", "ans"]
+            ]
+          }
+        },
+        {
+          "id": "3.3",
+          "title": "Lab Praktik: Dokumen Scoping, System of Record & Arsitektur RAG Klien",
+          "type": "lab",
+          "durationMin": 20,
+          "dueDate": "2027-01-11",
+          "file": "labs/3.3-lab-scoping-dan-rag-klien.json"
+        },
+        {
+          "id": "3.4",
+          "title": "Ujian Akhir FDE 1: Field Discovery, Integrasi & Rapid Prototype",
+          "type": "quiz",
+          "durationMin": 12,
+          "dueDate": "2027-01-12",
+          "file": "quizzes/3.4-ujian-akhir-fde-1.json"
+        }
+      ]
+    }
+  ]
+}

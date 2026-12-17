@@ -1,0 +1,81 @@
+{
+  "id": "2.4",
+  "title": "Kuis Field Discovery, Integrasi & Data Enterprise",
+  "passingScore": 75,
+  "durationSeconds": 420,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Pada minggu pertama engagement di perusahaan logistik, manajer operasional meminta AI 'otomatisasi penuh seluruh klaim barang rusak'. Saat duduk bersama operator CS, kamu melihat mereka sering mencocokkan foto resi buram dengan file Excel internal sebelum menginput ke ERP lama. Langkah Discovery & Scoping paling tepat adalah:",
+      "options": [
+        "Langsung membangun integrasi tulis otomatis penuh ke ERP selama 6 minggu agar seluruh alur klaim selesai dalam satu kali rilis besar",
+        "Mengunci Fase 1 pada prototipe copilot pembaca foto resi + saran draf klaim dengan human approval, dan menulis aksi tulis ERP di daftar Out-of-Scope awal",
+        "Meminta operator meninggalkan Excel internal mereka dan langsung menginput ulang semua arsip 3 tahun terakhir ke spreadsheet baru sebelum proyek dimulai",
+        "Memilih model LLM termahal lebih dulu lalu menyesuaikan alur kerja operator belakangan setelah sistem AI selesai di-deploy di cluster Kubernetes"
+      ],
+      "correctIndex": 1,
+      "explanation": "FDE mengejar Time-to-Value dan menekan risiko lewat Sequencing: observasi lapangan mengungkap ketergantungan pada foto buram dan Excel bayangan, sehingga Fase 1 harus fokus pada draf berbantuan manusia plus DoD dan Out-of-Scope yang tegas."
+    },
+    {
+      "id": "q2",
+      "prompt": "Dalam konsep Forward Deployed Engineering, istilah 'The Delta' merujuk pada:",
+      "options": [
+        "Selisih biaya langganan bulanan antara pemakaian model open-source di server lokal dibanding API cloud berbayar",
+        "Jarak atau gap antara fitur standar produk out-of-the-box dengan kebutuhan integrasi, data, serta workflow spesifik satu klien",
+        "Persentase penurunan latensi respons token pertama (TTFT) setelah mengaktifkan prompt caching pada API LLM",
+        "Dokumen perjanjian tingkat layanan (SLA) yang hanya ditandatangani tim hukum setelah proyek melewati fase Day 2 Operations"
+      ],
+      "correctIndex": 1,
+      "explanation": "Di model Palantir, The Delta berarti selisih antara produk inti yang bersifat umum dan kebutuhan nyata di lingkungan klien, sekaligus peran engineer yang menutup gap tersebut."
+    },
+    {
+      "id": "q3",
+      "prompt": "Tim IT klien memiliki database ERP on-prem berusia 12 tahun tanpa REST API modern dan tidak berani mengizinkan perubahan kode pada ERP tersebut. Namun mereka sudah punya file ekspor CSV mingguan di Google Drive. Pola integrasi paling tepat untuk asisten AI pengecek stok harian adalah:",
+      "options": [
+        "Mengandalkan file CSV ekspor mingguan saja supaya tidak perlu berkomunikasi dengan tim keamanan jaringan ERP klien",
+        "Mewajibkan klien menulis ulang seluruh ERP lama mereka ke microservices GraphQL terlebih dahulu sebelum proyek AI dilanjutkan",
+        "Memastikan ERP sebagai System of Record, lalu membangun API Adapter Read-Only / Incremental Sync worker terisolasi di atas akun SELECT dengan rate limit",
+        "Memberikan akses langsung bagi LLM untuk mengeksekusi perintah SQL tulis dan baca bebas ke database produksi ERP utama"
+      ],
+      "correctIndex": 2,
+      "explanation": "File ekspor mingguan berisiko menyajikan data basi karena bukan System of Record aktif, sedangkan rewrite ERP di tengah engagement tidak realistis. Solusi FDE standar adalah membungkus System of Record dengan Read-Only API Adapter yang aman dan terbatasi."
+    },
+    {
+      "id": "q4",
+      "prompt": "Seorang FDE menemukan ribuan PDF kebijakan HR di folder SharePoint klien, sebagian berisi dokumen gaji eksekutif, sebagian lagi PDF hasil scan lama, dan banyak file bernama mirip seperti 'Aturan_Cuti_v1.pdf' dan 'Aturan_Cuti_FINAL2.pdf'. Sebelum diindeks ke Vector DB, prioritas audit data wajib adalah:",
+      "options": [
+        "Menggabungkan seluruh file tanpa seleksi ke satu indeks vektor global agar LLM bisa membandingkan semua versi sejarah secara bebas",
+        "Menyuruh model LLM di dalam system prompt agar berjanji tidak membocorkan informasi gaji kepada karyawan level staf",
+        "Menjalankan deduplikasi versi terbaru, OCR untuk PDF scan, dan menyematkan metadata ACL/role izin akses untuk difilter secara deterministik",
+        "Mengonversi seluruh dokumen menjadi gambar resolusi tinggi lalu mengirimkannya utuh di setiap jendela konteks chat pengguna"
+      ],
+      "correctIndex": 2,
+      "explanation": "Garbage in, garbage out: dokumen ganda memicu konflik jawaban, PDF scan butuh OCR agar teks terbaca, dan izin akses dokumen sensitif (RBAC/ACL) wajib difilter secara deterministik pada query retrieval, bukan mengandalkan janji prompt."
+    },
+    {
+      "id": "q5",
+      "prompt": "Saat uji penetrasi pada aplikasi AI customer portal, penguji berhasil membaca ringkasan kontrak rahasia Perusahaan B hanya dengan mengganti parameter ?contract_id=902 saat login memakai akun sah Perusahaan A. Menurut standar OWASP API Security, kerentanan ini adalah:",
+      "options": [
+        "Broken Object Level Authorization (BOLA) karena server memverifikasi token login tanpa memeriksa kepemilikan tenant_id objek",
+        "Cross-Site Scripting (XSS) karena antarmuka chat merender teks Markdown yang dikembalikan oleh penyedia model LLM",
+        "Model Drift karena bobot embedding berubah setelah dokumen kontrak baru diunggah ke sistem penyimpanan cloud",
+        "Context Compaction Error karena ukuran prompt sistem melebihi kapasitas maksimal token yang diizinkan oleh gateway"
+      ],
+      "correctIndex": 0,
+      "explanation": "Authentication (login sah) berbeda dengan Object-Level Authorization. BOLA terjadi saat API tidak memvalidasi bahwa pengguna yang terautentikasi berhak mengakses ID objek/tenant tertentu."
+    },
+    {
+      "id": "q6",
+      "prompt": "Dalam laporan status mingguan kepada VP Finance (Executive Sponsor) klien setelah sprint minggu ke-2, pembukaan laporan yang paling mencerminkan Business Acumen FDE adalah:",
+      "options": [
+        "'Minggu ini kami sudah merefaktor 18 file FastAPI, memperbarui dependensi Pydantic v2, dan memperbaiki 9 warning linter Python.'",
+        "'Akurasi ekstraksi faktur naik dari 72% ke 90% pada 120 dokumen uji (memangkas review ~4 menit/faktur); butuh approval akses VPC paling lambat Rabu untuk pilot live.'",
+        "'Kami telah menginstal server MCP tambahan serta mengganti algoritma jarak vektor dari Euclidean ke Cosine Similarity di lingkungan dev.'",
+        "'Seluruh tugas sesuai perkiraan awal tanpa ada kendala apa pun dan kami menjamin sistem tidak akan pernah menghasilkan kesalahan di produksi.'"
+      ],
+      "correctIndex": 1,
+      "explanation": "Executive reporting yang efektif memimpin dengan nilai bisnis terukur, jujur terhadap risiko/blocker, dan menyertakan keputusan spesifik yang dibutuhkan dari sponsor."
+    }
+  ]
+}

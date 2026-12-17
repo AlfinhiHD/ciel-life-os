@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560">
+  <rect width="980" height="560" fill="#15131A" rx="16"/>
+  <text x="36" y="40" fill="#F5F1E8" font-size="20" font-weight="800" font-family="system-ui,sans-serif">Arsitektur Enterprise RAG &amp; Pemisahan Data Terstruktur (FDE Blueprint)</text>
+  <text x="36" y="62" fill="#9B94AB" font-size="12.5" font-family="system-ui,sans-serif">Menggabungkan Data Auditing, ACL Pre-Filtering, Hybrid Search (BM25 + Dense), Reranker, dan Text-to-SQL</text>
+
+  <!-- TOP: INGESTION & AUDIT -->
+  <rect x="36" y="84" width="908" height="130" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="56" y="110" fill="#76A9FA" font-size="13.5" font-weight="800" font-family="system-ui,sans-serif">Stage 1: Data Auditing &amp; Incremental Ingestion Pipeline</text>
+
+  <rect x="56" y="126" width="194" height="70" fill="#15131A" stroke="#76A9FA" stroke-width="1.5" rx="9"/>
+  <text x="153" y="150" text-anchor="middle" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Dokumen Kotor Klien</text>
+  <text x="153" y="170" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">PDF Scan, Revisi, Tabel</text>
+
+  <path d="M250 161 H274" stroke="#76A9FA" stroke-width="2"/>
+  <rect x="276" y="126" width="204" height="70" fill="#292318" stroke="#EBD282" stroke-width="1.6" rx="9"/>
+  <text x="378" y="150" text-anchor="middle" fill="#EBD282" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">OCR + Dedup + PII Mask</text>
+  <text x="378" y="170" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Hash Checksum Delta Sync</text>
+
+  <path d="M480 161 H504" stroke="#EBD282" stroke-width="2"/>
+  <rect x="506" y="126" width="204" height="70" fill="#15131A" stroke="#EBD282" stroke-width="1.6" rx="9"/>
+  <text x="608" y="150" text-anchor="middle" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Structure-Aware Chunking</text>
+  <text x="608" y="170" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">+ Contextual Header + ACL</text>
+
+  <path d="M710 161 H734" stroke="#67C587" stroke-width="2"/>
+  <rect x="736" y="126" width="188" height="70" fill="#172720" stroke="#67C587" stroke-width="1.7" rx="9"/>
+  <text x="830" y="150" text-anchor="middle" fill="#67C587" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">Dual Index Store</text>
+  <text x="830" y="170" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">BM25 Lexical + Dense Vector</text>
+
+  <!-- BOTTOM LEFT: HYBRID RETRIEVAL -->
+  <rect x="36" y="236" width="584" height="292" fill="#1D1A24" stroke="#EBD282" stroke-width="1.6" rx="12"/>
+  <text x="56" y="264" fill="#EBD282" font-size="14" font-weight="800" font-family="system-ui,sans-serif">Jalur A: Pertanyaan Dokumen / SOP / Kode SKU -&gt; Hybrid RAG</text>
+
+  <rect x="56" y="284" width="544" height="44" fill="#2A1C1F" stroke="#E07A5F" stroke-width="1.5" rx="8"/>
+  <text x="328" y="311" text-anchor="middle" fill="#F5F1E8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">1. Pre-Filter Deterministik: tenant_id + allowed_roles + versi aktif (Anti BOLA)</text>
+
+  <rect x="56" y="346" width="260" height="76" fill="#15131A" stroke="#76A9FA" stroke-width="1.5" rx="9"/>
+  <text x="186" y="372" text-anchor="middle" fill="#76A9FA" font-size="12" font-weight="800" font-family="system-ui,sans-serif">BM25 / Sparse Search</text>
+  <text x="186" y="394" text-anchor="middle" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">Tepat untuk kode SKU-409-B,</text>
+  <text x="186" y="410" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">nomor pasal, singkatan unik</text>
+
+  <rect x="340" y="346" width="260" height="76" fill="#15131A" stroke="#76A9FA" stroke-width="1.5" rx="9"/>
+  <text x="470" y="372" text-anchor="middle" fill="#76A9FA" font-size="12" font-weight="800" font-family="system-ui,sans-serif">Dense Vector (HNSW)</text>
+  <text x="470" y="394" text-anchor="middle" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">Tepat untuk sinonim, parafrase,</text>
+  <text x="470" y="410" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">&amp; maksud kalimat alami</text>
+
+  <rect x="56" y="440" width="260" height="68" fill="#292318" stroke="#EBD282" stroke-width="1.6" rx="9"/>
+  <text x="186" y="466" text-anchor="middle" fill="#EBD282" font-size="12" font-weight="800" font-family="system-ui,sans-serif">Cross-Encoder Reranker</text>
+  <text x="186" y="488" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Saring Top 40 -&gt; Top 5 terakurat</text>
+
+  <path d="M316 474 H338" stroke="#67C587" stroke-width="2.2"/>
+  <polygon points="336,469 345,474 336,479" fill="#67C587"/>
+
+  <rect x="346" y="440" width="254" height="68" fill="#172720" stroke="#67C587" stroke-width="1.7" rx="9"/>
+  <text x="473" y="466" text-anchor="middle" fill="#67C587" font-size="12" font-weight="800" font-family="system-ui,sans-serif">LLM + Wajib Sitasi Sumber</text>
+  <text x="473" y="488" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Tolak jujur jika konteks tak cukup</text>
+
+  <!-- BOTTOM RIGHT: STRUCTURED / TEXT-TO-SQL -->
+  <rect x="640" y="236" width="304" height="292" fill="#1D1A24" stroke="#67C587" stroke-width="1.6" rx="12"/>
+  <text x="660" y="264" fill="#67C587" font-size="14" font-weight="800" font-family="system-ui,sans-serif">Jalur B: Angka / Stok / Agregasi</text>
+  <text x="660" y="286" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">Jangan paksa Vector DB menjumlahkan!</text>
+
+  <rect x="660" y="308" width="264" height="62" fill="#15131A" stroke="#76A9FA" stroke-width="1.5" rx="9"/>
+  <text x="792" y="333" text-anchor="middle" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Router: Query Kuantitatif Eksak</text>
+  <text x="792" y="353" text-anchor="middle" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">"Total retur Q3?" / "Stok SKU hari ini?"</text>
+
+  <rect x="660" y="388" width="264" height="62" fill="#292318" stroke="#EBD282" stroke-width="1.6" rx="9"/>
+  <text x="792" y="413" text-anchor="middle" fill="#EBD282" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">Text-to-SQL / Read-Only API</text>
+  <text x="792" y="433" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Akun SELECT saja + LIMIT + Tenant Filter</text>
+
+  <rect x="660" y="468" width="264" height="40" fill="#172720" stroke="#67C587" stroke-width="1.6" rx="8"/>
+  <text x="792" y="492" text-anchor="middle" fill="#67C587" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">System of Record (ERP / DB Asli)</text>
+</svg>

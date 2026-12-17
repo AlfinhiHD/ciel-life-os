@@ -1,0 +1,313 @@
+{
+  "slug": "fde-menengah-eval-dan-production",
+  "title": "Forward Deployed Engineer 2: Evals, Guardrails, Production Scaling & Delivery",
+  "dueDate": "2027-01-20",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-1",
+      "title": "Proving Value: Evals & Observability",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "LLM & RAG Evaluation: Golden Dataset, Metrik & LLM-as-a-Judge",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-01-13",
+          "file": "modules/1.1-llm-rag-evaluation-dan-judge.md",
+          "sources": [
+            {
+              "title": "Outcome School: What is LLM Evaluation? Metrics & Methods",
+              "url": "https://outcomeschool.com/blog/llm-evaluation",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: What is LLM as a Judge & RAG Evaluation?",
+              "url": "https://outcomeschool.com/blog/rag-evaluation",
+              "type": "article"
+            },
+            {
+              "title": "Arize Glossary: What Is An Evaluation Pipeline?",
+              "url": "https://arize.com/glossary/evaluation-pipeline/",
+              "type": "docs"
+            },
+            {
+              "title": "roadmap.sh: Automated Regression Testing Guide",
+              "url": "https://roadmap.sh/ai-engineer/automated-regression-testing",
+              "type": "docs"
+            }
+          ],
+          "diagram": {
+            "title": "Alur Eval Pipeline Sebelum Rilis ke Klien",
+            "nodes": [
+              { "id": "gold", "label": "Golden Dataset Klien", "tone": "info" },
+              { "id": "run", "label": "Jalankan Pipeline + Prompt", "tone": "primary" },
+              { "id": "score", "label": "Code + LLM Judge Score", "tone": "amber" },
+              { "id": "gate", "label": "Regression Gate (CI/CD)", "tone": "sage" }
+            ],
+            "edges": [
+              ["gold", "run"],
+              ["run", "score"],
+              ["score", "gate"]
+            ]
+          }
+        },
+        {
+          "id": "1.2",
+          "title": "Observability, Tracing & Debugging Logika AI Agent",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-01-14",
+          "file": "modules/1.2-observability-tracing-dan-debugging.md",
+          "sources": [
+            {
+              "title": "Outcome School: AI Agent Observability (Traces, Spans & Metrics)",
+              "url": "https://outcomeschool.com/blog/ai-agent-observability",
+              "type": "article"
+            },
+            {
+              "title": "IBM Think: What is LLM Observability?",
+              "url": "https://www.ibm.com/think/topics/llm-observability",
+              "type": "docs"
+            },
+            {
+              "title": "Arize Glossary: What Is Agent Debugging?",
+              "url": "https://arize.com/glossary/debugging-agents/",
+              "type": "docs"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "Hardening: Safety, Latency, Cost & Fine-Tuning",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "AI Safety, Prompt Injection, Tool Poisoning & Data Governance",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-01-15",
+          "file": "modules/2.1-ai-safety-guardrails-dan-governance.md",
+          "sources": [
+            {
+              "title": "Outcome School: Prompt Injection in LLMs & Defense",
+              "url": "https://outcomeschool.com/blog/prompt-injection-in-llms",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: Securing AI Agents (Tool Poisoning & Least Privilege)",
+              "url": "https://outcomeschool.com/blog/ai-agent-security",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: How Do LLM Guardrails Work?",
+              "url": "https://outcomeschool.com/blog/how-do-llm-guardrails-work",
+              "type": "article"
+            },
+            {
+              "title": "IBM Think: What is AI Governance?",
+              "url": "https://www.ibm.com/think/topics/ai-governance",
+              "type": "docs"
+            }
+          ]
+        },
+        {
+          "id": "2.2",
+          "title": "Latency & Cost Engineering: KV Cache, PagedAttention, Batching & Quantization",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-01-16",
+          "file": "modules/2.2-latency-cost-kvcache-dan-quantization.md",
+          "sources": [
+            {
+              "title": "Outcome School: LLM Inference Optimization",
+              "url": "https://outcomeschool.com/blog/llm-inference-optimization",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: Prefill vs Decode & PagedAttention",
+              "url": "https://outcomeschool.com/blog/prefill-vs-decode-llm-inference-optimization",
+              "type": "article"
+            },
+            {
+              "title": "Google Cloud: Inference Optimization Techniques",
+              "url": "https://cloud.google.com/discover/inference-optimization?hl=en",
+              "type": "docs"
+            }
+          ],
+          "diagram": {
+            "title": "Siklus Prefill -> Decode & Titik Optimasi Inferensi",
+            "nodes": [
+              { "id": "pre", "label": "Prefill (Compute-Bound)", "tone": "info" },
+              { "id": "kv", "label": "KV Cache + PagedAttention", "tone": "amber" },
+              { "id": "dec", "label": "Decode + Batching (Memory-Bound)", "tone": "primary" },
+              { "id": "out", "label": "Streaming TTFT Cepat", "tone": "sage" }
+            ],
+            "edges": [
+              ["pre", "kv"],
+              ["kv", "dec"],
+              ["dec", "out"]
+            ]
+          }
+        },
+        {
+          "id": "2.3",
+          "title": "Fine-Tuning (LoRA/QLoRA/DPO) vs RAG vs Prompting",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-01-16",
+          "file": "modules/2.3-fine-tuning-lora-dpo-vs-rag.md",
+          "sources": [
+            {
+              "title": "Outcome School: RAG vs Fine-Tuning",
+              "url": "https://outcomeschool.com/blog/rag-vs-fine-tuning",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: LoRA & QLoRA Explained",
+              "url": "https://outcomeschool.com/blog/lora-low-rank-adaptation-of-llms",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: Direct Preference Optimization (DPO)",
+              "url": "https://outcomeschool.com/blog/direct-preference-optimization-dpo",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "2.4",
+          "title": "Kuis Evals, Keamanan AI & Optimasi Inferensi",
+          "type": "quiz",
+          "durationMin": 10,
+          "dueDate": "2027-01-17",
+          "file": "quizzes/2.4-quiz-eval-safety-inference.json"
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "Production System Design, Day 2 Ops & Study Case",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "AI System Design & Serving Infra: vLLM, LLM Gateway & Cloud vs On-Prem",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-01-18",
+          "file": "modules/3.1-ai-system-design-gateway-dan-vllm.md",
+          "sources": [
+            {
+              "title": "Amit Shekhar: AI System Design Repository",
+              "url": "https://github.com/amitshekhariitbhu/ai-system-design",
+              "type": "repo"
+            },
+            {
+              "title": "Outcome School: How Does an LLM Gateway Work?",
+              "url": "https://outcomeschool.com/blog/llm-gateway",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: How Does vLLM Work?",
+              "url": "https://outcomeschool.com/blog/how-does-vllm-work",
+              "type": "article"
+            },
+            {
+              "title": "AWS: What is MLOps?",
+              "url": "https://aws.amazon.com/what-is/mlops/",
+              "type": "docs"
+            }
+          ]
+        },
+        {
+          "id": "3.2",
+          "title": "UAT, Shadow Deployment, Day 2 Operations & Productized Delivery",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-01-18",
+          "file": "modules/3.2-uat-shadow-deploy-dan-day2-ops.md",
+          "sources": [
+            {
+              "title": "Outcome School: How Does Shadow Deployment Work?",
+              "url": "https://outcomeschool.com/blog/shadow-deployment",
+              "type": "article"
+            },
+            {
+              "title": "Splunk: User Acceptance Testing (UAT) Best Practices",
+              "url": "https://www.splunk.com/en_us/blog/learn/user-acceptance-testing-uat.html",
+              "type": "article"
+            },
+            {
+              "title": "Cycloid: Day 2 Operations Practical Guide",
+              "url": "https://www.cycloid.io/blog/day-2-operations-a-practical-guide-for-managing-post-deployment-complexity/",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "3.3",
+          "title": "Study Case: Real-Time Voice AI Agent (Latency Budget, Barge-in & SIP)",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-01-19",
+          "file": "modules/3.3-study-case-realtime-voice-agent.md",
+          "sources": [
+            {
+              "title": "Outcome School: Design a Real-Time Voice AI Agent",
+              "url": "https://outcomeschool.com/blog/design-a-real-time-voice-ai-agent",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: Cascaded vs Speech-to-Speech Architecture",
+              "url": "https://outcomeschool.com/blog/cascaded-vs-speech-to-speech",
+              "type": "article"
+            },
+            {
+              "title": "Outcome School: Voice Agent Latency Budget & Barge-in",
+              "url": "https://outcomeschool.com/blog/voice-agent-latency-budget",
+              "type": "article"
+            }
+          ],
+          "diagram": {
+            "title": "Pipeline Cascaded Voice AI Agent (<800ms Voice-to-Voice Budget)",
+            "nodes": [
+              { "id": "aud", "label": "WebRTC / SIP + VAD", "tone": "info" },
+              { "id": "asr", "label": "Streaming ASR", "tone": "primary" },
+              { "id": "llm", "label": "LLM + Speculative Gen", "tone": "amber" },
+              { "id": "tts", "label": "Chunked Streaming TTS", "tone": "sage" }
+            ],
+            "edges": [
+              ["aud", "asr"],
+              ["asr", "llm"],
+              ["llm", "tts"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "track-4",
+      "title": "Lab Arsitektur & Simulasi Interview FDE",
+      "items": [
+        {
+          "id": "4.1",
+          "title": "Lab Praktik: Rancang Eval Pipeline, Guardrail & Inference Budget JSON",
+          "type": "lab",
+          "durationMin": 20,
+          "dueDate": "2027-01-19",
+          "file": "labs/4.1-lab-eval-guardrail-inference.json"
+        },
+        {
+          "id": "4.2",
+          "title": "Ujian Akhir FDE 2: Simulasi Production Trade-off & Interview FDE",
+          "type": "quiz",
+          "durationMin": 14,
+          "dueDate": "2027-01-20",
+          "file": "quizzes/4.2-ujian-akhir-fde-2.json"
+        }
+      ]
+    }
+  ]
+}

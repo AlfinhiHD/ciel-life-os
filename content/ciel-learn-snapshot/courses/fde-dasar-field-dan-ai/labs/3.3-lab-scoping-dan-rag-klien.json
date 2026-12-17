@@ -1,0 +1,43 @@
+{
+  "id": "3.3",
+  "title": "Lab Praktik: Dokumen Scoping, System of Record & Arsitektur RAG Klien",
+  "prompt": "Klien distributor alat kesehatan memiliki: (1) database ERP on-prem sebagai System of Record stok dan harga SKU, (2) 2.500 file PDF manual teknis + SOP garansi (sebagian scan lama dan ada versi revisi), serta (3) 200 staf cabang dan 10 manajer regional (dokumen margin internal hanya boleh dibaca manajer). Lengkapi blueprint JSON arsitektur Fase 1 di bawah agar lolos seluruh aturan FDE: definisikan System of Record, scope Fase 1 + Out-of-Scope eksplisit, alur ingestion/ACL, dan strategi Hybrid RAG + Text-to-SQL.",
+  "starterSql": "{\n  \"engagementName\": \"Distributor Alkes Copilot Fase 1\",\n  \"systemOfRecord\": \"TODO_ISIKAN_SYSTEM_OF_RECORD\",\n  \"phase1Scope\": \"TODO_RINGKASAN_FASE_1\",\n  \"outOfScope\": [\"TODO_FITUR_DITUNDA\"],\n  \"ingestionPipeline\": {\n    \"ocrEnabled\": false,\n    \"deduplication\": \"none\",\n    \"aclMetadataField\": \"TODO\"\n  },\n  \"retrievalArchitecture\": {\n    \"unstructuredDocs\": \"TODO_RAG_STRATEGY\",\n    \"exactStockAndPrice\": \"TODO_STRUCTURED_QUERY\"\n  },\n  \"securityControls\": [\"TODO\"]\n}",
+  "expectedHints": [
+    "Tetapkan ERP on-prem sebagai systemOfRecord untuk stok dan harga SKU, bukan ekspor spreadsheet atau PDF lama.",
+    "Fokuskan phase1Scope ke copilot pencarian SOP garansi + cek stok Read-Only (Human-in-the-Loop) dalam 1-2 minggu, lalu masukkan aksi tulis/ubah order ERP ke outOfScope Fase 1.",
+    "Aktifkan ocrEnabled: true untuk PDF scan lama, deduplication berbasis version/checksum/updated_at, dan aclMetadataField (misalnya allowed_roles / tenant_id) agar dokumen margin tidak bocor ke staf cabang.",
+    "Gunakan Hybrid Search (BM25 + Dense Vector) + Reranker untuk manual teknis/SKU di unstructuredDocs, dan Read-Only API / Text-to-SQL untuk stok/harga eksak.",
+    "Sertakan kontrol keamanan seperti RBAC/pre-filtering ACL, BOLA tenant check, dan Zero Data Retention / Private VPC."
+  ],
+  "checks": [
+    {
+      "label": "Format konfigurasi adalah JSON yang valid dan dapat di-parse",
+      "requireValidJson": true
+    },
+    {
+      "label": "Menetapkan ERP sebagai System of Record dan membatasi Fase 1 secara realistis",
+      "mustMatch": "\"systemOfRecord\"\\s*:\\s*\"[^\"]*ERP[^\"]*\""
+    },
+    {
+      "label": "Mengaktifkan OCR dan strategi deduplikasi/versi pada ingestionPipeline",
+      "mustMatch": "\"ocrEnabled\"\\s*:\\s*true[\\s\\S]*\"deduplication\"\\s*:\\s*\"(?!none)[^\"]{4,}\""
+    },
+    {
+      "label": "Memakai Hybrid Search (BM25 + Vector) atau Reranker untuk dokumen & SKU",
+      "mustMatch": "(hybrid|bm25)[\\s\\S]*(rerank|vector|dense)"
+    },
+    {
+      "label": "Memisahkan query stok/harga eksak lewat Read-Only API atau Text-to-SQL",
+      "mustMatch": "\"exactStockAndPrice\"\\s*:\\s*\"[^\"]*(sql|api|read-only|readonly)[^\"]*\""
+    },
+    {
+      "label": "Menyertakan kontrol RBAC/ACL untuk isolasi dokumen margin manajer",
+      "mustMatch": "(rbac|acl|allowed_roles|role|tenant|authz)"
+    },
+    {
+      "label": "Bebas dari placeholder TODO_",
+      "mustNotMatch": "TODO_"
+    }
+  ]
+}

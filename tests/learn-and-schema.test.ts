@@ -121,6 +121,8 @@ test("getCourseBundleWithContents preloads course detail and all item contents",
     ["investasi-saham-etf-fundamental", 9],
     ["trading-teknikal-dan-risiko", 13],
     ["orca-ade-multi-agent", 13],
+    ["fde-dasar-field-dan-ai", 11],
+    ["fde-menengah-eval-dan-production", 11],
   ] as const) {
     const richCourse = await getCourseBundleWithContents(slug);
     assert.equal(richCourse.course.slug, slug);
@@ -315,6 +317,64 @@ test("evaluateLabChecksDeterministic enforces starter modification, JSON syntax,
     "- Setelah PR dibuat, perbarui MEMORY.md dengan akar masalah & command tes; gunakan model flagship untuk investigasi dan fallback multi-akun bila kuota limit habis.",
   ].join("\n");
   assert.equal(evaluateLabChecksDeterministic(soulLab, goodSoul).passed, true);
+
+  const fde1 = await getCourseBundleWithContents("fde-dasar-field-dan-ai");
+  const fde1Lab = JSON.parse(fde1.itemsContent["labs/3.3-lab-scoping-dan-rag-klien.json"]) as LearnLabData;
+  assert.equal(evaluateLabChecksDeterministic(fde1Lab, fde1Lab.starterSql).passed, false);
+  const goodFde1 = JSON.stringify(
+    {
+      engagementName: "Distributor Alkes Copilot Fase 1",
+      systemOfRecord: "Database ERP on-prem klien via Read-Only API Adapter",
+      phase1Scope: "Copilot pencarian SOP garansi + cek stok Read-Only dengan Human-in-the-Loop",
+      outOfScope: ["Write-back order otomatis ke ERP"],
+      ingestionPipeline: {
+        ocrEnabled: true,
+        deduplication: "checksum hash + updated_at version filtering",
+        aclMetadataField: "allowed_roles",
+      },
+      retrievalArchitecture: {
+        unstructuredDocs: "Hybrid Search (BM25 + Dense Vector) + Cross-Encoder Reranker",
+        exactStockAndPrice: "Text-to-SQL / Read-Only API ke ERP",
+      },
+      securityControls: ["RBAC pre-filtering", "BOLA tenant check", "Private VPC"],
+    },
+    null,
+    2
+  );
+  assert.equal(evaluateLabChecksDeterministic(fde1Lab, goodFde1).passed, true);
+
+  const fde2 = await getCourseBundleWithContents("fde-menengah-eval-dan-production");
+  const fde2Lab = JSON.parse(fde2.itemsContent["labs/4.1-lab-eval-guardrail-inference.json"]) as LearnLabData;
+  assert.equal(evaluateLabChecksDeterministic(fde2Lab, fde2Lab.starterSql).passed, false);
+  const goodFde2 = JSON.stringify(
+    {
+      serviceName: "Asisten Klaim Asuransi Prod",
+      evalPipeline: {
+        goldenDatasetMinCases: 45,
+        retrievalMetric: "Recall@5 & MRR",
+        generationMetric: "Faithfulness & Citation Accuracy",
+        ciRegressionGate: true,
+      },
+      securityAndGuardrails: {
+        piiRedaction: true,
+        promptInjectionDefense: "Untrusted data isolation + input/output guardrail + allowlist egress",
+        writeActionPolicy: "Human-in-the-Loop Approval + Least Privilege",
+      },
+      inferenceAndGateway: {
+        gatewayEnabled: true,
+        staticPrefixPromptCaching: true,
+        fallbackModel: "claude-sonnet-fallback-vpc",
+        optimizationTech: ["LLM Routing", "vLLM PagedAttention", "FP8 Quantization"],
+      },
+      releaseAndDay2: {
+        rolloutStrategy: "Shadow Deployment 7 hari -> Canary 10% -> UAT",
+        killSwitchEnabled: true,
+      },
+    },
+    null,
+    2
+  );
+  assert.equal(evaluateLabChecksDeterministic(fde2Lab, goodFde2).passed, true);
 });
 
 test("sortCatalogCourses sorts by due date, alphabet, progress, and hours deterministically", () => {

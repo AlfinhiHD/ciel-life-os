@@ -518,6 +518,41 @@ function CourseCoverVisual({ course }: { course: LearnCatalogEntry }) {
     );
   }
 
+  if (slug.includes("fde-")) {
+    const isAdv = slug.includes("menengah");
+    return (
+      <svg viewBox="0 0 320 112" aria-hidden="true" className="w-full h-full">
+        <rect x="34" y="24" width="66" height="62" rx="10" fill="var(--surface)" stroke="var(--amber-border)" strokeWidth="1.2" />
+        <text x="67" y="51" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--text-primary)">
+          {isAdv ? "EVALS" : "FIELD"}
+        </text>
+        <text x="67" y="67" textAnchor="middle" fontSize="8" fill="var(--text-muted)">
+          {isAdv ? "Traces" : "Discovery"}
+        </text>
+
+        <line x1="100" y1="55" x2="126" y2="55" stroke="var(--amber)" strokeWidth="2" strokeDasharray="4 3" />
+
+        <rect x="127" y="18" width="68" height="74" rx="12" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="161" y="48" textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--amber)">
+          {isAdv ? "HARDEN" : "DELTA"}
+        </text>
+        <text x="161" y="66" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">
+          {isAdv ? "vLLM + Safety" : "Data + RAG"}
+        </text>
+
+        <line x1="195" y1="55" x2="220" y2="55" stroke="var(--tone-2)" strokeWidth="2" strokeDasharray="4 3" />
+
+        <rect x="221" y="24" width="66" height="62" rx="10" fill="var(--surface)" stroke="var(--tone-2)" strokeWidth="1.4" />
+        <text x="254" y="51" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--tone-2)">
+          {isAdv ? "VOICE/OPS" : "PROD"}
+        </text>
+        <text x="254" y="67" textAnchor="middle" fontSize="8" fill="var(--text-muted)">
+          {isAdv ? "Day 2" : "ROI & UAT"}
+        </text>
+      </svg>
+    );
+  }
+
   if (slug.includes("ai-mastery") || slug.includes("llm") || slug.includes("agent")) {
     return (
       <>

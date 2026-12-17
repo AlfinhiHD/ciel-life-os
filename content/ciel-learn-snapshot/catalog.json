@@ -104,6 +104,32 @@
       "tracksCount": 4,
       "modulesCount": 13,
       "reportedTotalModules": 13
+    },
+    {
+      "slug": "fde-dasar-field-dan-ai",
+      "title": "Forward Deployed Engineer 1: Field Discovery, Data Enterprise & Rapid Prototype",
+      "subtitle": "Mulai dari 0: The Delta & Engagement Lifecycle, Discovery & Scoping (DoD), Business Acumen & ROI, Legacy API Wrapper, Data Auditing, Auth/Cloud, Pemilihan SLM/LRM, hingga Hybrid RAG + Text-to-SQL.",
+      "category": "System",
+      "level": "Dasar",
+      "dueDate": "2027-01-12",
+      "estimatedHours": 6,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 3,
+      "modulesCount": 11,
+      "reportedTotalModules": 11
+    },
+    {
+      "slug": "fde-menengah-eval-dan-production",
+      "title": "Forward Deployed Engineer 2: Evals, Guardrails, Production Scaling & Delivery",
+      "subtitle": "Lanjutan setelah fondasi FDE: Golden Dataset & LLM-as-a-Judge, Observability Traces, AI Safety & Tool Poisoning, KV Cache/PagedAttention/Quantization, LoRA/DPO vs RAG, vLLM + LLM Gateway, Shadow Deploy/Day 2 Ops, hingga Real-Time Voice AI Agent.",
+      "category": "System",
+      "level": "Menengah",
+      "dueDate": "2027-01-20",
+      "estimatedHours": 7,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 4,
+      "modulesCount": 11,
+      "reportedTotalModules": 11
     }
   ]
 }

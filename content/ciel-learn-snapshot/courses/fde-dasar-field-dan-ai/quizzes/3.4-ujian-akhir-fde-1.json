@@ -1,0 +1,93 @@
+{
+  "id": "3.4",
+  "title": "Ujian Akhir FDE 1: Field Discovery, Integrasi & Rapid Prototype",
+  "passingScore": 75,
+  "durationSeconds": 480,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Sebuah rumah sakit menginginkan asisten AI medis internal, namun regulasi internal melarang keras data rekam medis pasien dikirim ke server cloud pihak ketiga mana pun. Pemilihan topologi deployment paling aman dan sesuai syarat adalah:",
+      "options": [
+        "Memakai API publik standar OpenAI sambil menuliskan di system prompt agar model melupakan seluruh data pasien setelah sesi berakhir",
+        "Menempatkan mesin inference model open-weight (misal via vLLM) dan database vektor di infrastruktur on-prem atau VPC terisolasi tanpa egress publik",
+        "Mengunggah seluruh arsip PDF rekam medis ke folder Projects chat web biasa lalu mengaktifkan mode chat sementara di browser staf",
+        "Mengirim hanya nama depan dan diagnosa pasien ke API cloud komersial sementara nomor rekam medis disimpan di localStorage browser"
+      ],
+      "correctIndex": 1,
+      "explanation": "Jika regulasi klien melarang data keluar ke cloud pihak ketiga, prompt instruksi tidak memberi jaminan jaringan apa pun. Arsitektur wajib berada di on-prem atau Private VPC tertutup milik klien."
+    },
+    {
+      "id": "q2",
+      "prompt": "Tim produk inti melihat FDE di tiga proyek berbeda (Bank A, Asuransi B, dan Fintech C) terus-menerus menulis ulang script pembaca PDF tabel laporan keuangan dari nol. Praktik Productized Consulting & Feedback Loop terbaik adalah:",
+      "options": [
+        "Menyalin-tempel script tiap klien ke repo terpisah tanpa dokumentasi agar tiap tim FDE bebas mengubah kodenya sesuka hati",
+        "Menghentikan seluruh proyek klien selama enam bulan agar tim produk inti dapat merancang ulang arsitektur perusahaan",
+        "Memisahkan modul reusable (parser PDF tabel) dari glue spesifik klien, lalu mengusulkannya menjadi fitur standar core product disertai bukti dampak",
+        "Membatasi klien agar hanya boleh mengunggah file teks polos .txt dan menolak seluruh dokumen berformat PDF di tahap discovery"
+      ],
+      "correctIndex": 2,
+      "explanation": "Productized consulting memisahkan inti yang dapat dipakai ulang dari konfigurasi spesifik klien dan menyalurkan pola berulang kembali ke tim produk inti lewat Product Feedback Loop."
+    },
+    {
+      "id": "q3",
+      "prompt": "Dalam sistem asisten CS e-commerce dengan 40.000 SKU, user sering mengetik: 'Apakah garansi pompa tipe P-884-REV2 mencakup kebocoran seal?'. Saat memakai Dense Vector RAG murni, sistem malah mengambil manual pompa P-770 karena bunyi kalimatnya mirip. Perbaikan arsitektur retrieval paling tepat adalah:",
+      "options": [
+        "Menaikkan nilai temperature LLM dari 0.1 menjadi 0.9 supaya model memiliki kreativitas lebih tinggi saat menyusun teks garansi",
+        "Menerapkan Hybrid Search (gabungan BM25 untuk kecocokan kode persis P-884-REV2 + Dense Vector untuk makna) diikuti Cross-Encoder Reranker",
+        "Memperkecil ukuran chunk menjadi 50 karakter saja sehingga setiap kode barang terpisah dari paragraf penjelasan syarat garansinya",
+        "Menghapus seluruh indeks dokumen manual dan mengandalkan hafalan parameter bawaan LLM tentang produk pompa industri"
+      ],
+      "correctIndex": 1,
+      "explanation": "Dense embedding unggul pada semantik tetapi lemah mencocokkan kode alfanumerik persis. Hybrid Search (BM25 + Dense) + Reranker menyelesaikan kedua kebutuhan sekaligus."
+    },
+    {
+      "id": "q4",
+      "prompt": "Direktur operasional klien bertanya melalui asisten AI internal: 'Berapa total nilai retur cabang Bandung pada kuartal III tahun 2026?'. Pola arsitektur mana yang harus menangani query tersebut?",
+      "options": [
+        "Mengambil 5 chunk teratas dari ribuan PDF invoice di Vector DB lalu meminta LLM menjumlahkan angkanya di dalam prompt",
+        "Mengarahkan query agregasi angka ke jalur Text-to-SQL / API Read-Only tervalidasi yang langsung membaca tabel transaksi System of Record",
+        "Memasukkan seluruh tabel CSV transaksi 3 bulan penuh ke dalam system prompt supaya LLM menghitungnya secara manual per baris",
+        "Menggunakan Large Reasoning Model (LRM) dengan batas reasoning maksimum tanpa menyentuh database transaksi perusahaan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Pertanyaan agregasi kuantitatif eksak (SUM/COUNT/AVG) tidak cocok memakai top-k potongan RAG karena pasti ada baris terlewat. Jalur yang benar adalah Text-to-SQL atau endpoint API terstruktur pada System of Record."
+    },
+    {
+      "id": "q5",
+      "prompt": "Sebuah aplikasi internal menerima 10.000 permintaan per hari: 75% berupa pengelompokan kategori keluhan singkat dan 25% berupa analisis klaim polis bertingkat. Untuk menjaga latensi rendah dan biaya efisien, desain model paling tepat adalah:",
+      "options": [
+        "Menggunakan Large Reasoning Model (LRM) untuk seluruh 10.000 permintaan supaya standar akurasi setiap baris tetap maksimal",
+        "Menggunakan Small Language Model (SLM) tunggal tanpa fallback maupun validasi untuk analisis kontrak polis yang kompleks",
+        "Memasang LLM Router ringan untuk mengirim 75% tugas klasifikasi ke SLM cepat/murah dan merutekan 25% analisis kompleks ke model Frontier/LRM",
+        "Menggandakan jumlah replica Vector DB menjadi sepuluh node karena perlambatan berasal dari ukuran database relasional"
+      ],
+      "correctIndex": 2,
+      "explanation": "LLM Routing menyeimbangkan biaya, latensi, dan kecerdasan: mayoritas request rutin ditangani SLM murah dalam hitungan milidetik, sementara kasus analitis berat dialihkan ke model lebih kuat."
+    },
+    {
+      "id": "q6",
+      "prompt": "Setiap malam pukul 01.00 WIB, pipeline klien memproses ulang dan meng-embed 8.000 dokumen kontrak PDF dari awal meskipun hanya 15 file yang berubah hari itu, sehingga tagihan embedding membengkak. Solusi Data Engineering paling praktis adalah:",
+      "options": [
+        "Mengganti bahasa pemrograman pipeline dari Python ke Rust agar seluruh 8.000 file selesai di-embed ulang lebih cepat tiap malam",
+        "Menerapkan Incremental Sync berbasis checksum hash / updated_at sehingga hanya 15 dokumen yang berubah atau baru yang diproses ulang",
+        "Mematikan proses sinkronisasi dokumen dan hanya melakukan pembaruan indeks secara manual setiap enam bulan sekali",
+        "Mengompresi seluruh file PDF menjadi ZIP tunggal lalu mengirimkan arsip terkompresi tersebut ke endpoint vector database"
+      ],
+      "correctIndex": 1,
+      "explanation": "Incremental Sync (membandingkan hash konten atau timestamp updated_at) memproses hanya delta perubahan sehingga menghemat biaya compute dan embedding secara drastis."
+    },
+    {
+      "id": "q7",
+      "prompt": "Setelah fase Discovery, klien meminta integrasi penuh untuk langsung membatalkan transaksi kartu kredit pelanggan secara otomatis tanpa persetujuan agen manusia. Sikap FDE yang paling bertanggung jawab sebelum menyepakati DoD adalah:",
+      "options": [
+        "Langsung menyetujui scope otomatis penuh di kontrak agar terlihat sangat percaya diri di hadapan tim bisnis klien",
+        "Mengukur dampak error finansial bersama klien, mengusulkan fase awal dengan Human-in-the-Loop + Idempotency Key, dan mengunci kriteria UAT yang terukur",
+        "Menulis kode worker pengubah transaksi dulu secara diam-diam di staging lalu baru membicarakannya saat demo penutupan proyek",
+        "Mengalihkan tanggung jawab kesalahan transaksi sepenuhnya kepada penyedia model LLM melalui klausul disclaimer di footer aplikasi"
+      ],
+      "correctIndex": 1,
+      "explanation": "Aksi write-back berisiko finansial tinggi wajib dievaluasi toleransi error-nya saat Discovery, dimulai dengan Human-in-the-Loop, dilengkapi Idempotency Key di adapter, dan divalidasi lewat kriteria UAT jelas."
+    }
+  ]
+}

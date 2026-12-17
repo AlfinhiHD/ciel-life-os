@@ -1,0 +1,105 @@
+{
+  "id": "4.2",
+  "title": "Ujian Akhir FDE 2: Simulasi Production Trade-off & Interview FDE",
+  "passingScore": 75,
+  "durationSeconds": 480,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Dalam wawancara AI System Design FDE, kamu diminta merancang Voice AI Agent untuk jadwal klinik yang terintegrasi dengan sistem booking rekam medis lokal. Klien menuntut kontrol penuh pada aturan dosis/SOP, kamus pelafalan nama dokter/obat lokal, dan audit transkrip lengkap. Pilihan arsitektur paling tepat adalah:",
+      "options": [
+        "Native Speech-to-Speech langsung tanpa lapisan teks antara supaya tidak perlu menulis adapter API atau guardrail bisnis",
+        "Cascaded Architecture (WebRTC/SIP + Streaming ASR dengan keyword boosting -> LLM + Tool Call & Guardrail -> Streaming TTS dengan kamus pelafalan)",
+        "Mengubah pesan suara pemanggil menjadi file WAV penuh terlebih dahulu lalu memprosesnya dengan batch worker Airflow setiap 15 menit",
+        "Menggunakan model Large Reasoning Model (LRM) berlatensi 12 detik tanpa kalimat pengisi karena akurasi jauh lebih penting dari jeda telepon"
+      ],
+      "correctIndex": 1,
+      "explanation": "Cascaded Voice Agent memberi kendali paling kuat untuk integrasi tool/CRM, keyword boosting ASR, kamus pelafalan TTS, serta audit guardrail teks pada industri teregulasi seperti klinik."
+    },
+    {
+      "id": "q2",
+      "prompt": "Pada panggilan telepon Voice AI Agent, agen baru menghasilkan 3 kalimat jawaban, tetapi saat audio baru memutar kata kelima di kalimat pertama, pemanggil langsung menyela: 'Bukan tanggal segitu, maksud saya hari Jumat!'. Jika sistem hanya menghentikan speaker tanpa melakukan Context Truncation, risiko yang terjadi adalah:",
+      "options": [
+        "Agen keliru menganggap pemanggil sudah mendengar seluruh isi kalimat kedua dan ketiga sehingga memori konteks tidak sinkron dengan percakapan nyata",
+        "Protokol SIP dan RTP otomatis menutup sambungan telepon karena paket UDP tidak boleh dikirim dua arah secara bersamaan",
+        "Bobot model TTS akan mengalami catastrophic forgetting sehingga suara agen berubah menjadi bahasa lain pada giliran bicara berikutnya",
+        "Database vektor akan mengindeks ulang rekaman suara pemanggil sebagai dokumen baru di dalam Golden Dataset produksi"
+      ],
+      "correctIndex": 0,
+      "explanation": "Saat barge-in terjadi, audio yang belum sempat diputar ke telinga user harus dipotong dari memori percakapan LLM (Context Truncation) agar state pembicaraan tetap akurat."
+    },
+    {
+      "id": "q3",
+      "prompt": "Tim CS klien khawatir sistem AI baru bakal memberi jawaban keliru ke ribuan pelanggan jika langsung diluncurkan penuh hari Senin. Strategi rilis paling aman untuk membuktikan kualitas di trafik nyata sebelum berdampak ke pengguna akhir adalah:",
+      "options": [
+        "Mengaktifkan 100% trafik produksi ke model AI baru di hari pertama sambil menjanjikan tim akan memperbaikinya bila ada komplain masuk",
+        "Menjalankan Shadow Deployment (trafik produksi nyata disalin async ke AI di belakang layar dan dibandingkan dengan keputusan agen manusia) sebelum Canary & UAT",
+        "Meminta tim developer menguji manual sepuluh pertanyaan favorit mereka di localhost lalu langsung mencetak berita acara UAT selesai",
+        "Menonaktifkan seluruh observability span logging agar aplikasi berjalan lebih cepat selama minggu pertama peluncuran penuh"
+      ],
+      "correctIndex": 1,
+      "explanation": "Shadow Deployment mengukur performa model pada kondisi trafik nyata tanpa memengaruhi pengalaman pelanggan atau operasional aktual, sehingga memberi bukti kuat sebelum Canary rollout."
+    },
+    {
+      "id": "q4",
+      "prompt": "Sebuah aplikasi enterprise memanggil 3 model berbeda langsung dari kode masing-masing microservice memakai API key hardcoded, tanpa fallback saat penyedia utama down. Masalah arsitektur ini diselesaikan paling bersih dengan memasang:",
+      "options": [
+        "LLM Gateway terpusat untuk manajemen kunci/budget, automatic fallback & circuit breaker, PII redaction, caching, serta telemetry biaya terpadu",
+        "Browser extension di laptop masing-masing pengguna akhir agar permintaan langsung dikirim dari browser tanpa melalui server backend",
+        "Cron job setiap 5 menit yang merestart seluruh kontainer aplikasi setiap kali ada satu request API mengembalikan HTTP 429",
+        "Vector Database tambahan di depan tiap microservice untuk menggantikan fungsi router autentikasi OAuth 2.1"
+      ],
+      "correctIndex": 0,
+      "explanation": "LLM Gateway menyediakan lapisan abstraksi tunggal untuk routing, failover antar penyedia, kontrol kuota/PII, caching, dan observability terpusat."
+    },
+    {
+      "id": "q5",
+      "prompt": "Enam bulan setelah go-live (Day 2 Operations), tim finance klien melapor bahwa akurasi ekstraksi pajak faktur perlahan turun dari 93% menjadi 79% padahal kode aplikasi tidak pernah diubah. Penyebab paling mungkin dan respons FDE adalah:",
+      "options": [
+        "Data/Concept Drift akibat format faktur baru atau perubahan aturan pajak 2027; audit trace sampel gagal terbaru, perbarui Golden Dataset, lalu sesuaikan parser/prompt/eval gate",
+        "Jumlah star pada repositori GitHub library LLM menurun sehingga fungsi JSON parser di Python berhenti membaca tipe data float",
+        "Memori SSD pada laptop operator CS penuh sehingga model cloud tidak bisa lagi menghitung perkalian matriks perhatian",
+        "Menghapus seluruh sistem eval CI/CD dan memaksa operator kembali menginput manual tanpa mengecek log trace produksi"
+      ],
+      "correctIndex": 0,
+      "explanation": "Penurunan kualitas diam-diam setelah go-live umumnya dipicu Data Drift atau Concept Drift. Continuous eval loop dan trace audit mendeteksi pola gagal baru untuk memperbarui Golden Dataset dan sistem."
+    },
+    {
+      "id": "q6",
+      "prompt": "Saat tim compliance klien menanyakan: 'Bagaimana kami yakin sistem AI ini aman saat staf menanyakan kasus yang seharusnya terlarang dan tidak terpengaruh dokumen luar berbahaya?', bukti paling meyakinkan di fase UAT adalah:",
+      "options": [
+        "Menampilkan kalimat larangan sepanjang 2 halaman di akhir system prompt tanpa menyiapkan pengujian negatif apa pun",
+        "Menunjukkan hasil uji Golden Dataset kategori negatif/adversarial (prompt injection & BOLA tenant isolation), filter ACL deterministik, dan log audit trace yang dapat ditelusuri",
+        "Menyatakan secara lisan bahwa model frontier terbaru sudah memiliki penyelarasan keamanan bawaan sehingga tidak mungkin dijebol",
+        "Membatasi panjang jawaban AI maksimal 10 kata supaya penyerang tidak memiliki cukup ruang membaca informasi sensitif"
+      ],
+      "correctIndex": 1,
+      "explanation": "Klaim keamanan di enterprise wajib dibuktikan lewat arsitektur deterministik (ACL/sandbox/guardrail kode) serta hasil test kasus negatif dan jejak audit yang bisa diverifikasi."
+    },
+    {
+      "id": "q7",
+      "prompt": "Klien mengeluh saat ini sistem mereka memakai S2S/frontier API yang terlalu mahal pada traffic tinggi: 85% tugasnya hanya mengubah catatan inspeksi teknisi lapangan menjadi JSON 8 field terstruktur super ketat. Bagaimana FDE dapat memangkas biaya >5x tanpa mengorbankan akurasi JSON?",
+      "options": [
+        "Memakai model raksasa untuk menghasilkan ribuan contoh lolos eval (Golden Traces), lalu men-distill / fine-tune SLM (LoRA/QLoRA) dengan constrained decoding yang dijalankan hemat di vLLM",
+        "Mengganti seluruh alur kerja menjadi input manual di spreadsheet karena model SLM tidak akan pernah bisa menghasilkan format JSON",
+        "Menambahkan lebih banyak teks motivasi di dalam system prompt model raksasa sambil menaikkan temperature ke 1.2",
+        "Menyimpan seluruh rekaman suara teknisi dalam bentuk base64 di Vector DB lalu membandingkannya dengan cosine similarity"
+      ],
+      "correctIndex": 0,
+      "explanation": "Knowledge Distillation dari model besar ke SLM via LoRA/QLoRA ditambah Constrained Decoding sangat ideal untuk tugas terstruktur bervolume tinggi dengan format ketat."
+    },
+    {
+      "id": "q8",
+      "prompt": "Dalam sesi UAT hari terakhir, manajer produk klien sangat puas dengan 25 skenario DoD yang semuanya lulus, namun tiba-tiba meminta ditambahkan fitur baru: 'Bisakah sekalian integrasi voice call outbound otomatis sebelum tanda tangan UAT hari ini?'. Sikap FDE terbaik adalah:",
+      "options": [
+        "Langsung menyanggupi dan begadang semalam menambal kode voice call tanpa eval atau uji beban agar UAT ditandatangani besok pagi",
+        "Mengunci sign-off UAT Fase 1 sesuai kriteria DoD yang sudah lulus, lalu mencatat permintaan voice call sebagai proposal terpisah Fase 2 lengkap dengan estimasi scope & biaya",
+        "Membatalkan seluruh UAT Fase 1 dan menunda peluncuran sistem selama dua bulan ke depan sampai fitur voice call selesai dibangun",
+        "Menolak mentah-mentah permintaan klien dengan mengatakan aplikasi tidak mendukung panggilan suara sampai kapan pun"
+      ],
+      "correctIndex": 1,
+      "explanation": "Mengelola scope di fase UAT berarti memisahkan pemenuhan DoD Fase 1 (agar nilai segera live dan sign-off tercapai) dari Change Request Fase 2 yang diestimasi rapi."
+    }
+  ]
+}

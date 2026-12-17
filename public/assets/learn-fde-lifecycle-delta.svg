@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560">
+  <rect width="980" height="560" fill="#15131A" rx="16"/>
+  <text x="36" y="40" fill="#F5F1E8" font-size="20" font-weight="800" font-family="system-ui,sans-serif">Model Forward Deployed Engineer: The Delta, 3 Pilar &amp; Engagement Lifecycle</text>
+  <text x="36" y="62" fill="#9B94AB" font-size="12.5" font-family="system-ui,sans-serif">Menutup jarak antara produk AI standar (out-of-the-box) dan sistem produksi nyata di lingkungan klien</text>
+
+  <!-- TOP: THE DELTA BRIDGE -->
+  <rect x="36" y="84" width="268" height="122" fill="#1D1A24" stroke="#76A9FA" stroke-width="1.8" rx="12"/>
+  <text x="56" y="110" fill="#76A9FA" font-size="14" font-weight="800" font-family="system-ui,sans-serif">Core Product / Model AI</text>
+  <text x="56" y="132" fill="#D4CEDF" font-size="11.5" font-family="system-ui,sans-serif">• Fitur standar umum dari HQ</text>
+  <text x="56" y="152" fill="#D4CEDF" font-size="11.5" font-family="system-ui,sans-serif">• Demo bersih di data sampel</text>
+  <text x="56" y="172" fill="#9B94AB" font-size="11" font-family="system-ui,sans-serif">• Belum terhubung ke ERP / aturan klien</text>
+
+  <path d="M304 145 H338" stroke="#EBD282" stroke-width="2.4"/>
+  <polygon points="336,140 345,145 336,150" fill="#EBD282"/>
+
+  <rect x="346" y="84" width="288" height="122" fill="#292318" stroke="#EBD282" stroke-width="2" rx="12"/>
+  <text x="490" y="110" text-anchor="middle" fill="#EBD282" font-size="14.5" font-weight="800" font-family="system-ui,sans-serif">THE DELTA (Wilayah Kerja FDE)</text>
+  <text x="490" y="134" text-anchor="middle" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Craft SWE + Applied AI + Field Delivery</text>
+  <text x="490" y="156" text-anchor="middle" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">Last-Mile Integration · Data Audit · Eval Gate</text>
+  <text x="490" y="182" text-anchor="middle" fill="#EBD282" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">Product Feedback Loop &lt;-&gt; Core Team</text>
+
+  <path d="M634 145 H668" stroke="#67C587" stroke-width="2.4"/>
+  <polygon points="666,140 675,145 666,150" fill="#67C587"/>
+
+  <rect x="676" y="84" width="268" height="122" fill="#172720" stroke="#67C587" stroke-width="1.8" rx="12"/>
+  <text x="696" y="110" fill="#67C587" font-size="14" font-weight="800" font-family="system-ui,sans-serif">Produksi Klien &amp; ROI Nyata</text>
+  <text x="696" y="132" fill="#D4CEDF" font-size="11.5" font-family="system-ui,sans-serif">• Terkoneksi ke System of Record</text>
+  <text x="696" y="152" fill="#D4CEDF" font-size="11.5" font-family="system-ui,sans-serif">• Lolos InfoSec, RBAC &amp; UAT</text>
+  <text x="696" y="172" fill="#67C587" font-size="11" font-weight="700" font-family="system-ui,sans-serif">• Terukur dampak biaya &amp; waktu</text>
+
+  <!-- MIDDLE: 5-STEP ENGAGEMENT LIFECYCLE -->
+  <rect x="36" y="232" width="908" height="156" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="56" y="260" fill="#EBD282" font-size="14" font-weight="800" font-family="system-ui,sans-serif">FDE Engagement Lifecycle (Siklus Eksekusi di Lapangan)</text>
+
+  <rect x="56" y="280" width="156" height="88" fill="#15131A" stroke="#76A9FA" stroke-width="1.6" rx="10"/>
+  <text x="134" y="304" text-anchor="middle" fill="#76A9FA" font-size="12" font-weight="800" font-family="system-ui,sans-serif">1. DISCOVER</text>
+  <text x="134" y="324" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Shadowing operator</text>
+  <text x="134" y="341" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Scoping &amp; DoD</text>
+
+  <path d="M212 324 H230" stroke="#9B94AB" stroke-width="2"/>
+  <rect x="232" y="280" width="156" height="88" fill="#15131A" stroke="#76A9FA" stroke-width="1.6" rx="10"/>
+  <text x="310" y="304" text-anchor="middle" fill="#76A9FA" font-size="12" font-weight="800" font-family="system-ui,sans-serif">2. PROTOTYPE</text>
+  <text x="310" y="324" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Demo cepat (hari)</text>
+  <text x="310" y="341" text-anchor="middle" fill="#D4CEDF" font-size="10.5" font-family="system-ui,sans-serif">Pakai data asli klien</text>
+
+  <path d="M388 324 H406" stroke="#EBD282" stroke-width="2"/>
+  <rect x="408" y="280" width="156" height="88" fill="#292318" stroke="#EBD282" stroke-width="1.7" rx="10"/>
+  <text x="486" y="304" text-anchor="middle" fill="#EBD282" font-size="12" font-weight="800" font-family="system-ui,sans-serif">3. PROVE VALUE</text>
+  <text x="486" y="324" text-anchor="middle" fill="#F5F1E8" font-size="10.5" font-family="system-ui,sans-serif">Golden Dataset Eval</text>
+  <text x="486" y="341" text-anchor="middle" fill="#EBD282" font-size="10.5" font-family="system-ui,sans-serif">Buktikan angka ROI</text>
+
+  <path d="M564 324 H582" stroke="#E07A5F" stroke-width="2"/>
+  <rect x="584" y="280" width="156" height="88" fill="#2A1C1F" stroke="#E07A5F" stroke-width="1.7" rx="10"/>
+  <text x="662" y="304" text-anchor="middle" fill="#E07A5F" font-size="12" font-weight="800" font-family="system-ui,sans-serif">4. HARDEN</text>
+  <text x="662" y="324" text-anchor="middle" fill="#F5F1E8" font-size="10.5" font-family="system-ui,sans-serif">RBAC, Guardrails,</text>
+  <text x="662" y="341" text-anchor="middle" fill="#E07A5F" font-size="10.5" font-family="system-ui,sans-serif">Latency &amp; Cost Cap</text>
+
+  <path d="M740 324 H758" stroke="#67C587" stroke-width="2"/>
+  <rect x="760" y="280" width="164" height="88" fill="#172720" stroke="#67C587" stroke-width="1.8" rx="10"/>
+  <text x="842" y="304" text-anchor="middle" fill="#67C587" font-size="12" font-weight="800" font-family="system-ui,sans-serif">5. SHIP &amp; DAY 2</text>
+  <text x="842" y="324" text-anchor="middle" fill="#F5F1E8" font-size="10.5" font-family="system-ui,sans-serif">Shadow -&gt; UAT</text>
+  <text x="842" y="341" text-anchor="middle" fill="#67C587" font-size="10.5" font-family="system-ui,sans-serif">Runbook + Productize</text>
+
+  <!-- BOTTOM: 3 PILLARS -->
+  <rect x="36" y="410" width="290" height="118" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="56" y="438" fill="#76A9FA" font-size="13" font-weight="800" font-family="system-ui,sans-serif">Pilar 1: Craft Engineering</text>
+  <text x="56" y="462" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">API Design · SQL/NoSQL · Legacy Wrapper</text>
+  <text x="56" y="482" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">AuthN/AuthZ · Docker · Cloud/VPC</text>
+  <text x="56" y="502" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Fokus: keandalan &amp; isolasi tenant</text>
+
+  <rect x="345" y="410" width="290" height="118" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="365" y="438" fill="#EBD282" font-size="13" font-weight="800" font-family="system-ui,sans-serif">Pilar 2: Applied AI</text>
+  <text x="365" y="462" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">Prompt/Context · Hybrid RAG · Text-to-SQL</text>
+  <text x="365" y="482" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">Agents &amp; MCP · Evals · Inference Tuning</text>
+  <text x="365" y="502" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Fokus: akurasi terukur &amp; efisiensi TCO</text>
+
+  <rect x="654" y="410" width="290" height="118" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="674" y="438" fill="#67C587" font-size="13" font-weight="800" font-family="system-ui,sans-serif">Pilar 3: Field Delivery</text>
+  <text x="674" y="462" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">Discovery · Sequencing · Definition of Done</text>
+  <text x="674" y="482" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">ROI Story · Stakeholder · Executive Update</text>
+  <text x="674" y="502" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Fokus: Time-to-Value &amp; adopsi pengguna</text>
+</svg>

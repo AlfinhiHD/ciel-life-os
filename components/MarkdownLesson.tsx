@@ -650,6 +650,110 @@ function AnalogyIllustrationSvg({ scene }: { scene: string }) {
     );
   }
 
+  // Dedicated Forward Deployed Engineer (FDE) domain SVG illustrations
+  if (scene.includes("fde-delta-lifecycle")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="8" y="16" width="58" height="68" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.6" />
+        <text x="37" y="42" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--text-primary)">Produk</text>
+        <text x="37" y="57" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Standar HQ</text>
+        <text x="37" y="71" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Demo Bersih</text>
+
+        <path d="M67 50 H78" stroke="var(--amber)" strokeWidth="2" />
+
+        <rect x="79" y="12" width="64" height="76" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.9" />
+        <text x="111" y="34" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">The Delta</text>
+        <text x="111" y="50" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--text-primary)">FDE Field</text>
+        <text x="111" y="64" textAnchor="middle" fontSize="7.5" fill="var(--text-secondary)">Audit + Bridge</text>
+        <text x="111" y="77" textAnchor="middle" fontSize="7.5" fill="var(--amber)">Evals + ROI</text>
+
+        <path d="M144 50 H155" stroke="var(--sage)" strokeWidth="2" />
+
+        <rect x="156" y="16" width="56" height="68" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="184" y="42" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--sage)">Klien</text>
+        <text x="184" y="57" textAnchor="middle" fontSize="8" fill="var(--text-primary)">Produksi</text>
+        <text x="184" y="71" textAnchor="middle" fontSize="7.5" fill="var(--sage)">Lolos UAT</text>
+
+        <text x="110" y="112" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Discover -&gt; Prototype -&gt; Prove Value -&gt; Harden -&gt; Ship</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("fde-legacy-wrapper")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="8" y="18" width="60" height="72" rx="8" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
+        <text x="38" y="42" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--coral)">Legacy</text>
+        <text x="38" y="57" textAnchor="middle" fontSize="8" fill="var(--text-primary)">ERP / DB</text>
+        <text x="38" y="73" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">Sys of Record</text>
+
+        <path d="M69 54 H78" stroke="var(--amber)" strokeWidth="2" />
+
+        <rect x="79" y="14" width="64" height="80" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="111" y="37" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Adapter</text>
+        <text x="111" y="53" textAnchor="middle" fontSize="8" fill="var(--text-primary)">Read-Only +</text>
+        <text x="111" y="66" textAnchor="middle" fontSize="8" fill="var(--text-primary)">Schema + ACL</text>
+        <text x="111" y="81" textAnchor="middle" fontSize="7.5" fill="var(--amber)">Rate Limit</text>
+
+        <path d="M144 54 H153" stroke="var(--sage)" strokeWidth="2" />
+
+        <rect x="154" y="18" width="58" height="72" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="183" y="42" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--sage)">AI Layer</text>
+        <text x="183" y="57" textAnchor="middle" fontSize="8" fill="var(--text-primary)">Hybrid RAG</text>
+        <text x="183" y="73" textAnchor="middle" fontSize="7.5" fill="var(--sage)">Text-to-SQL</text>
+
+        <text x="110" y="114" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Bungkus sistem lama dengan aman; hindari big-bang rewrite</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("fde-eval-gate")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="8" y="14" width="62" height="74" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.7" />
+        <text x="39" y="37" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--text-primary)">Golden</text>
+        <text x="39" y="52" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Dataset</text>
+        <text x="39" y="68" textAnchor="middle" fontSize="7.5" fill="var(--amber)">30-50+ Kasus</text>
+
+        <path d="M71 51 H79" stroke="var(--amber)" strokeWidth="2" />
+
+        <rect x="80" y="14" width="62" height="74" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.8" />
+        <text x="111" y="37" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--amber)">Eval +</text>
+        <text x="111" y="52" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--text-primary)">Traces</text>
+        <text x="111" y="68" textAnchor="middle" fontSize="7.5" fill="var(--amber)">Recall + Judge</text>
+
+        <path d="M143 51 H151" stroke="var(--sage)" strokeWidth="2" />
+
+        <rect x="152" y="14" width="60" height="74" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="182" y="37" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--sage)">Shadow</text>
+        <text x="182" y="52" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--text-primary)">-&gt; UAT</text>
+        <text x="182" y="68" textAnchor="middle" fontSize="7.5" fill="var(--sage)">Day 2 Ops</text>
+
+        <text x="110" y="112" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Tidak ada perubahan prompt/model tanpa lulus Eval Gate</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("fde-inference-budget")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="10" y="12" width="96" height="42" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.7" />
+        <text x="58" y="30" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Prefill / Cache</text>
+        <text x="58" y="45" textAnchor="middle" fontSize="8" fill="var(--text-primary)">TTFT Cepat + Prefix</text>
+
+        <rect x="114" y="12" width="96" height="42" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.7" />
+        <text x="162" y="30" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--text-primary)">Decode / vLLM</text>
+        <text x="162" y="45" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">PagedAttn + FP8/INT4</text>
+
+        <rect x="10" y="62" width="200" height="34" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="110" y="77" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--sage)">Target Budget: Voice &lt;800ms · Chat &lt;2s</text>
+        <text x="110" y="90" textAnchor="middle" fontSize="7.5" fill="var(--text-primary)">Streaming Chunk + Barge-in Truncation</text>
+
+        <text x="110" y="116" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Kendalikan biaya token, VRAM &amp; latensi sebelum skala penuh</text>
+      </svg>
+    );
+  }
+
   // Hand-drawn chalk/whiteboard stickman & sketch style matching Ciel dark/light tokens
   if (scene.includes("stocks-basket")) {
     return (
