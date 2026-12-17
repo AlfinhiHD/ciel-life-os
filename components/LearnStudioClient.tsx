@@ -16,6 +16,10 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Images,
+  Layers,
+  LayoutGrid,
+  List,
   ListTree,
   Loader2,
   Mic,
@@ -157,6 +161,19 @@ const CATEGORY_FILTERS = [
 ] as const;
 
 type CategoryFilter = (typeof CATEGORY_FILTERS)[number];
+type CatalogViewMode = "card" | "list" | "gallery" | "board";
+
+const CATALOG_VIEW_OPTIONS: Array<{
+  id: CatalogViewMode;
+  label: string;
+}> = [
+  { id: "card", label: "Card" },
+  { id: "list", label: "List" },
+  { id: "gallery", label: "Gallery" },
+  { id: "board", label: "Grup" },
+];
+
+const CATALOG_VIEW_STORAGE_KEY = "ciel_learn_catalog_view_v1";
 
 const FONT_CYCLE: LessonFontSize[] = ["sm", "base", "lg"];
 
@@ -1269,6 +1286,7 @@ export function LearnStudioClient({
   const [libraryTab, setLibraryTab] = useState<"courses" | "external">("courses");
   const [catalogSearch, setCatalogSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("Semua");
+  const [catalogView, setCatalogView] = useState<CatalogViewMode>("card");
   const [genModalOpen, setGenModalOpen] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [genTopic, setGenTopic] = useState("");
@@ -1432,6 +1450,15 @@ export function LearnStudioClient({
       setCatalogNotesOpen(true);
     }
     try {
+      const savedView = window.localStorage.getItem(CATALOG_VIEW_STORAGE_KEY);
+      if (
+        savedView === "card" ||
+        savedView === "list" ||
+        savedView === "gallery" ||
+        savedView === "board"
+      ) {
+        setCatalogView(savedView);
+      }
       const savedSyllabus = window.localStorage.getItem("ciel_learn_syllabus_open");
       if (savedSyllabus === "0") {
         setSyllabusOpen(false);
@@ -2346,6 +2373,15 @@ export function LearnStudioClient({
     );
   }
 
+  function updateCatalogView(nextView: CatalogViewMode) {
+    setCatalogView(nextView);
+    try {
+      window.localStorage.setItem(CATALOG_VIEW_STORAGE_KEY, nextView);
+    } catch {
+      // Ignore storage write error
+    }
+  }
+
   function handleAddExternalCourse(e: React.FormEvent) {
     e.preventDefault();
     if (!extTitle.trim()) return;
@@ -2535,36 +2571,74 @@ export function LearnStudioClient({
 
         {libraryTab === "courses" ? (
           <>
-            {/* Category Filter Pills */}
-            <ScrollTabs
-              role="tablist"
-              ariaLabel="Filter kategori kursus"
-              fadeColor="var(--canvas)"
-              wrapperClassName="mb-4"
-              className="gap-2"
-            >
-              {CATEGORY_FILTERS.map((cat) => {
-                const active = activeCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setActiveCategory(cat)}
-                    className={`px-3 py-1 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors border focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
-                      active
-                        ? "bg-[var(--elevated)] text-[var(--amber)] border-[var(--amber-border)] font-bold"
-                        : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
-            </ScrollTabs>
+            {/* Category Filter Pills + View Switcher (Card / List / Gallery / Grup) */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
+              <ScrollTabs
+                role="tablist"
+                ariaLabel="Filter kategori kursus"
+                fadeColor="var(--canvas)"
+                wrapperClassName="min-w-0 flex-1"
+                className="gap-2"
+              >
+                {CATEGORY_FILTERS.map((cat) => {
+                  const active = activeCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setActiveCategory(cat)}
+                      className={`px-3 py-1 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors border focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                        active
+                          ? "bg-[var(--elevated)] text-[var(--amber)] border-[var(--amber-border)] font-bold"
+                          : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </ScrollTabs>
 
-            {/* Empty State or Featured + 3-Col Grid */}
+              <div
+                role="radiogroup"
+                aria-label="Tampilan daftar kursus"
+                className="inline-flex items-center gap-0.5 p-1 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] shrink-0"
+              >
+                {CATALOG_VIEW_OPTIONS.map((opt) => {
+                  const active = catalogView === opt.id;
+                  const Icon =
+                    opt.id === "card"
+                      ? LayoutGrid
+                      : opt.id === "list"
+                        ? List
+                        : opt.id === "gallery"
+                          ? Images
+                          : Layers;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => updateCatalogView(opt.id)}
+                      title={`Tampilan ${opt.label}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] cursor-pointer transition-colors active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                        active
+                          ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="hidden sm:inline">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Empty State or Featured + Switchable Course Views */}
             {filteredCatalog.length === 0 ? (
               <EmptyState
                 title={
@@ -2589,104 +2663,348 @@ export function LearnStudioClient({
               />
             ) : (
               <>
-                {/* Hero Featured Course Card */}
+                {/* Hero Featured Course Card (compact strip in List mode, full hero in Card/Gallery/Grup) */}
                 {featured && featuredProg ? (
-                  <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 sm:p-5 mb-5 flex flex-col md:flex-row items-center gap-4 sm:gap-5 shadow-[var(--shadow-card)]">
-                    <div className="w-full md:w-36 h-20 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] shrink-0 overflow-hidden flex items-center justify-center">
-                      <HeroOrbitalThumbnail />
-                    </div>
-
-                    <div className="flex-1 min-w-0 w-full space-y-1.5">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
-                        <span>DUE TERDEKAT · {featured.dueDate}</span>
-                      </span>
-
-                      <h2 className="text-base font-bold text-[var(--text-primary)] truncate">
-                        {featured.title}
-                      </h2>
-
-                      <p className="text-xs text-[var(--text-secondary)] line-clamp-1">
-                        {featured.subtitle}
-                      </p>
-
-                      <div className="flex items-center gap-3 pt-0.5">
-                        <div className="flex-1 h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-[var(--amber)] transition-all"
-                            style={{ width: `${featuredProg.pct}%` }}
-                          />
-                        </div>
-                        <span className="text-[11px] font-mono tabular-nums text-[var(--amber)] shrink-0">
-                          {featuredProg.done}/{featuredProg.total} ({featuredProg.pct}%)
+                  catalogView === "list" ? (
+                    <section className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] px-3.5 py-2.5 mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-mono font-bold text-[var(--amber)] shrink-0">
+                          DUE TERDEKAT · {featured.dueDate}
+                        </span>
+                        <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+                          {featured.title}
+                        </span>
+                        <span className="hidden sm:inline text-[11px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
+                          ({featuredProg.done}/{featuredProg.total} · {featuredProg.pct}%)
                         </span>
                       </div>
-                    </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveSlug(featured.slug)}
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold cursor-pointer hover:opacity-95 active:scale-[0.97] shrink-0"
+                      >
+                        <span>Lanjut</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </section>
+                  ) : (
+                    <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 sm:p-5 mb-5 flex flex-col md:flex-row items-center gap-4 sm:gap-5 shadow-[var(--shadow-card)]">
+                      <div className="w-full md:w-36 h-20 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] shrink-0 overflow-hidden flex items-center justify-center">
+                        <HeroOrbitalThumbnail />
+                      </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setActiveSlug(featured.slug)}
-                      className="shrink-0 w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
-                    >
-                      <span>Lanjut Baca</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </section>
+                      <div className="flex-1 min-w-0 w-full space-y-1.5">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
+                          <span>DUE TERDEKAT · {featured.dueDate}</span>
+                        </span>
+
+                        <h2 className="text-base font-bold text-[var(--text-primary)] truncate">
+                          {featured.title}
+                        </h2>
+
+                        <p className="text-xs text-[var(--text-secondary)] line-clamp-1">
+                          {featured.subtitle}
+                        </p>
+
+                        <div className="flex items-center gap-3 pt-0.5">
+                          <div className="flex-1 h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[var(--amber)] transition-all"
+                              style={{ width: `${featuredProg.pct}%` }}
+                            />
+                          </div>
+                          <span className="text-[11px] font-mono tabular-nums text-[var(--amber)] shrink-0">
+                            {featuredProg.done}/{featuredProg.total} ({featuredProg.pct}%)
+                          </span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveSlug(featured.slug)}
+                        className="shrink-0 w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 active:scale-[0.98] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
+                      >
+                        <span>Lanjut Baca</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </section>
+                  )
                 ) : null}
 
-                {/* 3-Column Course Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-                  {filteredCatalog.map((c) => {
-                    const prog = getCourseProgress(c, completedByCourse);
-                    const catLabel = formatCategoryLabel(c.category);
-                    return (
-                      <button
-                        key={c.slug}
-                        type="button"
-                        onClick={() => setActiveSlug(c.slug)}
-                        className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] overflow-hidden text-left cursor-pointer transition-colors shadow-[var(--shadow-card)] flex flex-col focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                      >
-                        <div className="h-28 w-full relative bg-[var(--inset)] border-b border-[var(--border-subtle)] overflow-hidden">
-                          <CourseCoverVisual course={c} />
-                          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border border-[var(--border-default)] text-[10px] font-medium text-[var(--text-primary)]">
-                            {catLabel}
-                          </span>
-                          <span
-                            className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border text-[10px] font-mono ${
-                              c.voiceDrillNextPhase
-                                ? "border-[var(--border-default)] text-[var(--text-secondary)]"
-                                : "border-[var(--amber-border)] text-[var(--amber)]"
-                            }`}
-                          >
-                            {c.voiceDrillNextPhase ? "Next Phase" : `Due: ${c.dueDate}`}
-                          </span>
-                        </div>
-
-                        <div className="p-4 sm:p-5 space-y-2.5 flex-1 w-full flex flex-col justify-between">
-                          <h3 className="text-sm font-bold line-clamp-1 text-[var(--text-primary)]">
-                            {c.title}
-                          </h3>
-
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
-                              <span>
-                                {prog.done} / {prog.total}{" "}
-                                {c.voiceDrillNextPhase ? "Sesi · Voice" : "Materi"}
-                              </span>
-                              <span>{prog.pct}%</span>
+                {catalogView === "list" ? (
+                  /* LIST VIEW: Compact high-density scannable rows */
+                  <div className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] overflow-hidden shadow-[var(--shadow-card)]">
+                    {filteredCatalog.map((c) => {
+                      const prog = getCourseProgress(c, completedByCourse);
+                      const catLabel = formatCategoryLabel(c.category);
+                      return (
+                        <button
+                          key={c.slug}
+                          type="button"
+                          onClick={() => setActiveSlug(c.slug)}
+                          className="w-full px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left hover:bg-[var(--inset)]/70 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--amber)]"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="hidden sm:block w-14 h-10 rounded-lg relative bg-[var(--inset)] border border-[var(--border-subtle)] overflow-hidden shrink-0">
+                              <CourseCoverVisual course={c} />
                             </div>
-                            <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                              <div
-                                className="h-full rounded-full bg-[var(--amber)]"
-                                style={{ width: `${prog.pct}%` }}
-                              />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                                  {c.title}
+                                </h3>
+                                <span className="px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-secondary)] shrink-0">
+                                  {catLabel}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                                {c.subtitle}
+                              </p>
                             </div>
                           </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+
+                          <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                            <div className="text-left sm:text-right text-[11px] font-mono tabular-nums">
+                              <div
+                                className={
+                                  c.voiceDrillNextPhase
+                                    ? "text-[var(--text-secondary)]"
+                                    : "text-[var(--amber)]"
+                                }
+                              >
+                                {c.voiceDrillNextPhase ? "Next Phase" : `Due ${c.dueDate}`}
+                              </div>
+                              <div className="text-[10px] text-[var(--text-muted)]">
+                                {c.level} · {c.estimatedHours}j
+                              </div>
+                            </div>
+
+                            <div className="w-28 space-y-1">
+                              <div className="flex items-center justify-between text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
+                                <span>
+                                  {prog.done}/{prog.total}
+                                </span>
+                                <span className="font-bold text-[var(--text-primary)]">
+                                  {prog.pct}%
+                                </span>
+                              </div>
+                              <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-[var(--amber)]"
+                                  style={{ width: `${prog.pct}%` }}
+                                />
+                              </div>
+                            </div>
+
+                            <ChevronRight
+                              className="w-4 h-4 text-[var(--text-muted)] shrink-0 hidden sm:block"
+                              aria-hidden="true"
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : catalogView === "gallery" ? (
+                  /* GALLERY VIEW: Rich visual showcase with tall cover & syllabus metadata */
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                    {filteredCatalog.map((c) => {
+                      const prog = getCourseProgress(c, completedByCourse);
+                      const catLabel = formatCategoryLabel(c.category);
+                      return (
+                        <button
+                          key={c.slug}
+                          type="button"
+                          onClick={() => setActiveSlug(c.slug)}
+                          className="group rounded-[1.5rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] overflow-hidden text-left cursor-pointer transition-colors active:scale-[0.99] shadow-[var(--shadow-card)] flex flex-col focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                        >
+                          <div className="h-44 w-full relative bg-[var(--inset)] border-b border-[var(--border-subtle)] overflow-hidden">
+                            <CourseCoverVisual course={c} />
+                            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/55 via-black/15 to-transparent pointer-events-none" />
+                            <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border border-[var(--border-default)] text-[10.5px] font-semibold text-[var(--text-primary)]">
+                              {catLabel}
+                            </span>
+                            <span
+                              className={`absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border text-[10.5px] font-mono ${
+                                c.voiceDrillNextPhase
+                                  ? "border-[var(--border-default)] text-[var(--text-secondary)]"
+                                  : "border-[var(--amber-border)] text-[var(--amber)]"
+                              }`}
+                            >
+                              {c.voiceDrillNextPhase ? "Next Phase" : `Due: ${c.dueDate}`}
+                            </span>
+                            <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-[10.5px] font-mono text-white/95">
+                              <span className="px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-xs">
+                                {c.level}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-xs tabular-nums">
+                                {c.tracksCount} Track · ~{c.estimatedHours} jam
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="p-4 sm:p-5 space-y-3 flex-1 w-full flex flex-col justify-between">
+                            <div className="space-y-1.5">
+                              <h3 className="text-[15px] font-bold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)] transition-colors">
+                                {c.title}
+                              </h3>
+                              <p className="text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
+                                {c.subtitle}
+                              </p>
+                            </div>
+
+                            <div className="space-y-1.5 pt-1 border-t border-[var(--border-subtle)]">
+                              <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                                <span>
+                                  {prog.done} / {prog.total}{" "}
+                                  {c.voiceDrillNextPhase ? "Sesi · Voice" : "Materi"}
+                                </span>
+                                <span className="font-bold text-[var(--amber)]">{prog.pct}%</span>
+                              </div>
+                              <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-[var(--amber)]"
+                                  style={{ width: `${prog.pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : catalogView === "board" ? (
+                  /* GROUPED VIEW: Organized by category */
+                  <div className="space-y-5">
+                    {(["Tech", "Finance", "Language", "Custom"] as const)
+                      .map((groupName) => ({
+                        groupName,
+                        items: filteredCatalog.filter(
+                          (c) => formatCategoryLabel(c.category) === groupName
+                        ),
+                      }))
+                      .filter((g) => g.items.length > 0)
+                      .map((group) => (
+                        <section key={group.groupName} className="space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 px-1">
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                                {group.groupName}
+                              </h3>
+                              <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-[10.5px] font-mono tabular-nums text-[var(--text-muted)]">
+                                {group.items.length} kursus
+                              </span>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                            {group.items.map((c) => {
+                              const prog = getCourseProgress(c, completedByCourse);
+                              return (
+                                <button
+                                  key={c.slug}
+                                  type="button"
+                                  onClick={() => setActiveSlug(c.slug)}
+                                  className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] p-3.5 text-left cursor-pointer transition-colors active:scale-[0.99] flex flex-col justify-between gap-3 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                                >
+                                  <div className="space-y-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                                        {c.level} · ~{c.estimatedHours}j
+                                      </span>
+                                      <span
+                                        className={`text-[10px] font-mono ${
+                                          c.voiceDrillNextPhase
+                                            ? "text-[var(--text-secondary)]"
+                                            : "text-[var(--amber)]"
+                                        }`}
+                                      >
+                                        {c.voiceDrillNextPhase ? "Next Phase" : c.dueDate}
+                                      </span>
+                                    </div>
+                                    <h4 className="text-sm font-bold text-[var(--text-primary)] line-clamp-1">
+                                      {c.title}
+                                    </h4>
+                                    <p className="text-[11px] text-[var(--text-muted)] line-clamp-1">
+                                      {c.subtitle}
+                                    </p>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <div className="flex items-center justify-between text-[10.5px] font-mono tabular-nums text-[var(--text-muted)]">
+                                      <span>
+                                        {prog.done}/{prog.total} Materi
+                                      </span>
+                                      <span>{prog.pct}%</span>
+                                    </div>
+                                    <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                                      <div
+                                        className="h-full rounded-full bg-[var(--amber)]"
+                                        style={{ width: `${prog.pct}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </section>
+                      ))}
+                  </div>
+                ) : (
+                  /* CARD VIEW (Default): 3-Column balanced cards */
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                    {filteredCatalog.map((c) => {
+                      const prog = getCourseProgress(c, completedByCourse);
+                      const catLabel = formatCategoryLabel(c.category);
+                      return (
+                        <button
+                          key={c.slug}
+                          type="button"
+                          onClick={() => setActiveSlug(c.slug)}
+                          className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] overflow-hidden text-left cursor-pointer transition-colors shadow-[var(--shadow-card)] flex flex-col focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                        >
+                          <div className="h-28 w-full relative bg-[var(--inset)] border-b border-[var(--border-subtle)] overflow-hidden">
+                            <CourseCoverVisual course={c} />
+                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border border-[var(--border-default)] text-[10px] font-medium text-[var(--text-primary)]">
+                              {catLabel}
+                            </span>
+                            <span
+                              className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border text-[10px] font-mono ${
+                                c.voiceDrillNextPhase
+                                  ? "border-[var(--border-default)] text-[var(--text-secondary)]"
+                                  : "border-[var(--amber-border)] text-[var(--amber)]"
+                              }`}
+                            >
+                              {c.voiceDrillNextPhase ? "Next Phase" : `Due: ${c.dueDate}`}
+                            </span>
+                          </div>
+
+                          <div className="p-4 sm:p-5 space-y-2.5 flex-1 w-full flex flex-col justify-between">
+                            <h3 className="text-sm font-bold line-clamp-1 text-[var(--text-primary)]">
+                              {c.title}
+                            </h3>
+
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                                <span>
+                                  {prog.done} / {prog.total}{" "}
+                                  {c.voiceDrillNextPhase ? "Sesi · Voice" : "Materi"}
+                                </span>
+                                <span>{prog.pct}%</span>
+                              </div>
+                              <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-[var(--amber)]"
+                                  style={{ width: `${prog.pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </>
             )}
           </>

@@ -8,10 +8,12 @@ import {
   isFinanceSlashCommand,
   type CrossLoggedFoodSummary,
 } from "@/lib/finance-bot";
-import { matchTkpiPreset } from "@/lib/nutrition";
+import {
+  executeHealthChatMessage,
+  resolveHealthDate,
+} from "@/lib/health-chat";
 import {
   insertChatMessage,
-  insertFoodLog,
   listChatMessages,
   recordFinanceTransaction,
 } from "@/lib/store";
@@ -19,6 +21,7 @@ import {
   getTopicThreadMap,
   sendTelegramMessage,
 } from "@/lib/telegram";
+import { getWibParts } from "@/lib/time-theme";
 import type { ChatTopic } from "@/lib/types";
 
 export const maxDuration = 30;
@@ -57,12 +60,8 @@ export async function POST(req: NextRequest) {
   const isFinanceRoute = topic === "finance" || isFinanceSlashCommand(text);
   const quickFin = parseFinanceQuickText(text, []);
   const amountRp = quickFin?.amount || 0;
-
-  // Deterministic TKPI detection ONLY on #health / #general (never hijack #finance)
-  const tkpi =
-    !isFinanceRoute && (topic === "health" || topic === "general")
-      ? matchTkpiPreset(text)
-      : null;
+  const resolvedDate = resolveHealthDate(text);
+  const { isoDate: todayWibIso } = getWibParts();
 
   let replyText = "";
   let telegramReplyText = "";
@@ -71,6 +70,7 @@ export async function POST(req: NextRequest) {
   let foodId = "";
   let financeDelta = 0;
   let crossLoggedFood: CrossLoggedFoodSummary | null = null;
+  let healthResult: Awaited<ReturnType<typeof executeHealthChatMessage>> = null;
 
   if (isFinanceRoute) {
     if (!isDemo) {
@@ -115,32 +115,55 @@ export async function POST(req: NextRequest) {
       replyText =
         "Database Neon belum aktif. Aktifkan DATABASE_URL atau gunakan Try Live Demo untuk simulasi Finance.";
     }
-  } else if (tkpi) {
-    replyText = `${tkpi.title} terdeteksi (${tkpi.calories} kcal · P ${tkpi.proteinG}g · TKPI).${
-      amountRp > 0 ? ` Cashflow -Rp ${amountRp.toLocaleString("id-ID")} ikut dicatat.` : ""
-    }${tkpi.hiddenCalorieQuestion ? ` ${tkpi.hiddenCalorieQuestion}` : ""}`;
   } else {
-    const ai = await generateCielText({
-      prompt: `[Topic: #${topic}] User berkata: ${text}`,
+    healthResult = await executeHealthChatMessage({
+      userId,
+      text,
+      topic,
+      isDemo,
       byokGeminiKey: body.byokGeminiKey,
+      source: "web",
     });
-    replyText = ai.text;
-    provider = ai.provider;
-    softQuotaWarning = ai.softQuotaWarning;
+
+    if (healthResult?.handled) {
+      replyText = healthResult.replyText;
+      foodId = healthResult.primaryFoodId || "";
+      if (amountRp > 0 && (topic === "health" || topic === "general")) {
+        replyText += `\nCashflow -Rp ${amountRp.toLocaleString("id-ID")} ikut dicatat.`;
+      }
+    } else {
+      const ai = await generateCielText({
+        prompt: `[Topic: #${topic}] User berkata: ${text}`,
+        byokGeminiKey: body.byokGeminiKey,
+      });
+      replyText = ai.text;
+      provider = ai.provider;
+      softQuotaWarning = ai.softQuotaWarning;
+    }
   }
+
+  const healthFood = healthResult?.foodMeta;
+  const isHealthLogged = Boolean(healthResult?.handled && healthResult.loggedCount > 0);
 
   if (isDemo) {
     const demoMeta: Record<string, unknown> = {
       provider,
       softQuotaWarning,
-      ...(tkpi
+      ...(isHealthLogged
         ? {
-            title: tkpi.title,
-            calories: tkpi.calories,
-            proteinG: tkpi.proteinG,
-            carbsG: tkpi.carbsG,
-            fatG: tkpi.fatG,
-            fiberG: tkpi.fiberG,
+            healthLogged: true,
+            healthDate: healthResult?.targetIsoDate,
+            healthDateLabel: healthResult?.targetDateLabel,
+          }
+        : {}),
+      ...(healthFood
+        ? {
+            title: healthFood.title,
+            calories: healthFood.calories,
+            proteinG: healthFood.proteinG,
+            carbsG: healthFood.carbsG,
+            fatG: healthFood.fatG,
+            fiberG: healthFood.fiberG,
             tkpiGrounded: true,
           }
         : {}),
@@ -180,25 +203,17 @@ export async function POST(req: NextRequest) {
     telegramFileId: body.telegramFileId,
   });
 
-  if (tkpi && (topic === "health" || topic === "general")) {
-    const savedFood = await insertFoodLog({
-      userId,
-      mealSlot: "lunch",
-      title: tkpi.title,
-      grams: tkpi.grams,
-      calories: tkpi.calories,
-      proteinG: tkpi.proteinG,
-      carbsG: tkpi.carbsG,
-      fatG: tkpi.fatG,
-      fiberG: tkpi.fiberG,
-      telegramFileId: body.telegramFileId,
-      source: "web_chat",
-    });
-    foodId = savedFood.id;
-  }
-
   if (amountRp > 0 && !isFinanceRoute && (topic === "health" || topic === "general")) {
-    const fin = await recordFinanceTransaction({ userId, text, source: "ciel_crosslog" });
+    const finDate =
+      resolvedDate.matched && resolvedDate.isoDate !== todayWibIso
+        ? resolvedDate.date
+        : undefined;
+    const fin = await recordFinanceTransaction({
+      userId,
+      text,
+      source: "ciel_crosslog",
+      createdAt: finDate,
+    });
     if (fin.ok && fin.transaction) {
       financeDelta =
         fin.transaction.type === "income"
@@ -210,14 +225,21 @@ export async function POST(req: NextRequest) {
   const metadata: Record<string, unknown> = {
     provider,
     softQuotaWarning,
-    ...(tkpi
+    ...(isHealthLogged
       ? {
-          title: tkpi.title,
-          calories: tkpi.calories,
-          proteinG: tkpi.proteinG,
-          carbsG: tkpi.carbsG,
-          fatG: tkpi.fatG,
-          fiberG: tkpi.fiberG,
+          healthLogged: true,
+          healthDate: healthResult?.targetIsoDate,
+          healthDateLabel: healthResult?.targetDateLabel,
+        }
+      : {}),
+    ...(healthFood
+      ? {
+          title: healthFood.title,
+          calories: healthFood.calories,
+          proteinG: healthFood.proteinG,
+          carbsG: healthFood.carbsG,
+          fatG: healthFood.fatG,
+          fiberG: healthFood.fiberG,
           foodId,
           tkpiGrounded: true,
           autoLogged: Boolean(foodId),

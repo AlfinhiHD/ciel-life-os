@@ -33,9 +33,9 @@ const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/chat", label: "Chat", icon: MessageSquare },
   { href: "/health", label: "Health", icon: Activity },
-  { href: "/board", label: "Board", icon: Kanban },
   { href: "/learn", label: "Learn", icon: BookOpen },
   { href: "/finance", label: "Finance", icon: Wallet },
+  { href: "/board", label: "Board", icon: Kanban },
 ];
 
 const DOCK_ITEMS = NAV_ITEMS.filter((n) => n.href !== "/board");
@@ -198,29 +198,36 @@ export function CielShell({
             const loadingThis = pendingHref === item.href && !active;
             const Icon = item.icon;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => {
-                  if (!active) setPendingHref(item.href);
-                }}
-                title={item.label}
-                aria-label={item.label}
-                aria-current={active ? "page" : undefined}
-                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
-                  active
-                    ? "bg-[var(--amber)] text-[var(--amber-ink)]"
-                    : loadingThis
-                    ? "bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)]"
-                    : "text-[#9A94A6] hover:text-white hover:bg-white/10"
-                }`}
-              >
-                {loadingThis ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Icon className="w-4 h-4" strokeWidth={active ? 2.4 : 2} />
-                )}
-              </Link>
+              <React.Fragment key={item.href}>
+                {item.href === "/board" ? (
+                  <span
+                    aria-hidden="true"
+                    className="w-5 h-px bg-white/10 my-0.5"
+                  />
+                ) : null}
+                <Link
+                  href={item.href}
+                  onClick={() => {
+                    if (!active) setPendingHref(item.href);
+                  }}
+                  title={item.label}
+                  aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                    active
+                      ? "bg-[var(--amber)] text-[var(--amber-ink)]"
+                      : loadingThis
+                      ? "bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)]"
+                      : "text-[#9A94A6] hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  {loadingThis ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Icon className="w-4 h-4" strokeWidth={active ? 2.4 : 2} />
+                  )}
+                </Link>
+              </React.Fragment>
             );
           })}
         </nav>

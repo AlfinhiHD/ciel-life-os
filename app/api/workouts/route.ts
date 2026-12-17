@@ -20,6 +20,8 @@ export async function POST(req: NextRequest) {
     distanceKm?: number;
     avgHr?: number | null;
     caloriesBurned?: number;
+    date?: string;
+    startedAt?: string;
   };
 
   const sportType = String(body.sportType || "Run").trim();
@@ -28,6 +30,13 @@ export async function POST(req: NextRequest) {
   const distanceKm = Math.max(0, Number(body.distanceKm) || 0);
   const caloriesBurned = Math.max(0, Math.round(Number(body.caloriesBurned) || 250));
   const avgHr = body.avgHr ? Math.round(Number(body.avgHr)) : null;
+
+  const parsedStartedAt = body.startedAt
+    ? new Date(body.startedAt)
+    : body.date && /^\d{4}-\d{2}-\d{2}$/.test(body.date.trim())
+      ? new Date(`${body.date.trim()}T07:00:00+07:00`)
+      : new Date();
+  const startedAt = Number.isNaN(parsedStartedAt.getTime()) ? new Date() : parsedStartedAt;
 
   if (!session || session.isDemo || !isNeonConfigured()) {
     return NextResponse.json({
@@ -41,7 +50,7 @@ export async function POST(req: NextRequest) {
         distanceKm,
         avgHr,
         caloriesBurned,
-        startedAt: new Date().toISOString(),
+        startedAt: startedAt.toISOString(),
         source: "manual",
       },
     });
@@ -56,6 +65,7 @@ export async function POST(req: NextRequest) {
     distanceM: Math.round(distanceKm * 1000),
     avgHr,
     caloriesBurned,
+    startedAt,
   });
 
   return NextResponse.json({
@@ -69,7 +79,7 @@ export async function POST(req: NextRequest) {
       distanceKm,
       avgHr,
       caloriesBurned,
-      startedAt: new Date().toISOString(),
+      startedAt: startedAt.toISOString(),
       source: "manual",
     },
   });

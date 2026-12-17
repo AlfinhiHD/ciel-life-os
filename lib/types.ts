@@ -197,3 +197,56 @@ export interface DashboardSnapshot {
   dailyScore: number;
   stageQuote: string;
 }
+
+export interface HealthHistoryDay {
+  date: string;
+  smokingCount: number;
+  smokingQuota: number;
+  smokeNote: string;
+  caloriesIn: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  meals: FoodLogRecord[];
+  waterMl: number;
+  weightKg: number | null;
+  waistCm: number | null;
+  bedtimeHhmm: string;
+  sleepMinutes: number;
+  workoutMinutes: number;
+  workoutCalories: number;
+  workoutCount: number;
+  habits: {
+    morningWorkoutDone: boolean;
+    babClean: boolean;
+    scrollClean: boolean;
+    nightFaceWash: boolean;
+    nightBrushTeeth: boolean;
+    sleepNoHp: boolean;
+  };
+  prayers: PrayerStatusItem[];
+  hasAnyData: boolean;
+}
+
+export interface HealthWeeklySummary {
+  startDate: string;
+  endDate: string;
+  daysCount: number;
+  loggedDaysCount: number;
+  smokingTotal: number;
+  smokingQuotaTotal: number;
+  smokingOverDays: number;
+  avgCaloriesIn: number;
+  avgProteinG: number;
+  sleepLoggedNights: number;
+  sleepOnTimeNights: number;
+  workoutCount: number;
+  workoutMinutes: number;
+  habitRates: Array<{
+    key: keyof HealthHistoryDay["habits"];
+    label: string;
+    doneCount: number;
+    pct: number;
+  }>;
+  overallHabitPct: number;
+}

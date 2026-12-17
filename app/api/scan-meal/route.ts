@@ -60,6 +60,8 @@ export async function POST(req: NextRequest) {
     multiplier?: number;
     saveToLog?: boolean;
     byokGeminiKey?: string;
+    date?: string;
+    loggedAt?: string;
   };
 
   const rawText = String(body.text || "").trim();
@@ -123,6 +125,11 @@ Balas HANYA JSON valid:
 
   let savedFood = null;
   if (body.saveToLog !== false && !isDemo) {
+    const resolvedLoggedAt = body.loggedAt
+      ? body.loggedAt
+      : body.date && /^\d{4}-\d{2}-\d{2}$/.test(body.date.trim())
+        ? `${body.date.trim()}T12:30:00+07:00`
+        : undefined;
     savedFood = await insertFoodLog({
       userId,
       mealSlot: body.mealSlot || "lunch",
@@ -136,6 +143,7 @@ Balas HANYA JSON valid:
       tkpiVerified: true,
       telegramFileId,
       source: cleanB64 ? "scanner" : "web",
+      loggedAt: resolvedLoggedAt,
     });
 
     await insertChatMessage({

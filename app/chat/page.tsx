@@ -18,7 +18,7 @@ import { ChatMarkdownText } from "@/components/MarkdownLesson";
 import { ScrollTabs } from "@/components/ScrollTabs";
 import { matchTkpiPreset } from "@/lib/nutrition";
 import { applyAndPersistStageMood, readStoredStageMood, type StageMoodKey } from "@/lib/theme-client";
-import { resolveTimeTheme } from "@/lib/time-theme";
+import { getWibParts, resolveTimeTheme } from "@/lib/time-theme";
 import type {
   ChatMessageRecord,
   ChatTopic,
@@ -844,7 +844,12 @@ export default function ChatPage() {
         ]);
         const metaCal = asFiniteNumber(json.cielMessage?.metadata?.calories);
         const metaProt = asFiniteNumber(json.cielMessage?.metadata?.proteinG) ?? 0;
-        if (metaCal && json.cielMessage?.metadata?.autoLogged) {
+        const metaHealthDate =
+          typeof json.cielMessage?.metadata?.healthDate === "string"
+            ? json.cielMessage.metadata.healthDate
+            : undefined;
+        const isTodayHealth = !metaHealthDate || metaHealthDate === getWibParts().isoDate;
+        if (metaCal && json.cielMessage?.metadata?.autoLogged && isTodayHealth) {
           setSnapshot((prev) =>
             prev
               ? {
@@ -858,6 +863,14 @@ export default function ChatPage() {
                 }
               : prev
           );
+        }
+        if (json.cielMessage?.metadata?.healthLogged) {
+          fetch("/api/dashboard")
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d: DashboardSnapshot | null) => {
+              if (d) setSnapshot(d);
+            })
+            .catch(() => {});
         }
         if (json.softQuotaWarning) setWarning(json.softQuotaWarning);
       }
@@ -1261,15 +1274,24 @@ export default function ChatPage() {
                   return (
                     <div key={m.id} className="flex justify-start">
                       <article className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 max-w-[86%] space-y-2">
-                        {mealMeta ? (
+                        {mealMeta || m.metadata?.healthLogged ? (
                           <div className="flex flex-wrap items-center gap-1.5">
-                            {mealMeta.tkpiGrounded ? (
+                            {m.metadata?.healthLogged ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[11px] font-medium text-[var(--sage)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)]" />
+                                Health ·{" "}
+                                {typeof m.metadata.healthDateLabel === "string"
+                                  ? m.metadata.healthDateLabel
+                                  : "Tercatat"}
+                              </span>
+                            ) : null}
+                            {mealMeta?.tkpiGrounded ? (
                               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--sage)]">
                                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)]" />
                                 TKPI Grounded
                               </span>
                             ) : null}
-                            {mealMeta.financeDelta !== undefined ? (
+                            {mealMeta?.financeDelta !== undefined ? (
                               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[11px] font-medium text-[var(--amber)] tabular-nums">
                                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
                                 Auto Kas: {formatKasBadge(mealMeta.financeDelta)}

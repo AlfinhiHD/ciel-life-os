@@ -29,6 +29,14 @@ import {
 } from "./finance.ts";
 import { getLearnCatalog } from "./learn.ts";
 import {
+  buildDateRangeDesc,
+  buildDefaultPrayers,
+  buildDemoHealthHistory,
+  computeHealthWeeklySummary,
+  hasDayAnyHealthData,
+  isBedtimeOnTime,
+} from "./health-report.ts";
+import {
   computeCalorieBalanceSummary,
   computeDailyScore,
   computeSmokingSavings,
@@ -42,6 +50,8 @@ import type {
   ChatTopic,
   DashboardSnapshot,
   FoodLogRecord,
+  HealthHistoryDay,
+  HealthWeeklySummary,
   PrayerStatusItem,
   SavedMealRecord,
   TaskCategory,
@@ -90,6 +100,8 @@ export async function getDashboardSnapshot(
     weightTrendRows,
     intakeTrendRows,
     smokingRows,
+    smokingTrendRows,
+    smokingHabitRows,
     habitIncidentRows,
     prayerRows,
     sleepRows,
@@ -208,13 +220,28 @@ export async function getDashboardSnapshot(
          AND (logged_at AT TIME ZONE 'Asia/Jakarta')::date = $2::date`,
       [userId, isoDate]
     ),
+    queryRows<{ day: string; sticks: string }>(
+      `SELECT to_char((logged_at AT TIME ZONE 'Asia/Jakarta')::date, 'YYYY-MM-DD') AS day,
+              COALESCE(SUM(count_delta), 0)::text AS sticks
+       FROM health.smoking_logs
+       WHERE user_id = $1
+         AND (logged_at AT TIME ZONE 'Asia/Jakarta')::date >= ($2::date - INTERVAL '29 days')
+       GROUP BY 1
+       ORDER BY 1 ASC`,
+      [userId, isoDate]
+    ),
+    queryRows<{ target_value: number }>(
+      `SELECT target_value FROM health.bad_habits
+       WHERE user_id = $1 AND slug = 'smoking_tapering' LIMIT 1`,
+      [userId]
+    ),
     queryRows<{ habit_slug: string; status: string; d: string }>(
       `SELECT habit_slug, status, to_char(occurred_date, 'YYYY-MM-DD') AS d
        FROM health.habit_incidents
        WHERE user_id = $1
          AND habit_slug IN ('bab_no_hp', 'scroll_under_30m')
          AND occurred_date >= ($2::date - INTERVAL '13 days')
-       ORDER BY occurred_date ASC`,
+       ORDER BY occurred_date ASC, created_at ASC`,
       [userId, isoDate]
     ),
     queryRows<{
@@ -367,8 +394,28 @@ export async function getDashboardSnapshot(
     learnCounts.set(row.course_slug, Number(row.done_cnt));
   }
 
-  const smokingToday = Number(smokingRows?.[0]?.sticks || 0);
-  const smokingQuota = smokingRows?.[0]?.quota ?? 4;
+  const smokingToday = Math.max(0, Number(smokingRows?.[0]?.sticks || 0));
+  const smokingQuota = smokingHabitRows?.[0]?.target_value ?? smokingRows?.[0]?.quota ?? 4;
+  const smokingDayMap = new Map<string, number>();
+  for (const row of smokingTrendRows || []) {
+    smokingDayMap.set(row.day, Math.max(0, Number(row.sticks || 0)));
+  }
+  const earliestSmokeIso = smokingTrendRows?.[0]?.day || isoDate;
+  const smokeWindowStart = new Date(`${earliestSmokeIso}T12:00:00Z`).getTime();
+  const smokeTodayMs = new Date(`${isoDate}T12:00:00Z`).getTime();
+  let smokingStreakDays = 0;
+  let smokingStreakOpen = true;
+  let smokingSavedSticks = 0;
+  for (let ms = smokeTodayMs; ms >= smokeWindowStart; ms -= 86_400_000) {
+    const dayKey = new Date(ms).toISOString().slice(0, 10);
+    const sticks = dayKey === isoDate ? smokingToday : (smokingDayMap.get(dayKey) ?? 0);
+    smokingSavedSticks += Math.max(0, smokingQuota - sticks);
+    if (smokingStreakOpen && sticks <= smokingQuota) {
+      smokingStreakDays += 1;
+    } else {
+      smokingStreakOpen = false;
+    }
+  }
   const financeSlice = toHomeFinanceSlice(financeOv);
 
   const avgIntake =
@@ -480,9 +527,9 @@ export async function getDashboardSnapshot(
       smokingToday,
       smokingQuota,
       smokingSavedRp: computeSmokingSavings({
-        cleanDaysDeltaSticks: Math.max(0, (smokingQuota - smokingToday) * 7),
+        cleanDaysDeltaSticks: smokingSavedSticks,
       }),
-      smokingStreakDays: smokingToday <= smokingQuota ? 7 : 0,
+      smokingStreakDays,
       babCleanDays,
       scrollCleanDays,
       sleepMinutes,
@@ -694,6 +741,310 @@ export async function insertFoodLog(params: {
   };
 }
 
+function normalizeWibIsoDate(raw?: string | Date | null): string {
+  if (!raw) return getWibParts().isoDate;
+  if (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+    return raw.trim();
+  }
+  const parsed = raw instanceof Date ? raw : new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? getWibParts().isoDate : getWibParts(parsed).isoDate;
+}
+
+export async function getSmokingQuota(userId: string): Promise<number> {
+  const rows = await queryRows<{ target_value: number }>(
+    `SELECT target_value FROM health.bad_habits
+     WHERE user_id = $1 AND slug = 'smoking_tapering' LIMIT 1`,
+    [userId]
+  );
+  return rows?.[0]?.target_value ?? 4;
+}
+
+export async function insertSmokingLogs(params: {
+  userId: string;
+  entries: Array<{
+    countDelta: number;
+    triggerNote?: string;
+    loggedAt?: Date | string;
+  }>;
+}): Promise<{ targetIsoDate: string; addedSticks: number; dayTotal: number; quota: number }> {
+  const quota = await getSmokingQuota(params.userId);
+  const firstAt = params.entries[0]?.loggedAt || new Date();
+  const targetIsoDate = normalizeWibIsoDate(firstAt);
+  let addedSticks = 0;
+
+  for (const entry of params.entries) {
+    const delta = Math.round(entry.countDelta);
+    if (!Number.isFinite(delta) || delta === 0) continue;
+    const at = entry.loggedAt ? new Date(entry.loggedAt) : new Date();
+    const validAt = Number.isNaN(at.getTime()) ? new Date() : at;
+    await queryRows(
+      `INSERT INTO health.smoking_logs (id, user_id, count_delta, daily_quota, trigger_note, logged_at)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        newId("smk"),
+        params.userId,
+        delta,
+        quota,
+        (entry.triggerNote || "chat").slice(0, 200),
+        validAt,
+      ]
+    );
+    addedSticks += delta;
+  }
+
+  const totalRows = await queryRows<{ sticks: string }>(
+    `SELECT COALESCE(SUM(count_delta), 0)::text AS sticks
+     FROM health.smoking_logs
+     WHERE user_id = $1
+       AND (logged_at AT TIME ZONE 'Asia/Jakarta')::date = $2::date`,
+    [params.userId, targetIsoDate]
+  );
+  const dayTotal = Math.max(0, Number(totalRows?.[0]?.sticks || 0));
+  return { targetIsoDate, addedSticks, dayTotal, quota };
+}
+
+export async function listSmokingLogsForDate(
+  userId: string,
+  targetDate: string
+): Promise<{
+  isoDate: string;
+  quota: number;
+  totalSticks: number;
+  items: Array<{ id: string; countDelta: number; triggerNote: string; loggedAt: string }>;
+}> {
+  const isoDate = normalizeWibIsoDate(targetDate);
+  const [quota, rows] = await Promise.all([
+    getSmokingQuota(userId),
+    queryRows<{
+      id: string;
+      count_delta: number;
+      trigger_note: string;
+      logged_at: Date;
+    }>(
+      `SELECT id, count_delta, trigger_note, logged_at
+       FROM health.smoking_logs
+       WHERE user_id = $1
+         AND (logged_at AT TIME ZONE 'Asia/Jakarta')::date = $2::date
+       ORDER BY logged_at ASC`,
+      [userId, isoDate]
+    ),
+  ]);
+  const items = (rows || []).map((r) => ({
+    id: r.id,
+    countDelta: r.count_delta,
+    triggerNote: r.trigger_note,
+    loggedAt: new Date(r.logged_at).toISOString(),
+  }));
+  const totalSticks = Math.max(0, items.reduce((acc, it) => acc + it.countDelta, 0));
+  return { isoDate, quota, totalSticks, items };
+}
+
+export async function upsertSleepLog(params: {
+  userId: string;
+  sleepDate: string;
+  bedtime?: Date | null;
+  waketime?: Date | null;
+  durationMin: number;
+  onTime: boolean;
+}): Promise<void> {
+  const isoDate = normalizeWibIsoDate(params.sleepDate);
+  await queryRows(
+    `INSERT INTO health.sleep_logs (id, user_id, bedtime, waketime, duration_min, on_time, sleep_date)
+     VALUES ($1, $2, $4, $5, $6, $7, $3::date)
+     ON CONFLICT (user_id, sleep_date) DO UPDATE
+     SET bedtime = COALESCE(EXCLUDED.bedtime, health.sleep_logs.bedtime),
+         waketime = COALESCE(EXCLUDED.waketime, health.sleep_logs.waketime),
+         duration_min = CASE
+           WHEN EXCLUDED.duration_min > 0 THEN EXCLUDED.duration_min
+           ELSE health.sleep_logs.duration_min
+         END,
+         on_time = EXCLUDED.on_time`,
+    [
+      newId("slp"),
+      params.userId,
+      isoDate,
+      params.bedtime ?? null,
+      params.waketime ?? null,
+      Math.max(0, Math.round(params.durationMin)),
+      params.onTime,
+    ]
+  );
+}
+
+export async function recordHabitIncidentStatus(params: {
+  userId: string;
+  habitSlug: "bab_no_hp" | "scroll_under_30m" | "smoking_tapering";
+  status: "clean_day" | "relapsed" | "resisted";
+  triggerTag?: string;
+  durationSec?: number;
+  occurredDate?: string;
+  source?: string;
+}): Promise<void> {
+  const isoDate = normalizeWibIsoDate(params.occurredDate);
+  if (params.status !== "resisted") {
+    await queryRows(
+      `DELETE FROM health.habit_incidents
+       WHERE user_id = $1 AND habit_slug = $2 AND occurred_date = $3::date
+         AND status IN ('clean_day', 'relapsed')`,
+      [params.userId, params.habitSlug, isoDate]
+    );
+  }
+  await queryRows(
+    `INSERT INTO health.habit_incidents
+       (id, user_id, habit_slug, status, trigger_tag, duration_sec, occurred_date)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::date)`,
+    [
+      newId("hab"),
+      params.userId,
+      params.habitSlug,
+      params.status,
+      params.triggerTag || "",
+      params.durationSec ?? (params.status === "resisted" ? 180 : 0),
+      isoDate,
+    ]
+  );
+  if (params.status === "clean_day" || params.status === "relapsed") {
+    await queryRows(
+      `INSERT INTO life.habit_checkins (id, user_id, habit_slug, checkin_date, completed, source)
+       VALUES ($1, $2, $3, $4::date, $5, $6)
+       ON CONFLICT (user_id, habit_slug, checkin_date) DO UPDATE SET completed = EXCLUDED.completed`,
+      [
+        newId("hc"),
+        params.userId,
+        params.habitSlug,
+        isoDate,
+        params.status === "clean_day",
+        params.source || "web",
+      ]
+    );
+  }
+}
+
+export async function getHealthDaySummary(userId: string, targetDate: string) {
+  const isoDate = normalizeWibIsoDate(targetDate);
+  const [
+    smoking,
+    foodRows,
+    sleepRows,
+    metricRows,
+    workoutRows,
+    checkinRows,
+    incidentRows,
+    prayerRows,
+  ] = await Promise.all([
+    listSmokingLogsForDate(userId, isoDate),
+    queryRows<{
+      id: string;
+      meal_slot: FoodLogRecord["mealSlot"];
+      title: string;
+      calories: number;
+      protein_g: string;
+      logged_at: Date;
+    }>(
+      `SELECT id, meal_slot, title, calories, protein_g::text, logged_at
+       FROM health.food_logs
+       WHERE user_id = $1
+         AND (logged_at AT TIME ZONE 'Asia/Jakarta')::date = $2::date
+       ORDER BY logged_at ASC`,
+      [userId, isoDate]
+    ),
+    queryRows<{
+      duration_min: number;
+      on_time: boolean;
+      bedtime_hhmm: string | null;
+      waketime_hhmm: string | null;
+    }>(
+      `SELECT duration_min, on_time,
+              to_char(bedtime AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS bedtime_hhmm,
+              to_char(waketime AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS waketime_hhmm
+       FROM health.sleep_logs
+       WHERE user_id = $1 AND sleep_date = $2::date`,
+      [userId, isoDate]
+    ),
+    queryRows<{
+      water: string;
+      weight_kg: string | null;
+      waist_cm: string | null;
+    }>(
+      `SELECT COALESCE(SUM(water_ml), 0)::text AS water,
+              MAX(weight_kg)::text AS weight_kg,
+              MAX(waist_cm)::text AS waist_cm
+       FROM health.body_metrics
+       WHERE user_id = $1 AND recorded_date = $2::date`,
+      [userId, isoDate]
+    ),
+    queryRows<{
+      title: string;
+      sport_type: string;
+      duration_sec: number;
+      calories_burned: number;
+    }>(
+      `SELECT title, sport_type, duration_sec, calories_burned
+       FROM health.workout_logs
+       WHERE user_id = $1
+         AND (started_at AT TIME ZONE 'Asia/Jakarta')::date = $2::date
+       ORDER BY started_at ASC`,
+      [userId, isoDate]
+    ),
+    queryRows<{ habit_slug: string; completed: boolean }>(
+      `SELECT habit_slug, completed
+       FROM life.habit_checkins
+       WHERE user_id = $1 AND checkin_date = $2::date`,
+      [userId, isoDate]
+    ),
+    queryRows<{ habit_slug: string; status: string }>(
+      `SELECT habit_slug, status
+       FROM health.habit_incidents
+       WHERE user_id = $1 AND occurred_date = $2::date
+       ORDER BY created_at ASC`,
+      [userId, isoDate]
+    ),
+    queryRows<{ prayer_name: string; checked_in: boolean }>(
+      `SELECT prayer_name, checked_in
+       FROM life.prayer_checkins
+       WHERE user_id = $1 AND prayer_date = $2::date`,
+      [userId, isoDate]
+    ),
+  ]);
+
+  const foods = (foodRows || []).map((r) => ({
+    id: r.id,
+    mealSlot: r.meal_slot,
+    title: r.title,
+    calories: r.calories,
+    proteinG: Number(r.protein_g),
+    loggedAt: new Date(r.logged_at).toISOString(),
+  }));
+
+  return {
+    isoDate,
+    smoking,
+    foods,
+    caloriesIn: foods.reduce((acc, f) => acc + f.calories, 0),
+    proteinG: Math.round(foods.reduce((acc, f) => acc + f.proteinG, 0)),
+    sleep: sleepRows?.[0]
+      ? {
+          durationMin: sleepRows[0].duration_min,
+          onTime: sleepRows[0].on_time,
+          bedtimeHhmm: sleepRows[0].bedtime_hhmm,
+          waketimeHhmm: sleepRows[0].waketime_hhmm,
+        }
+      : null,
+    waterMl: Number(metricRows?.[0]?.water || 0),
+    weightKg: metricRows?.[0]?.weight_kg ? Number(metricRows[0].weight_kg) : null,
+    waistCm: metricRows?.[0]?.waist_cm ? Number(metricRows[0].waist_cm) : null,
+    workouts: (workoutRows || []).map((w) => ({
+      title: w.title || w.sport_type,
+      sportType: w.sport_type,
+      durationMin: Math.round(w.duration_sec / 60),
+      caloriesBurned: w.calories_burned,
+    })),
+    checkins: checkinRows || [],
+    incidents: incidentRows || [],
+    prayers: prayerRows || [],
+  };
+}
+
 export async function recordHabitCheckin(params: {
   userId: string;
   action:
@@ -710,8 +1061,11 @@ export async function recordHabitCheckin(params: {
   bedtimeHhmm?: string;
   triggerTag?: string;
   source?: string;
+  targetDate?: string | Date;
+  countDelta?: number;
+  loggedAt?: string | Date;
 }): Promise<void> {
-  const { isoDate } = getWibParts();
+  const isoDate = normalizeWibIsoDate(params.targetDate || params.loggedAt);
   if (
     params.action === "face_wash_night" ||
     params.action === "brush_teeth_night" ||
@@ -729,11 +1083,36 @@ export async function recordHabitCheckin(params: {
   }
 
   if (params.action === "smoking_plus") {
-    await queryRows(
-      `INSERT INTO health.smoking_logs (id, user_id, count_delta, trigger_note)
-       VALUES ($1, $2, 1, $3)`,
-      [newId("smk"), params.userId, params.triggerTag || params.source || "tap"]
-    );
+    const rawDelta = Math.round(params.countDelta ?? 1);
+    if (!Number.isFinite(rawDelta) || rawDelta === 0) return;
+    let effectiveDelta = rawDelta;
+    if (effectiveDelta < 0) {
+      const currentRows = await queryRows<{ sticks: string }>(
+        `SELECT COALESCE(SUM(count_delta), 0)::text AS sticks
+         FROM health.smoking_logs
+         WHERE user_id = $1
+           AND (logged_at AT TIME ZONE 'Asia/Jakarta')::date = $2::date`,
+        [params.userId, isoDate]
+      );
+      const currentTotal = Math.max(0, Number(currentRows?.[0]?.sticks || 0));
+      if (currentTotal <= 0) return;
+      effectiveDelta = Math.max(-currentTotal, effectiveDelta);
+    }
+    const loggedAt = params.loggedAt
+      ? new Date(params.loggedAt)
+      : params.targetDate
+        ? new Date(`${isoDate}T12:00:00+07:00`)
+        : new Date();
+    await insertSmokingLogs({
+      userId: params.userId,
+      entries: [
+        {
+          countDelta: effectiveDelta,
+          triggerNote: params.triggerTag || params.source || "tap",
+          loggedAt,
+        },
+      ],
+    });
     return;
   }
 
@@ -760,39 +1139,31 @@ export async function recordHabitCheckin(params: {
       : params.action === "scroll_clean"
         ? "scroll_under_30m"
         : "smoking_tapering";
-  const status = params.action === "craving" ? "resisted" : "clean_day";
+  const status =
+    params.action === "craving"
+      ? "resisted"
+      : params.completed === false
+        ? "relapsed"
+        : "clean_day";
 
-  await queryRows(
-    `INSERT INTO health.habit_incidents
-       (id, user_id, habit_slug, status, trigger_tag, duration_sec, occurred_date)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::date)`,
-    [
-      newId("hab"),
-      params.userId,
-      slug,
-      status,
-      params.triggerTag || "",
-      params.action === "craving" ? 180 : 0,
-      isoDate,
-    ]
-  );
-
-  if (status === "clean_day") {
-    await queryRows(
-      `INSERT INTO life.habit_checkins (id, user_id, habit_slug, checkin_date, completed, source)
-       VALUES ($1, $2, $3, $4::date, TRUE, $5)
-       ON CONFLICT (user_id, habit_slug, checkin_date) DO UPDATE SET completed = TRUE`,
-      [newId("hc"), params.userId, slug, isoDate, params.source || "web"]
-    );
-  }
+  await recordHabitIncidentStatus({
+    userId: params.userId,
+    habitSlug: slug,
+    status,
+    triggerTag: params.triggerTag || "",
+    durationSec: params.action === "craving" ? 180 : 0,
+    occurredDate: isoDate,
+    source: params.source || "web",
+  });
 }
 
 export async function togglePrayerCheckin(params: {
   userId: string;
   prayerName: PrayerStatusItem["name"];
   checkedIn: boolean;
+  targetDate?: string | Date;
 }): Promise<void> {
-  const { isoDate } = getWibParts();
+  const isoDate = normalizeWibIsoDate(params.targetDate);
   await queryRows(
     `INSERT INTO life.prayer_checkins (id, user_id, prayer_date, prayer_name, checked_in, checked_at)
      VALUES ($1, $2, $3::date, $4, $5, CASE WHEN $5 THEN NOW() ELSE NULL END)
@@ -1204,8 +1575,9 @@ export async function recordBodyMetric(params: {
   waterMl?: number;
   weightKg?: number;
   waistCm?: number;
+  targetDate?: string | Date;
 }): Promise<void> {
-  const { isoDate } = getWibParts();
+  const isoDate = normalizeWibIsoDate(params.targetDate);
   await queryRows(
     `INSERT INTO health.body_metrics (id, user_id, weight_kg, waist_cm, water_ml, recorded_date)
      VALUES ($1, $2, $3, $4, $5, $6::date)`,
@@ -1243,6 +1615,539 @@ export async function addSavedMealFromFood(userId: string, foodId: string): Prom
      WHERE user_id = $1 AND id = $2`,
     [userId, foodId, newId("sm")]
   );
+}
+
+export async function deleteFoodLog(userId: string, foodId: string): Promise<void> {
+  await queryRows(
+    `DELETE FROM health.food_logs WHERE user_id = $1 AND id = $2`,
+    [userId, foodId]
+  );
+}
+
+export async function getHealthRangeSummary(params: {
+  userId: string;
+  endDate?: string;
+  daysCount?: number;
+  isDemo?: boolean;
+}): Promise<{
+  endIsoDate: string;
+  baselineTdee: number;
+  smokingQuota: number;
+  days: HealthHistoryDay[];
+  summary: HealthWeeklySummary;
+}> {
+  const endIsoDate = normalizeWibIsoDate(params.endDate);
+  const safeDays = Math.max(1, Math.min(31, Math.round(params.daysCount ?? 7)));
+
+  if (params.isDemo || !isNeonConfigured()) {
+    const days = buildDemoHealthHistory(endIsoDate, safeDays);
+    return {
+      endIsoDate,
+      baselineTdee: DEMO_DASHBOARD_SNAPSHOT.calories.baselineTdee,
+      smokingQuota: DEMO_DASHBOARD_SNAPSHOT.habits.smokingQuota,
+      days,
+      summary: computeHealthWeeklySummary(days),
+    };
+  }
+
+  const datesDesc = buildDateRangeDesc(endIsoDate, safeDays);
+  const startIsoDate = datesDesc[datesDesc.length - 1];
+
+  const [
+    profileRows,
+    smokingQuota,
+    smokingRows,
+    foodRows,
+    sleepRows,
+    metricRows,
+    workoutRows,
+    checkinRows,
+    incidentRows,
+    prayerRows,
+  ] = await Promise.all([
+    queryRows<{ target_kcal: number; sholat_city: string }>(
+      `SELECT target_kcal, sholat_city FROM health.profiles WHERE user_id = $1`,
+      [params.userId]
+    ),
+    getSmokingQuota(params.userId),
+    queryRows<{
+      day: string;
+      count_delta: number;
+      trigger_note: string;
+    }>(
+      `SELECT to_char((logged_at AT TIME ZONE 'Asia/Jakarta')::date, 'YYYY-MM-DD') AS day,
+              count_delta, trigger_note
+       FROM health.smoking_logs
+       WHERE user_id = $1
+         AND (logged_at AT TIME ZONE 'Asia/Jakarta')::date BETWEEN $2::date AND $3::date
+       ORDER BY logged_at ASC`,
+      [params.userId, startIsoDate, endIsoDate]
+    ),
+    queryRows<{
+      id: string;
+      day: string;
+      meal_slot: FoodLogRecord["mealSlot"];
+      title: string;
+      grams: string;
+      calories: number;
+      protein_g: string;
+      carbs_g: string;
+      fat_g: string;
+      fiber_g: string;
+      tkpi_verified: boolean;
+      telegram_file_id: string | null;
+      source: string;
+      notes: string | null;
+      logged_at: Date;
+    }>(
+      `SELECT id,
+              to_char((logged_at AT TIME ZONE 'Asia/Jakarta')::date, 'YYYY-MM-DD') AS day,
+              meal_slot, title, grams::text, calories, protein_g::text, carbs_g::text,
+              fat_g::text, fiber_g::text, tkpi_verified, telegram_file_id, source, notes, logged_at
+       FROM health.food_logs
+       WHERE user_id = $1
+         AND (logged_at AT TIME ZONE 'Asia/Jakarta')::date BETWEEN $2::date AND $3::date
+       ORDER BY logged_at ASC`,
+      [params.userId, startIsoDate, endIsoDate]
+    ),
+    queryRows<{
+      day: string;
+      duration_min: number;
+      bedtime_hhmm: string | null;
+    }>(
+      `SELECT to_char(sleep_date, 'YYYY-MM-DD') AS day,
+              duration_min,
+              to_char(bedtime AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS bedtime_hhmm
+       FROM health.sleep_logs
+       WHERE user_id = $1
+         AND sleep_date BETWEEN $2::date AND $3::date`,
+      [params.userId, startIsoDate, endIsoDate]
+    ),
+    queryRows<{
+      day: string;
+      water_ml: number;
+      weight_kg: string | null;
+      waist_cm: string | null;
+    }>(
+      `SELECT to_char(recorded_date, 'YYYY-MM-DD') AS day,
+              COALESCE(SUM(water_ml), 0)::int AS water_ml,
+              (ARRAY_AGG(weight_kg ORDER BY created_at DESC) FILTER (WHERE weight_kg IS NOT NULL))[1]::text AS weight_kg,
+              (ARRAY_AGG(waist_cm ORDER BY created_at DESC) FILTER (WHERE waist_cm IS NOT NULL))[1]::text AS waist_cm
+       FROM health.body_metrics
+       WHERE user_id = $1
+         AND recorded_date BETWEEN $2::date AND $3::date
+       GROUP BY 1`,
+      [params.userId, startIsoDate, endIsoDate]
+    ),
+    queryRows<{
+      day: string;
+      cnt: number;
+      mins: number;
+      kcal: number;
+    }>(
+      `SELECT to_char((started_at AT TIME ZONE 'Asia/Jakarta')::date, 'YYYY-MM-DD') AS day,
+              COUNT(*)::int AS cnt,
+              COALESCE(ROUND(SUM(duration_sec) / 60.0), 0)::int AS mins,
+              COALESCE(SUM(calories_burned), 0)::int AS kcal
+       FROM health.workout_logs
+       WHERE user_id = $1
+         AND (started_at AT TIME ZONE 'Asia/Jakarta')::date BETWEEN $2::date AND $3::date
+       GROUP BY 1`,
+      [params.userId, startIsoDate, endIsoDate]
+    ),
+    queryRows<{
+      day: string;
+      habit_slug: string;
+      completed: boolean;
+    }>(
+      `SELECT to_char(checkin_date, 'YYYY-MM-DD') AS day, habit_slug, completed
+       FROM life.habit_checkins
+       WHERE user_id = $1
+         AND checkin_date BETWEEN $2::date AND $3::date`,
+      [params.userId, startIsoDate, endIsoDate]
+    ),
+    queryRows<{
+      day: string;
+      habit_slug: string;
+      status: string;
+    }>(
+      `SELECT to_char(occurred_date, 'YYYY-MM-DD') AS day, habit_slug, status
+       FROM health.habit_incidents
+       WHERE user_id = $1
+         AND habit_slug IN ('bab_no_hp', 'scroll_under_30m')
+         AND occurred_date BETWEEN $2::date AND $3::date
+       ORDER BY occurred_date ASC, created_at ASC`,
+      [params.userId, startIsoDate, endIsoDate]
+    ),
+    queryRows<{
+      day: string;
+      prayer_name: PrayerStatusItem["name"];
+      checked_in: boolean;
+    }>(
+      `SELECT to_char(prayer_date, 'YYYY-MM-DD') AS day, prayer_name, checked_in
+       FROM life.prayer_checkins
+       WHERE user_id = $1
+         AND prayer_date BETWEEN $2::date AND $3::date`,
+      [params.userId, startIsoDate, endIsoDate]
+    ),
+  ]);
+
+  const scheduleTemplate = await fetchDailyPrayerSchedule(
+    profileRows?.[0]?.sholat_city || "Jakarta Pusat",
+    {}
+  );
+
+  const smokeCountMap = new Map<string, number>();
+  const smokeNoteMap = new Map<string, string>();
+  for (const row of smokingRows || []) {
+    smokeCountMap.set(row.day, (smokeCountMap.get(row.day) ?? 0) + row.count_delta);
+    const cleaned = (row.trigger_note || "").trim();
+    if (cleaned && !["tap", "web", "manual_edit", "chat"].includes(cleaned)) {
+      smokeNoteMap.set(row.day, cleaned);
+    }
+  }
+
+  const foodMap = new Map<string, FoodLogRecord[]>();
+  for (const row of foodRows || []) {
+    const arr = foodMap.get(row.day) ?? [];
+    arr.push({
+      id: row.id,
+      mealSlot: row.meal_slot,
+      title: row.title,
+      grams: Number(row.grams),
+      calories: row.calories,
+      proteinG: Number(row.protein_g),
+      carbsG: Number(row.carbs_g),
+      fatG: Number(row.fat_g),
+      fiberG: Number(row.fiber_g),
+      tkpiVerified: row.tkpi_verified,
+      telegramFileId: row.telegram_file_id ?? undefined,
+      source: row.source,
+      notes: row.notes ?? undefined,
+      loggedAt: new Date(row.logged_at).toISOString(),
+    });
+    foodMap.set(row.day, arr);
+  }
+
+  const sleepMap = new Map<string, { durationMin: number; bedtimeHhmm: string }>();
+  for (const row of sleepRows || []) {
+    sleepMap.set(row.day, {
+      durationMin: row.duration_min ?? 0,
+      bedtimeHhmm: row.bedtime_hhmm || "",
+    });
+  }
+
+  const metricMap = new Map<
+    string,
+    { waterMl: number; weightKg: number | null; waistCm: number | null }
+  >();
+  for (const row of metricRows || []) {
+    metricMap.set(row.day, {
+      waterMl: Number(row.water_ml || 0),
+      weightKg: row.weight_kg != null ? Number(row.weight_kg) : null,
+      waistCm: row.waist_cm != null ? Number(row.waist_cm) : null,
+    });
+  }
+
+  const workoutMap = new Map<string, { count: number; mins: number; kcal: number }>();
+  for (const row of workoutRows || []) {
+    workoutMap.set(row.day, {
+      count: row.cnt,
+      mins: row.mins,
+      kcal: row.kcal,
+    });
+  }
+
+  const checkinMap = new Map<string, boolean>();
+  for (const row of checkinRows || []) {
+    checkinMap.set(`${row.day}:${row.habit_slug}`, row.completed);
+  }
+
+  const incidentMap = new Map<string, string>();
+  for (const row of incidentRows || []) {
+    incidentMap.set(`${row.day}:${row.habit_slug}`, row.status);
+  }
+
+  const prayerMap = new Map<string, Partial<Record<PrayerStatusItem["name"], boolean>>>();
+  for (const row of prayerRows || []) {
+    const existing = prayerMap.get(row.day) ?? {};
+    existing[row.prayer_name] = row.checked_in;
+    prayerMap.set(row.day, existing);
+  }
+
+  const days: HealthHistoryDay[] = datesDesc.map((day) => {
+    const meals = foodMap.get(day) ?? [];
+    const caloriesIn = meals.reduce((acc, m) => acc + m.calories, 0);
+    const proteinG = Math.round(meals.reduce((acc, m) => acc + m.proteinG, 0));
+    const carbsG = Math.round(meals.reduce((acc, m) => acc + m.carbsG, 0));
+    const fatG = Math.round(meals.reduce((acc, m) => acc + m.fatG, 0));
+    const sleep = sleepMap.get(day);
+    const metrics = metricMap.get(day);
+    const workout = workoutMap.get(day);
+    const dayPrayersMap = prayerMap.get(day) ?? {};
+    const prayers = scheduleTemplate.length
+      ? scheduleTemplate.map((p) => ({
+          name: p.name,
+          shortLabel: p.shortLabel,
+          hhmm: p.hhmm,
+          checkedIn: Boolean(dayPrayersMap[p.name]),
+        }))
+      : buildDefaultPrayers(dayPrayersMap);
+
+    const babInc = incidentMap.get(`${day}:bab_no_hp`);
+    const scrollInc = incidentMap.get(`${day}:scroll_under_30m`);
+
+    const baseDay: Omit<HealthHistoryDay, "hasAnyData"> = {
+      date: day,
+      smokingCount: Math.max(0, smokeCountMap.get(day) ?? 0),
+      smokingQuota,
+      smokeNote: smokeNoteMap.get(day) ?? "",
+      caloriesIn,
+      proteinG,
+      carbsG,
+      fatG,
+      meals,
+      waterMl: metrics?.waterMl ?? 0,
+      weightKg: metrics?.weightKg ?? null,
+      waistCm: metrics?.waistCm ?? null,
+      bedtimeHhmm: sleep?.bedtimeHhmm ?? "",
+      sleepMinutes: sleep?.durationMin ?? 0,
+      workoutMinutes: workout?.mins ?? 0,
+      workoutCalories: workout?.kcal ?? 0,
+      workoutCount: workout?.count ?? 0,
+      habits: {
+        morningWorkoutDone: Boolean(checkinMap.get(`${day}:morning_workout`)),
+        babClean:
+          babInc != null
+            ? babInc === "clean_day"
+            : Boolean(checkinMap.get(`${day}:bab_no_hp`)),
+        scrollClean:
+          scrollInc != null
+            ? scrollInc === "clean_day"
+            : Boolean(checkinMap.get(`${day}:scroll_under_30m`)),
+        nightFaceWash: Boolean(checkinMap.get(`${day}:face_wash_night`)),
+        nightBrushTeeth: Boolean(checkinMap.get(`${day}:brush_teeth_night`)),
+        sleepNoHp: Boolean(checkinMap.get(`${day}:sleep_no_hp`)),
+      },
+      prayers,
+    };
+
+    return {
+      ...baseDay,
+      hasAnyData: hasDayAnyHealthData(baseDay),
+    };
+  });
+
+  const baselineTdee =
+    profileRows?.[0]?.target_kcal ?? DEMO_DASHBOARD_SNAPSHOT.calories.baselineTdee;
+
+  return {
+    endIsoDate,
+    baselineTdee,
+    smokingQuota,
+    days,
+    summary: computeHealthWeeklySummary(days),
+  };
+}
+
+export async function saveHealthDayEdit(params: {
+  userId: string;
+  date: string;
+  smokingCount: number;
+  smokeNote?: string;
+  waterMl?: number | null;
+  weightKg?: number | null;
+  waistCm?: number | null;
+  bedtimeHhmm?: string;
+  habits: HealthHistoryDay["habits"];
+  prayers?: Array<{ name: PrayerStatusItem["name"]; checkedIn: boolean }>;
+}): Promise<void> {
+  const isoDate = normalizeWibIsoDate(params.date);
+  const targetSmoke = Math.max(0, Math.round(params.smokingCount));
+  const cleanNote = (params.smokeNote || "").trim().slice(0, 200);
+
+  const existingRange = await getHealthRangeSummary({
+    userId: params.userId,
+    endDate: isoDate,
+    daysCount: 1,
+    isDemo: false,
+  });
+  const existingDay = existingRange.days[0];
+
+  // 1. Reconcile smoking logs for target date without erasing intraday timestamps
+  const currentSmokeRows = await queryRows<{ id: string; count_delta: number }>(
+    `SELECT id, count_delta
+     FROM health.smoking_logs
+     WHERE user_id = $1
+       AND (logged_at AT TIME ZONE 'Asia/Jakarta')::date = $2::date
+     ORDER BY logged_at DESC`,
+    [params.userId, isoDate]
+  );
+  const currentSmokeTotal = Math.max(
+    0,
+    (currentSmokeRows || []).reduce((acc, r) => acc + r.count_delta, 0)
+  );
+  if (targetSmoke === 0 && (currentSmokeRows || []).length > 0) {
+    await queryRows(
+      `DELETE FROM health.smoking_logs
+       WHERE user_id = $1
+         AND (logged_at AT TIME ZONE 'Asia/Jakarta')::date = $2::date`,
+      [params.userId, isoDate]
+    );
+  } else {
+    const diff = targetSmoke - currentSmokeTotal;
+    if (diff !== 0) {
+      await insertSmokingLogs({
+        userId: params.userId,
+        entries: [
+          {
+            countDelta: diff,
+            triggerNote: cleanNote || "manual_edit",
+            loggedAt: new Date(`${isoDate}T12:00:00+07:00`),
+          },
+        ],
+      });
+    } else if (
+      targetSmoke > 0 &&
+      cleanNote &&
+      cleanNote !== (existingDay?.smokeNote ?? "") &&
+      currentSmokeRows?.[0]?.id
+    ) {
+      await queryRows(
+        `UPDATE health.smoking_logs SET trigger_note = $3 WHERE user_id = $1 AND id = $2`,
+        [params.userId, currentSmokeRows[0].id, cleanNote]
+      );
+    }
+  }
+
+  // 2. Habits (checkin-only habits upsert when true or previously recorded)
+  const checkinPairs: Array<[
+    "morning_workout" | "face_wash_night" | "brush_teeth_night" | "sleep_no_hp",
+    boolean,
+    boolean
+  ]> = [
+    [
+      "morning_workout",
+      params.habits.morningWorkoutDone,
+      existingDay?.habits.morningWorkoutDone ?? false,
+    ],
+    [
+      "face_wash_night",
+      params.habits.nightFaceWash,
+      existingDay?.habits.nightFaceWash ?? false,
+    ],
+    [
+      "brush_teeth_night",
+      params.habits.nightBrushTeeth,
+      existingDay?.habits.nightBrushTeeth ?? false,
+    ],
+    [
+      "sleep_no_hp",
+      params.habits.sleepNoHp,
+      existingDay?.habits.sleepNoHp ?? false,
+    ],
+  ];
+  for (const [action, nextVal, prevVal] of checkinPairs) {
+    if (nextVal !== prevVal || nextVal) {
+      await recordHabitCheckin({
+        userId: params.userId,
+        action,
+        completed: nextVal,
+        targetDate: isoDate,
+        source: "history_edit",
+      });
+    }
+  }
+
+  if (params.habits.babClean !== (existingDay?.habits.babClean ?? false)) {
+    await recordHabitIncidentStatus({
+      userId: params.userId,
+      habitSlug: "bab_no_hp",
+      status: params.habits.babClean ? "clean_day" : "relapsed",
+      occurredDate: isoDate,
+      source: "history_edit",
+    });
+  }
+  if (params.habits.scrollClean !== (existingDay?.habits.scrollClean ?? false)) {
+    await recordHabitIncidentStatus({
+      userId: params.userId,
+      habitSlug: "scroll_under_30m",
+      status: params.habits.scrollClean ? "clean_day" : "relapsed",
+      occurredDate: isoDate,
+      source: "history_edit",
+    });
+  }
+
+  // 3. Bedtime / Sleep
+  const bedtime = (params.bedtimeHhmm || "").trim();
+  if (/^\d{2}:\d{2}$/.test(bedtime)) {
+    const onTime = isBedtimeOnTime(bedtime);
+    await upsertSleepLog({
+      userId: params.userId,
+      sleepDate: isoDate,
+      bedtime: new Date(`${isoDate}T${bedtime}:00+07:00`),
+      durationMin: Math.max(existingDay?.sleepMinutes ?? 0, onTime ? 420 : 360),
+      onTime,
+    });
+  } else if (!bedtime && existingDay?.bedtimeHhmm) {
+    await queryRows(
+      `DELETE FROM health.sleep_logs WHERE user_id = $1 AND sleep_date = $2::date`,
+      [params.userId, isoDate]
+    );
+  }
+
+  // 4. Water & Body Metrics (preserve weight/waist on existing rows while updating water cleanly)
+  const prevWater = existingDay?.waterMl ?? 0;
+  const nextWater =
+    params.waterMl != null && Number.isFinite(params.waterMl)
+      ? Math.max(0, Math.round(params.waterMl))
+      : prevWater;
+  const weightChanged =
+    params.weightKg != null &&
+    Number.isFinite(params.weightKg) &&
+    params.weightKg > 0 &&
+    params.weightKg !== existingDay?.weightKg;
+  const waistChanged =
+    params.waistCm != null &&
+    Number.isFinite(params.waistCm) &&
+    params.waistCm > 0 &&
+    params.waistCm !== existingDay?.waistCm;
+
+  if (nextWater !== prevWater || weightChanged || waistChanged) {
+    if (nextWater !== prevWater) {
+      await queryRows(
+        `UPDATE health.body_metrics SET water_ml = 0 WHERE user_id = $1 AND recorded_date = $2::date`,
+        [params.userId, isoDate]
+      );
+    }
+    if ((nextWater > 0 && nextWater !== prevWater) || weightChanged || waistChanged) {
+      await recordBodyMetric({
+        userId: params.userId,
+        waterMl: nextWater !== prevWater ? nextWater : 0,
+        weightKg: weightChanged ? params.weightKg ?? undefined : undefined,
+        waistCm: waistChanged ? params.waistCm ?? undefined : undefined,
+        targetDate: isoDate,
+      });
+    }
+  }
+
+  // 5. Prayers (only persist changed or checked items so untouched days stay clean)
+  if (Array.isArray(params.prayers)) {
+    const prevMap = new Map(
+      (existingDay?.prayers || []).map((p) => [p.name, p.checkedIn])
+    );
+    for (const p of params.prayers) {
+      const prev = prevMap.get(p.name) ?? false;
+      if (p.checkedIn !== prev) {
+        await togglePrayerCheckin({
+          userId: params.userId,
+          prayerName: p.name,
+          checkedIn: p.checkedIn,
+          targetDate: isoDate,
+        });
+      }
+    }
+  }
 }
 
 // ============================================================================

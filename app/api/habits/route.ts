@@ -32,6 +32,8 @@ export async function POST(req: NextRequest) {
     waterMl?: number;
     weightKg?: number;
     waistCm?: number;
+    date?: string;
+    countDelta?: number;
   };
 
   if (!body.kind) {
@@ -50,6 +52,7 @@ export async function POST(req: NextRequest) {
       userId: session.userId,
       prayerName: body.prayerName,
       checkedIn: Boolean(body.checkedIn),
+      targetDate: body.date,
     });
     return NextResponse.json({ ok: true, isDemo: false });
   }
@@ -60,6 +63,7 @@ export async function POST(req: NextRequest) {
       waterMl: body.kind === "water_plus" ? body.waterMl || 250 : body.waterMl,
       weightKg: body.weightKg,
       waistCm: body.waistCm,
+      targetDate: body.date,
     });
     return NextResponse.json({ ok: true, isDemo: false });
   }
@@ -71,6 +75,8 @@ export async function POST(req: NextRequest) {
     bedtimeHhmm: body.bedtimeHhmm,
     triggerTag: body.triggerTag,
     source: "web",
+    targetDate: body.date,
+    countDelta: body.countDelta,
   });
   return NextResponse.json({ ok: true, isDemo: false });
 }

@@ -1,230 +1,64 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
   ArrowLeft,
-  ArrowRight,
-  Bell,
-  BookmarkPlus,
   Camera,
-  Check,
-  Flame,
   MessageSquare,
-  Moon,
-  Pencil,
-  Play,
-  Plus,
   RotateCcw,
-  ScanLine,
-  Sun,
-  X,
 } from "lucide-react";
 import { CielShell } from "@/components/CielShell";
 import { showCielToast } from "@/components/CielToast";
-import { EmptyState } from "@/components/EmptyState";
-import { MiniRing, PaceRing } from "@/components/PaceRing";
 import { ScrollTabs } from "@/components/ScrollTabs";
-import type { DashboardSnapshot, FoodLogRecord, SavedMealRecord } from "@/lib/types";
-
-type HealthView = "overview" | "scanner" | "craving";
-type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
-type ClarificationChoice = "light" | "rich";
-
-interface ScanResult {
-  title: string;
-  grams: number;
-  calories: number;
-  proteinG: number;
-  carbsG: number;
-  fatG: number;
-  fiberG: number;
-  hiddenCalorieQuestion?: string;
-}
-
-interface CareCheckItem {
-  id: string;
-  title: string;
-  cadence: string;
-  note: string;
-  dueDate?: string;
-  done: boolean;
-  agendaId?: string;
-}
-
-const DEFAULT_CARE_ITEMS: CareCheckItem[] = [
-  {
-    id: "care_scaling",
-    title: "Scaling Gigi (Dokter Gigi)",
-    cadence: "Tiap 6 bulan",
-    note: "Bersihkan karang gigi & cek kesehatan gusi (bisa pakai BPJS/klinik gigi terdekat).",
-    done: false,
-  },
-  {
-    id: "care_psikolog",
-    title: "Konsultasi Psikolog / Konseling",
-    cadence: "Sesuai kebutuhan",
-    note: "Jika overwhelmed/burnout: catat 3 pemicu utama & kondisi tidur/emosi 2 minggu terakhir sebelum sesi.",
-    done: false,
-  },
-  {
-    id: "care_eye",
-    title: "Cek Mata & Resep Kacamata",
-    cadence: "Tiap 12 bulan",
-    note: "Pastikan minus/silinder akurat untuk kerja depan layar seharian.",
-    done: false,
-  },
-  {
-    id: "care_mcu",
-    title: "Medical Check-Up Dasar",
-    cadence: "Tiap 12 bulan",
-    note: "Cek tensi, gula darah puasa, kolesterol, dan asam urat.",
-    done: false,
-  },
-  {
-    id: "care_hygiene",
-    title: "Ganti Sprei & Potong Kuku",
-    cadence: "Mingguan",
-    note: "Menjaga kulit wajah lebih bersih & tidur lebih nyenyak.",
-    done: false,
-  },
-];
-
-const DEFAULT_SCAN_PREVIEW: ScanResult = {
-  title: "Nasi 150g + Ayam Bakar Dada + Tumis Kangkung + Es Teh Tawar",
-  grams: 380,
-  calories: 565,
-  proteinG: 42,
-  carbsG: 64,
-  fatG: 14,
-  fiberG: 6,
-  hiddenCalorieQuestion:
-    "Kangkungnya ditumis berminyak banget gak, dan es tehnya tawar atau manis?",
-};
-
-const CRAVING_TRIGGERS = [
-  "Stres Kerja",
-  "Bosan / Bengong",
-  "Habis Makan",
-  "Begadang > 23:00",
-] as const;
-
-const CRAVING_HEATMAP_21: Array<boolean | null> = [
-  true, true, false, true, true, true, true,
-  true, false, true, true, true, true, true,
-  true, true, true, true, null, null, null,
-];
-
-const DEFAULT_BAB_14D = [
-  true, true, false, true, true, true, true,
-  false, true, true, true, true, false, true,
-];
-const DEFAULT_SCROLL_14D = [
-  true, false, true, true, false, true, true,
-  true, false, true, false, true, true, true,
-];
-
-const DEMO_WORKOUT: NonNullable<DashboardSnapshot["latestWorkout"]> = {
-  id: "demo_wo_1",
-  sportType: "Run",
-  title: "Lari Pagi · Outdoor Run",
-  durationSec: 1874,
-  distanceKm: 5.2,
-  avgHr: 152,
-  caloriesBurned: 320,
-  startedAt: "",
-  source: "manual",
-};
-
-function formatCountdown(sec: number): string {
-  const safe = Math.max(0, sec);
-  const mm = String(Math.floor(safe / 60)).padStart(2, "0");
-  const ss = String(safe % 60).padStart(2, "0");
-  return `${mm}:${ss}`;
-}
-
-function formatWorkoutDurationAndPace(durationSec: number, distanceKm: number): string {
-  const safeSec = Math.max(0, Math.round(durationSec));
-  const hrs = Math.floor(safeSec / 3600);
-  const mins = Math.floor((safeSec % 3600) / 60);
-  const secs = safeSec % 60;
-  const durStr =
-    hrs > 0
-      ? `${hrs}j ${String(mins).padStart(2, "0")}m`
-      : `${mins}m ${String(secs).padStart(2, "0")}s`;
-
-  if (distanceKm <= 0 || safeSec <= 0) return durStr;
-  const paceSec = Math.round(safeSec / distanceKm);
-  const pMin = Math.floor(paceSec / 60);
-  const pSec = String(paceSec % 60).padStart(2, "0");
-  return `${durStr} (${pMin}'${pSec}")`;
-}
-
-function formatWorkoutTimeLabel(startedAt: string): string {
-  if (!startedAt) return "Synced 06:42";
-  const dt = new Date(startedAt);
-  if (Number.isNaN(dt.getTime())) return "Synced";
-  const hhmm = new Intl.DateTimeFormat("id-ID", {
-    timeZone: "Asia/Jakarta",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(dt);
-  return `Synced ${hhmm}`;
-}
-
-function formatWorkoutSourceBadge(source: string): string {
-  const s = source.toLowerCase();
-  if (s === "strava") return "Strava Live";
-  if (s === "manual") return "Manual Log";
-  if (s === "huawei" || s === "watch") return "Smartwatch";
-  return source || "Synced";
-}
-
-function getTkpiBreakdown(
-  preview: ScanResult,
-  choice: ClarificationChoice
-): Array<{ name: string; kcal: number }> {
-  const lower = preview.title.toLowerCase();
-  const extraOil = choice === "rich" ? 90 : 0;
-  const extraDrink = choice === "rich" ? 60 : 0;
-
-  if (lower.includes("ayam bakar") || preview.calories === 565) {
-    return [
-      { name: "Nasi Putih (1.5 centong / 150g)", kcal: 195 },
-      { name: "Ayam Bakar Dada Tanpa Kulit", kcal: 245 },
-      { name: "Tumis Kangkung + Sambal", kcal: 125 + extraOil },
-      { name: choice === "rich" ? "Es Teh Manis (Gula)" : "Es Teh Tawar", kcal: extraDrink },
-    ];
-  }
-
-  const proteinKcal = Math.round(preview.proteinG * 4);
-  const carbsKcal = Math.round(preview.carbsG * 4) + extraDrink;
-  const remaining = Math.max(0, preview.calories + extraOil + extraDrink - proteinKcal - carbsKcal);
-  return [
-    { name: `Komponen Utama (${preview.grams}g)`, kcal: carbsKcal },
-    { name: `Sumber Protein (${preview.proteinG}g)`, kcal: proteinKcal },
-    { name: choice === "rich" ? "Minyak / Saus / Gula Ekstra" : "Lemak & Serat Alami", kcal: remaining },
-  ];
-}
+import {
+  HealthCaloriesTab,
+} from "@/components/health/HealthCaloriesTab";
+import {
+  HealthChecklistTab,
+  type QuickWorkoutInput,
+} from "@/components/health/HealthChecklistTab";
+import {
+  type DayEditDraft,
+  HealthReportTab,
+} from "@/components/health/HealthReportTab";
+import {
+  type CareCheckItem,
+  type ClarificationChoice,
+  DEFAULT_BAB_14D,
+  DEFAULT_CARE_ITEMS,
+  DEFAULT_SCROLL_14D,
+  type HealthView,
+  type MealSlot,
+  type ScanResult,
+} from "@/components/health/health-utils";
+import {
+  buildDemoHealthHistory,
+  computeHealthWeeklySummary,
+  hasDayAnyHealthData,
+  isBedtimeOnTime,
+  shiftWibIsoDate,
+} from "@/lib/health-report";
+import { getWibParts } from "@/lib/time-theme";
+import type {
+  DashboardSnapshot,
+  FoodLogRecord,
+  HealthHistoryDay,
+  HealthWeeklySummary,
+  PrayerStatusItem,
+  SavedMealRecord,
+} from "@/lib/types";
 
 export default function HealthPage() {
+  const [todayIso] = useState<string>(() => getWibParts().isoDate);
   const [view, setView] = useState<HealthView>("overview");
   const [snap, setSnap] = useState<DashboardSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
-  const [selectedSlot, setSelectedSlot] = useState<MealSlot>("lunch");
-  const [mealQuery, setMealQuery] = useState("Nasi 150g + Ayam Bakar Dada + Kangkung");
-  const [scanImage, setScanImage] = useState("");
-  const [scanMime, setScanMime] = useState("image/jpeg");
-  const [scanning, setScanning] = useState(false);
-  const [scanPreview, setScanPreview] = useState<ScanResult>(DEFAULT_SCAN_PREVIEW);
-  const [clarification, setClarification] = useState<ClarificationChoice>("light");
-
-  const [cravingSec, setCravingSec] = useState(0);
-  const [selectedTrigger, setSelectedTrigger] = useState<string>("Habis Makan");
+  // Today habits UI state (hydrated from dashboard snapshot)
+  const [showPrayerStrip, setShowPrayerStrip] = useState(true);
   const [babCheckedToday, setBabCheckedToday] = useState(false);
   const [scrollCheckedToday, setScrollCheckedToday] = useState(false);
   const [sleepCheckedToday, setSleepCheckedToday] = useState(false);
@@ -233,39 +67,40 @@ export default function HealthPage() {
   const [nightBrushTeeth, setNightBrushTeeth] = useState(false);
   const [sleepNoHp, setSleepNoHp] = useState(false);
   const [morningWorkoutDone, setMorningWorkoutDone] = useState(false);
-  const [cravingHoldBonus, setCravingHoldBonus] = useState(0);
   const [careItems, setCareItems] = useState<CareCheckItem[]>(DEFAULT_CARE_ITEMS);
-  const [careAdding, setCareAdding] = useState(false);
-  const [careTitle, setCareTitle] = useState("");
-  const [careCadence, setCareCadence] = useState("Rutin / Sekali");
-  const [careDueDate, setCareDueDate] = useState("");
-  const [careNote, setCareNote] = useState("");
 
-  const [editingWeight, setEditingWeight] = useState(false);
-  const [weightInput, setWeightInput] = useState("71.4");
+  // Calories / Scanner state (empty bar + progressive preview)
+  const [selectedSlot, setSelectedSlot] = useState<MealSlot>("lunch");
+  const [mealQuery, setMealQuery] = useState("");
+  const [quickMealText, setQuickMealText] = useState("");
+  const [quickMealBusy, setQuickMealBusy] = useState(false);
+  const [scanImage, setScanImage] = useState("");
+  const [scanMime, setScanMime] = useState("image/jpeg");
+  const [scanning, setScanning] = useState(false);
+  const [scanPreview, setScanPreview] = useState<ScanResult | null>(null);
+  const [clarification, setClarification] = useState<ClarificationChoice>("light");
   const [savingFavorite, setSavingFavorite] = useState(false);
   const [loggingSavedMealId, setLoggingSavedMealId] = useState<string | null>(null);
 
-  const [workoutFormOpen, setWorkoutFormOpen] = useState(false);
-  const [woSportType, setWoSportType] = useState("Run");
-  const [woTitle, setWoTitle] = useState("");
-  const [woDurationMin, setWoDurationMin] = useState("30");
-  const [woDistanceKm, setWoDistanceKm] = useState("3.5");
-  const [woCaloriesBurned, setWoCaloriesBurned] = useState("250");
-  const [woAvgHr, setWoAvgHr] = useState("145");
-  const [savingWorkout, setSavingWorkout] = useState(false);
+  // Report & History state
+  const [historyEndDate, setHistoryEndDate] = useState<string>(() => getWibParts().isoDate);
+  const [historyDays, setHistoryDays] = useState<HealthHistoryDay[]>(() =>
+    buildDemoHealthHistory(getWibParts().isoDate, 7)
+  );
+  const [historySummary, setHistorySummary] = useState<HealthWeeklySummary>(() =>
+    computeHealthWeeklySummary(buildDemoHealthHistory(getWibParts().isoDate, 7))
+  );
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [selectedReportDate, setSelectedReportDate] = useState<string>(
+    () => getWibParts().isoDate
+  );
+  const [savingDay, setSavingDay] = useState(false);
 
   const [wibDateLabel, setWibDateLabel] = useState("Hari Ini · WIB");
-  const [notice, setNotice] = useState("");
-  const scannerInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!notice) return;
-    showCielToast({
-      message: notice,
-      tone: /gagal|error|habis|peringatan/i.test(notice) ? "coral" : "sage",
-    });
-  }, [notice]);
+  const toast = useCallback((message: string, tone: "sage" | "coral" | "amber" = "sage") => {
+    showCielToast({ message, tone });
+  }, []);
 
   const fetchDashboard = useCallback(async () => {
     setLoading(true);
@@ -275,22 +110,16 @@ export default function HealthPage() {
       if (!res.ok) throw new Error("Failed");
       const d = (await res.json()) as DashboardSnapshot;
       setSnap(d);
-      setWeightInput(String(d.calories.weightKg));
-      if (typeof d.habits.nightFaceWash === "boolean") {
-        setNightFaceWash(d.habits.nightFaceWash);
-      }
-      if (typeof d.habits.nightBrushTeeth === "boolean") {
-        setNightBrushTeeth(d.habits.nightBrushTeeth);
-      }
-      if (typeof d.habits.sleepNoHp === "boolean") {
-        setSleepNoHp(d.habits.sleepNoHp);
-      }
-      if (typeof d.habits.morningWorkoutDone === "boolean") {
-        setMorningWorkoutDone(d.habits.morningWorkoutDone);
-      }
+      setBabCheckedToday(Boolean(d.habits.bab14d?.at(-1)));
+      setScrollCheckedToday(Boolean(d.habits.scroll14d?.at(-1)));
+      setNightFaceWash(Boolean(d.habits.nightFaceWash));
+      setNightBrushTeeth(Boolean(d.habits.nightBrushTeeth));
+      setSleepNoHp(Boolean(d.habits.sleepNoHp));
+      setMorningWorkoutDone(Boolean(d.habits.morningWorkoutDone));
       if (d.habits.bedtimeHhmm) {
         setBedtimeInput(d.habits.bedtimeHhmm);
       }
+      setSleepCheckedToday(d.habits.sleepMinutes > 0 || Boolean(d.habits.bedtimeHhmm));
     } catch {
       setLoadError(true);
     } finally {
@@ -298,9 +127,43 @@ export default function HealthPage() {
     }
   }, []);
 
+  const fetchHistory = useCallback(
+    async (endDate: string, preserveSelection = true) => {
+      setHistoryLoading(true);
+      try {
+        const res = await fetch(
+          `/api/health/history?end=${encodeURIComponent(endDate)}&days=7`
+        );
+        if (!res.ok) throw new Error("Failed");
+        const json = (await res.json()) as {
+          days?: HealthHistoryDay[];
+          summary?: HealthWeeklySummary;
+        };
+        if (Array.isArray(json.days) && json.days.length > 0) {
+          setHistoryDays(json.days);
+          setHistorySummary(
+            json.summary ?? computeHealthWeeklySummary(json.days)
+          );
+          if (
+            !preserveSelection ||
+            !json.days.some((d) => d.date === selectedReportDate)
+          ) {
+            setSelectedReportDate(json.days[0].date);
+          }
+        }
+      } catch {
+        // Keep current client state cleanly if transient error occurs
+      } finally {
+        setHistoryLoading(false);
+      }
+    },
+    [selectedReportDate]
+  );
+
   useEffect(() => {
-    fetchDashboard();
-  }, [fetchDashboard]);
+    void fetchDashboard();
+    void fetchHistory(todayIso, true);
+  }, [fetchDashboard, fetchHistory, todayIso]);
 
   useEffect(() => {
     const formatted = new Intl.DateTimeFormat("id-ID", {
@@ -312,31 +175,18 @@ export default function HealthPage() {
     }).format(new Date());
     setWibDateLabel(formatted);
 
-    if (window.location.hash === "#craving") {
-      setView("craving");
-    } else if (window.location.hash === "#scanner") {
-      setView("scanner");
+    if (window.location.hash === "#scanner") {
+      setView("calories");
+    } else if (window.location.hash === "#report") {
+      setView("report");
+    } else if (window.location.hash === "#craving") {
+      setView("overview");
     }
 
     try {
-      const todayKey = `ciel_night_routine_${new Date().toISOString().slice(0, 10)}`;
-      const savedNight = window.localStorage.getItem(todayKey);
-      if (savedNight) {
-        const parsed = JSON.parse(savedNight) as {
-          face?: boolean;
-          teeth?: boolean;
-          noHp?: boolean;
-          workout?: boolean;
-          bedtime?: string;
-          sleepOk?: boolean;
-        };
-        if (typeof parsed.face === "boolean") setNightFaceWash(parsed.face);
-        if (typeof parsed.teeth === "boolean") setNightBrushTeeth(parsed.teeth);
-        if (typeof parsed.noHp === "boolean") setSleepNoHp(parsed.noHp);
-        if (typeof parsed.workout === "boolean") setMorningWorkoutDone(parsed.workout);
-        if (typeof parsed.bedtime === "string" && parsed.bedtime) setBedtimeInput(parsed.bedtime);
-        if (typeof parsed.sleepOk === "boolean") setSleepCheckedToday(parsed.sleepOk);
-      }
+      const savedPrayerPref = window.localStorage.getItem("ciel_health_show_prayer_v1");
+      if (savedPrayerPref === "0") setShowPrayerStrip(false);
+
       const savedCare = window.localStorage.getItem("ciel_care_items_v1");
       if (savedCare) {
         const parsedCare = JSON.parse(savedCare) as CareCheckItem[];
@@ -349,491 +199,149 @@ export default function HealthPage() {
     }
   }, []);
 
-  useEffect(() => {
-    if (cravingSec <= 0) return;
-    const id = setInterval(() => {
-      setCravingSec((s) => (s > 1 ? s - 1 : 0));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [cravingSec]);
-
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(""), 4200);
-    return () => clearTimeout(t);
-  }, [notice]);
-
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setEditingWeight(false);
-        setWorkoutFormOpen(false);
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  const clarificationDelta =
-    clarification === "rich"
-      ? { calories: 150, carbsG: 20, fatG: 10 }
-      : { calories: 0, carbsG: 0, fatG: 0 };
-
-  const effectivePreview: ScanResult = {
-    ...scanPreview,
-    calories: scanPreview.calories + clarificationDelta.calories,
-    carbsG: Number((scanPreview.carbsG + clarificationDelta.carbsG).toFixed(1)),
-    fatG: Number((scanPreview.fatG + clarificationDelta.fatG).toFixed(1)),
-  };
-
-  function handleImageSelected(file: File | undefined, isOcrLabel = false) {
-    if (!file) return;
-    setScanMime(file.type || "image/jpeg");
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = String(reader.result || "");
-      setScanImage(result);
-      if (isOcrLabel) {
-        setMealQuery("Tabel Gizi Kemasan (OCR)");
-        void runScan(1, false, { text: "Tabel Gizi Kemasan (OCR)", image: result, mime: file.type || "image/jpeg" });
-      }
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function applyLoggedMealToState(meal: {
-    id?: string;
-    title: string;
-    grams: number;
-    calories: number;
-    proteinG: number;
-    carbsG: number;
-    fatG: number;
-    fiberG: number;
-    source: string;
-    slot: MealSlot;
-    loggedAt?: string;
-  }) {
-    setSnap((prev) => {
-      if (!prev) return prev;
-      const nextCaloriesIn = prev.calories.caloriesIn + meal.calories;
-      const newMeal: FoodLogRecord = {
-        id: meal.id || `meal_${Date.now()}`,
-        mealSlot: meal.slot,
-        title: meal.title,
-        grams: meal.grams,
-        calories: meal.calories,
-        proteinG: meal.proteinG,
-        carbsG: meal.carbsG,
-        fatG: meal.fatG,
-        fiberG: meal.fiberG,
-        tkpiVerified: true,
-        source: meal.source,
-        loggedAt: meal.loggedAt || new Date().toISOString(),
-      };
-      return {
-        ...prev,
-        calories: {
-          ...prev.calories,
-          caloriesIn: nextCaloriesIn,
-          proteinG: Math.round(prev.calories.proteinG + meal.proteinG),
-          carbsG: Math.round(prev.calories.carbsG + meal.carbsG),
-          fatG: Math.round(prev.calories.fatG + meal.fatG),
-          fiberG: Math.round(prev.calories.fiberG + meal.fiberG),
-          netDelta: nextCaloriesIn - (prev.calories.baselineTdee + prev.calories.stravaBurn),
-        },
-        mealsToday: [...prev.mealsToday, newMeal],
-      };
-    });
-  }
-
-  async function runScan(
-    multiplier: 1 | 0.5,
-    saveToLog: boolean,
-    override?: { text?: string; image?: string; mime?: string }
+  function updateHistoryDaysClient(
+    updater: (prevDays: HealthHistoryDay[]) => HealthHistoryDay[]
   ) {
-    setScanning(true);
-    try {
-      const textPayload = override?.text ?? mealQuery;
-      const imgPayload = override?.image ?? scanImage;
-      const mimePayload = override?.mime ?? scanMime;
-
-      const res = await fetch("/api/scan-meal", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: textPayload,
-          imageBase64: imgPayload || undefined,
-          imageMimeType: mimePayload,
-          mealSlot: selectedSlot,
-          multiplier,
-          saveToLog,
-          byokGeminiKey: window.localStorage.getItem("ciel_byok_gemini") || undefined,
-        }),
-      });
-      const json = (await res.json()) as {
-        estimate?: ScanResult;
-        softQuotaWarning?: string;
-      };
-      if (json.estimate) {
-        setScanPreview(json.estimate);
-        if (saveToLog) {
-          const extraCal = multiplier === 1 ? clarificationDelta.calories : 0;
-          const extraCarbs = multiplier === 1 ? clarificationDelta.carbsG : 0;
-          const extraFat = multiplier === 1 ? clarificationDelta.fatG : 0;
-          const loggedCal = json.estimate.calories + extraCal;
-          applyLoggedMealToState({
-            title: json.estimate.title,
-            grams: json.estimate.grams,
-            calories: loggedCal,
-            proteinG: json.estimate.proteinG,
-            carbsG: json.estimate.carbsG + extraCarbs,
-            fatG: json.estimate.fatG + extraFat,
-            fiberG: json.estimate.fiberG,
-            source: imgPayload ? "scanner" : "web",
-            slot: selectedSlot,
-          });
-          setNotice(
-            `Dicatat (${selectedSlot}): ${json.estimate.title} (+${loggedCal} kcal · P ${json.estimate.proteinG}g)`
-          );
-        } else {
-          setNotice(`Estimasi TKPI selesai: ${json.estimate.calories} kcal`);
-        }
-      }
-      if (json.softQuotaWarning) setNotice(json.softQuotaWarning);
-    } catch {
-      setNotice("Gagal menghubungi scanner. Coba lagi sebentar.");
-    } finally {
-      setScanning(false);
-    }
-  }
-
-  async function handleSaveFavorite(previewToSave: ScanResult = effectivePreview) {
-    if (!snap || savingFavorite) return;
-    const title = previewToSave.title.trim();
-    const exists = snap.savedMeals.some(
-      (m) => m.title.toLowerCase() === title.toLowerCase()
-    );
-    if (exists) {
-      setNotice("Menu ini sudah tersimpan di Favorit (0 Token).");
-      return;
-    }
-    setSavingFavorite(true);
-    try {
-      const res = await fetch("/api/saved-meals", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          calories: previewToSave.calories,
-          proteinG: previewToSave.proteinG,
-          carbsG: previewToSave.carbsG,
-          fatG: previewToSave.fatG,
-          fiberG: previewToSave.fiberG,
-        }),
-      });
-      const json = (await res.json()) as {
-        ok?: boolean;
-        savedMeal?: SavedMealRecord;
-        error?: string;
-      };
-      if (!res.ok || !json.savedMeal) {
-        setNotice(json.error || "Gagal menyimpan menu ke Favorit.");
-        return;
-      }
-      const savedMeal = json.savedMeal;
-      setSnap((prev) =>
-        prev
-          ? {
-              ...prev,
-              savedMeals: [savedMeal, ...prev.savedMeals],
-            }
-          : prev
-      );
-      setNotice(`"${savedMeal.title}" disimpan ke Favorit (0 Token AI).`);
-    } catch {
-      setNotice("Gagal menyimpan menu ke Favorit.");
-    } finally {
-      setSavingFavorite(false);
-    }
-  }
-
-  async function handleOneTapSavedMeal(m: SavedMealRecord, logImmediately: boolean) {
-    setMealQuery(m.title);
-    setClarification("light");
-    setScanPreview({
-      title: m.title,
-      grams: 320,
-      calories: m.calories,
-      proteinG: m.proteinG,
-      carbsG: m.carbsG,
-      fatG: m.fatG,
-      fiberG: m.fiberG,
+    setHistoryDays((prev) => {
+      const next = updater(prev);
+      setHistorySummary(computeHealthWeeklySummary(next));
+      return next;
     });
-
-    if (!logImmediately) {
-      setNotice(`Menu favorit dimuat (0 Token AI): ${m.calories} kcal.`);
-      return;
-    }
-
-    if (loggingSavedMealId) return;
-    setLoggingSavedMealId(m.id);
-    try {
-      const res = await fetch("/api/saved-meals", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "log_saved_meal",
-          savedMealId: m.id,
-          mealSlot: selectedSlot,
-        }),
-      });
-      const json = (await res.json()) as {
-        ok?: boolean;
-        foodLog?: FoodLogRecord;
-        error?: string;
-      };
-      if (!res.ok || !json.ok) {
-        setNotice(json.error || "Gagal mencatat menu favorit.");
-        return;
-      }
-
-      const logged = json.foodLog;
-      applyLoggedMealToState({
-        id: logged?.id,
-        title: logged?.title ?? m.title,
-        grams: logged?.grams ?? 320,
-        calories: logged?.calories ?? m.calories,
-        proteinG: logged?.proteinG ?? m.proteinG,
-        carbsG: logged?.carbsG ?? m.carbsG,
-        fatG: logged?.fatG ?? m.fatG,
-        fiberG: logged?.fiberG ?? m.fiberG,
-        source: logged?.source ?? "saved_meal",
-        slot: logged?.mealSlot ?? selectedSlot,
-        loggedAt: logged?.loggedAt,
-      });
-      setSnap((prev) =>
-        prev
-          ? {
-              ...prev,
-              savedMeals: prev.savedMeals.map((s) =>
-                s.id === m.id ? { ...s, useCount: s.useCount + 1 } : s
-              ),
-            }
-          : prev
-      );
-      setNotice(`Log 1x (0 Token): ${m.title} (+${logged?.calories ?? m.calories} kcal)`);
-    } catch {
-      setNotice("Gagal menghubungi server untuk Log 1x.");
-    } finally {
-      setLoggingSavedMealId(null);
-    }
   }
 
-  async function handleLogWorkout(e: React.FormEvent) {
-    e.preventDefault();
-    if (!snap || savingWorkout) return;
-    const durationMin = Math.max(1, Number(woDurationMin) || 30);
-    const distanceKm = Math.max(0, Number(woDistanceKm) || 0);
-    const caloriesBurned = Math.max(1, Math.round(Number(woCaloriesBurned) || 250));
-    const parsedHr = woAvgHr.trim() ? Math.round(Number(woAvgHr)) : null;
-    const avgHr = parsedHr && parsedHr > 0 ? parsedHr : null;
-    const title = woTitle.trim() || `${woSportType} · Latihan`;
-
-    setSavingWorkout(true);
-    try {
-      const res = await fetch("/api/workouts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sportType: woSportType,
-          title,
-          durationMin,
-          distanceKm,
-          caloriesBurned,
-          avgHr,
-        }),
-      });
-      const json = (await res.json()) as {
-        ok?: boolean;
-        workout?: NonNullable<DashboardSnapshot["latestWorkout"]>;
-        error?: string;
-      };
-      if (!res.ok || !json.workout) {
-        setNotice(json.error || "Gagal mencatat olahraga.");
-        return;
-      }
-      const savedWorkout = json.workout;
-      setSnap((prev) => {
-        if (!prev) return prev;
-        const nextStravaBurn = prev.calories.stravaBurn + savedWorkout.caloriesBurned;
-        const nextNetDelta =
-          prev.calories.caloriesIn - (prev.calories.baselineTdee + nextStravaBurn);
-        return {
-          ...prev,
-          latestWorkout: savedWorkout,
-          calories: {
-            ...prev.calories,
-            stravaBurn: nextStravaBurn,
-            netDelta: nextNetDelta,
-          },
-        };
-      });
-      setWoTitle("");
-      setWorkoutFormOpen(false);
-      setNotice(
-        `Olahraga dicatat: ${savedWorkout.title} (+${savedWorkout.caloriesBurned} kcal burn)`
-      );
-    } catch {
-      setNotice("Gagal menghubungi server untuk mencatat olahraga.");
-    } finally {
-      setSavingWorkout(false);
-    }
-  }
-
-  async function addWater250() {
-    if (!snap) return;
-    setSnap({
-      ...snap,
-      calories: { ...snap.calories, waterMl: snap.calories.waterMl + 250 },
-    });
-    await fetch("/api/habits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "water_plus", waterMl: 250 }),
-    }).catch(() => {});
-    setNotice("+250 ml air minum dicatat (0 token).");
-  }
-
-  async function saveWeight(e: React.FormEvent) {
-    e.preventDefault();
-    const w = Number(weightInput);
-    if (!w || !snap) return;
-    setSnap({ ...snap, calories: { ...snap.calories, weightKg: w } });
-    setEditingWeight(false);
-    await fetch("/api/habits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "body_metric", weightKg: w }),
-    }).catch(() => {});
-    setNotice(`Berat badan ${w} kg dicatat untuk kalibrasi Adaptive TDEE.`);
-  }
-
-  async function triggerCravingLog(startTimer: boolean, tag = "web_timer") {
-    if (startTimer) setCravingSec(180);
-    if (!startTimer) setCravingHoldBonus((c) => c + 1);
-    await fetch("/api/habits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "craving", triggerTag: tag }),
-    }).catch(() => {});
-    setNotice(
-      startTimer
-        ? "Timer distraksi 3 menit aktif — napas 4-4-6."
-        : `Berhasil hold rokok (${tag})! Streak aman.`
+  function syncTodayHistoryPatch(
+    patchFn: (day: HealthHistoryDay) => Omit<HealthHistoryDay, "hasAnyData">
+  ) {
+    updateHistoryDaysClient((prev) =>
+      prev.map((day) => {
+        if (day.date !== todayIso) return day;
+        const patched = patchFn(day);
+        return { ...patched, hasAnyData: hasDayAnyHealthData(patched) };
+      })
     );
   }
 
-  async function handleSmokingPlus() {
+  function handleToggleShowPrayer() {
+    setShowPrayerStrip((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("ciel_health_show_prayer_v1", next ? "1" : "0");
+      } catch {
+        // ignore storage error
+      }
+      return next;
+    });
+  }
+
+  async function handleSmokingAdjust(delta: -1 | 1) {
     if (!snap) return;
+    const nextSmoking = Math.max(0, snap.habits.smokingToday + delta);
+    if (nextSmoking === snap.habits.smokingToday) return;
+
     setSnap({
       ...snap,
       habits: {
         ...snap.habits,
-        smokingToday: snap.habits.smokingToday + 1,
+        smokingToday: nextSmoking,
       },
     });
+    syncTodayHistoryPatch((d) => ({ ...d, smokingCount: nextSmoking }));
+
     await fetch("/api/habits", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "smoking_plus" }),
+      body: JSON.stringify({ kind: "smoking_plus", countDelta: delta }),
     }).catch(() => {});
-    setNotice("Log +1 batang dicatat.");
-  }
 
-  async function handleScrollClean() {
-    if (!snap) return;
-    const base14d = snap.habits.scroll14d || DEFAULT_SCROLL_14D;
-    const updated14d = [...base14d.slice(0, -1), true];
-    setSnap({
-      ...snap,
-      habits: {
-        ...snap.habits,
-        scrollCleanDays: scrollCheckedToday
-          ? snap.habits.scrollCleanDays
-          : Math.min(7, snap.habits.scrollCleanDays + 1),
-        scroll14d: updated14d,
-      },
-    });
-    setScrollCheckedToday(true);
-    await fetch("/api/habits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "scroll_clean" }),
-    }).catch(() => {});
-    setNotice("Check-in Scroll < 30m dicatat.");
-  }
-
-  function saveLocalNightState(patch: {
-    face?: boolean;
-    teeth?: boolean;
-    noHp?: boolean;
-    workout?: boolean;
-    bedtime?: string;
-    sleepOk?: boolean;
-  }) {
-    try {
-      const todayKey = `ciel_night_routine_${new Date().toISOString().slice(0, 10)}`;
-      window.localStorage.setItem(
-        todayKey,
-        JSON.stringify({
-          face: patch.face ?? nightFaceWash,
-          teeth: patch.teeth ?? nightBrushTeeth,
-          noHp: patch.noHp ?? sleepNoHp,
-          workout: patch.workout ?? morningWorkoutDone,
-          bedtime: patch.bedtime ?? bedtimeInput,
-          sleepOk: patch.sleepOk ?? sleepCheckedToday,
-        })
+    if (nextSmoking > snap.habits.smokingQuota) {
+      toast(
+        `OVER +${nextSmoking - snap.habits.smokingQuota} btg (${nextSmoking}/${snap.habits.smokingQuota})`,
+        "coral"
       );
-    } catch {
-      // ignore storage error
+    } else {
+      toast(
+        delta > 0
+          ? `Rokok dicatat (${nextSmoking}/${snap.habits.smokingQuota} btg).`
+          : `Rokok dikurangi jadi ${nextSmoking}/${snap.habits.smokingQuota} btg.`
+      );
     }
   }
 
-  async function handleBabClean() {
+  async function handleTogglePrayer(prayer: PrayerStatusItem) {
     if (!snap) return;
+    const nextVal = !prayer.checkedIn;
+    const nextPrayers = snap.habits.prayers.map((p) =>
+      p.name === prayer.name ? { ...p, checkedIn: nextVal } : p
+    );
+    setSnap({
+      ...snap,
+      habits: { ...snap.habits, prayers: nextPrayers },
+    });
+    syncTodayHistoryPatch((d) => ({ ...d, prayers: nextPrayers }));
+
+    await fetch("/api/habits", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        kind: "prayer",
+        prayerName: prayer.name,
+        checkedIn: nextVal,
+      }),
+    }).catch(() => {});
+  }
+
+  async function handleToggleBabClean() {
+    if (!snap) return;
+    const nextVal = !babCheckedToday;
     const base14d = snap.habits.bab14d || DEFAULT_BAB_14D;
-    const updated14d = [...base14d.slice(0, -1), true];
+    const updated14d = [...base14d.slice(0, -1), nextVal];
+    setBabCheckedToday(nextVal);
     setSnap({
       ...snap,
       habits: {
         ...snap.habits,
-        babCleanDays: babCheckedToday
-          ? snap.habits.babCleanDays
-          : Math.min(7, snap.habits.babCleanDays + 1),
+        babCleanDays: updated14d.slice(-7).filter(Boolean).length,
         bab14d: updated14d,
       },
     });
-    setBabCheckedToday(true);
+    syncTodayHistoryPatch((d) => ({
+      ...d,
+      habits: { ...d.habits, babClean: nextVal },
+    }));
+
     await fetch("/api/habits", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "bab_clean" }),
+      body: JSON.stringify({ kind: "bab_clean", completed: nextVal }),
     }).catch(() => {});
-    setNotice("Check-in bersih hari ini dicatat (BAB tanpa HP).");
+    toast(nextVal ? "BAB tanpa HP dicatat." : "Checklist BAB tanpa HP dibatalkan.");
   }
 
-  async function handleSleepClean(customBedtime?: string) {
-    const resolvedTime = customBedtime || bedtimeInput || "22:30";
-    setBedtimeInput(resolvedTime);
-    setSleepCheckedToday(true);
-    saveLocalNightState({ bedtime: resolvedTime, sleepOk: true });
+  async function handleToggleScrollClean() {
+    if (!snap) return;
+    const nextVal = !scrollCheckedToday;
+    const base14d = snap.habits.scroll14d || DEFAULT_SCROLL_14D;
+    const updated14d = [...base14d.slice(0, -1), nextVal];
+    setScrollCheckedToday(nextVal);
+    setSnap({
+      ...snap,
+      habits: {
+        ...snap.habits,
+        scrollCleanDays: updated14d.slice(-7).filter(Boolean).length,
+        scroll14d: updated14d,
+      },
+    });
+    syncTodayHistoryPatch((d) => ({
+      ...d,
+      habits: { ...d.habits, scrollClean: nextVal },
+    }));
+
     await fetch("/api/habits", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "sleep_clean", bedtimeHhmm: resolvedTime }),
+      body: JSON.stringify({ kind: "scroll_clean", completed: nextVal }),
     }).catch(() => {});
-    setNotice(`Jam tidur ${resolvedTime} WIB dicatat!`);
+    toast(nextVal ? "Scroll < 30m dicatat." : "Checklist Scroll < 30m dibatalkan.");
   }
 
   async function handleToggleDailyHabit(
@@ -847,21 +355,25 @@ export default function HealthPage() {
       step === "face_wash_night"
         ? nextFace
         : step === "brush_teeth_night"
-        ? nextTeeth
-        : step === "sleep_no_hp"
-        ? nextNoHp
-        : nextWorkout;
+          ? nextTeeth
+          : step === "sleep_no_hp"
+            ? nextNoHp
+            : nextWorkout;
 
     setNightFaceWash(nextFace);
     setNightBrushTeeth(nextTeeth);
     setSleepNoHp(nextNoHp);
     setMorningWorkoutDone(nextWorkout);
-    saveLocalNightState({
-      face: nextFace,
-      teeth: nextTeeth,
-      noHp: nextNoHp,
-      workout: nextWorkout,
-    });
+    syncTodayHistoryPatch((d) => ({
+      ...d,
+      habits: {
+        ...d.habits,
+        nightFaceWash: nextFace,
+        nightBrushTeeth: nextTeeth,
+        sleepNoHp: nextNoHp,
+        morningWorkoutDone: nextWorkout,
+      },
+    }));
 
     await fetch("/api/habits", {
       method: "POST",
@@ -875,9 +387,37 @@ export default function HealthPage() {
       sleep_no_hp: "Tidur tanpa bawa HP",
       morning_workout: "Olahraga pagi",
     };
-    setNotice(
-      completed ? `${labels[step]} tercatat!` : `${labels[step]} dibatalkan.`
+    toast(completed ? `${labels[step]} selesai.` : `${labels[step]} dibatalkan.`);
+  }
+
+  async function handleSaveSleepClean() {
+    const resolvedTime = bedtimeInput || "22:30";
+    setBedtimeInput(resolvedTime);
+    setSleepCheckedToday(true);
+    setSnap((prev) =>
+      prev
+        ? {
+            ...prev,
+            habits: {
+              ...prev.habits,
+              bedtimeHhmm: resolvedTime,
+              sleepMinutes: Math.max(prev.habits.sleepMinutes || 0, 420),
+            },
+          }
+        : prev
     );
+    syncTodayHistoryPatch((d) => ({
+      ...d,
+      bedtimeHhmm: resolvedTime,
+      sleepMinutes: Math.max(d.sleepMinutes || 0, 420),
+    }));
+
+    await fetch("/api/habits", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "sleep_clean", bedtimeHhmm: resolvedTime }),
+    }).catch(() => {});
+    toast(`Jam tidur ${resolvedTime} WIB dicatat.`);
   }
 
   function persistCareItems(next: CareCheckItem[]) {
@@ -918,1544 +458,940 @@ export default function HealthPage() {
           note: `${target.cadence}${target.note ? ` · ${target.note}` : ""}`,
         }),
       });
-      if (res.ok) {
-        const json = (await res.json()) as { agenda?: { id?: string } };
-        if (json.agenda?.id) agendaId = json.agenda.id;
-      }
+      const json = (await res.json()) as { agenda?: { id?: string } };
+      if (json.agenda?.id) agendaId = json.agenda.id;
     } catch {
-      // keep local schedule
+      // save locally even on offline demo
     }
     persistCareItems(
       careItems.map((it) =>
         it.id === id ? { ...it, dueDate: dateStr, agendaId } : it
       )
     );
-    setNotice(`Pengingat "${target.title}" dijadwalkan untuk ${dateStr}.`);
+    toast(`Pengingat H-1 dijadwalkan untuk ${dateStr}.`);
   }
 
-  async function handleAddCareItem(e: React.FormEvent) {
-    e.preventDefault();
-    if (!careTitle.trim()) return;
-    const newItem: CareCheckItem = {
-      id: `care_${Date.now().toString(36)}`,
-      title: careTitle.trim(),
-      cadence: careCadence.trim() || "Rutin",
-      note: careNote.trim(),
-      dueDate: careDueDate || undefined,
-      done: false,
-    };
-    if (careDueDate) {
+  async function handleAddCareItem(input: {
+    title: string;
+    cadence: string;
+    dueDate: string;
+    note: string;
+  }): Promise<boolean> {
+    let agendaId: string | undefined;
+    if (input.dueDate) {
       try {
         const res = await fetch("/api/agendas", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: newItem.title,
+            title: input.title,
             tag: "Health",
-            dueAt: `${careDueDate}T09:00:00+07:00`,
-            note: `${newItem.cadence}${newItem.note ? ` · ${newItem.note}` : ""}`,
+            dueAt: `${input.dueDate}T09:00:00+07:00`,
+            note: `${input.cadence}${input.note ? ` · ${input.note}` : ""}`,
           }),
         });
-        if (res.ok) {
-          const json = (await res.json()) as { agenda?: { id?: string } };
-          if (json.agenda?.id) newItem.agendaId = json.agenda.id;
-        }
+        const json = (await res.json()) as { agenda?: { id?: string } };
+        agendaId = json.agenda?.id;
       } catch {
-        // ignore network error
+        // ignore offline fallback
       }
     }
-    persistCareItems([newItem, ...careItems]);
-    setCareTitle("");
-    setCareDueDate("");
-    setCareNote("");
-    setCareAdding(false);
-    setNotice(`"${newItem.title}" ditambahkan ke daftar perawatan.`);
+    const nextItem: CareCheckItem = {
+      id: `care_${Date.now()}`,
+      title: input.title,
+      cadence: input.cadence,
+      dueDate: input.dueDate || undefined,
+      note: input.note || "Checklist berkala pribadi.",
+      done: false,
+      agendaId,
+    };
+    persistCareItems([nextItem, ...careItems]);
+    toast(`"${input.title}" ditambahkan ke checklist berkala.`);
+    return true;
   }
 
-  const smokingStreak =
-    (snap?.habits.smokingStreakDays ??
-      (snap ? (snap.habits.smokingToday <= snap.habits.smokingQuota ? 7 : 0) : 7)) +
-    (cravingHoldBonus > 0 ? 0 : 0);
-  const nightRoutineCount =
-    (nightFaceWash ? 1 : 0) + (nightBrushTeeth ? 1 : 0) + (sleepNoHp ? 1 : 0);
+  async function handleSubmitWorkout(
+    date: string,
+    input: QuickWorkoutInput
+  ): Promise<boolean> {
+    try {
+      const res = await fetch("/api/workouts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sportType: input.sportType,
+          title: input.title,
+          durationMin: input.durationMin,
+          distanceKm: input.distanceKm,
+          caloriesBurned: input.caloriesBurned,
+          avgHr: input.avgHr,
+          date,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        workout?: NonNullable<DashboardSnapshot["latestWorkout"]>;
+        error?: string;
+      };
+      if (!res.ok || !json.workout) {
+        toast(json.error || "Gagal mencatat olahraga.", "coral");
+        return false;
+      }
+      const savedWorkout = json.workout;
+      if (date === todayIso) {
+        setSnap((prev) => {
+          if (!prev) return prev;
+          const nextBurn = prev.calories.stravaBurn + savedWorkout.caloriesBurned;
+          return {
+            ...prev,
+            latestWorkout: savedWorkout,
+            calories: {
+              ...prev.calories,
+              stravaBurn: nextBurn,
+              netDelta:
+                prev.calories.caloriesIn - (prev.calories.baselineTdee + nextBurn),
+            },
+          };
+        });
+      }
+      updateHistoryDaysClient((prev) =>
+        prev.map((d) => {
+          if (d.date !== date) return d;
+          const patched = {
+            ...d,
+            workoutCount: d.workoutCount + 1,
+            workoutMinutes: d.workoutMinutes + Math.round(savedWorkout.durationSec / 60),
+            workoutCalories: d.workoutCalories + savedWorkout.caloriesBurned,
+          };
+          return { ...patched, hasAnyData: hasDayAnyHealthData(patched) };
+        })
+      );
+      toast(`Olahraga dicatat: ${savedWorkout.title} (+${savedWorkout.caloriesBurned} kcal)`);
+      return true;
+    } catch {
+      toast("Gagal mencatat olahraga.", "coral");
+      return false;
+    }
+  }
 
-  const babHeatmap = snap?.habits.bab14d || DEFAULT_BAB_14D;
-  const scrollHeatmap = snap?.habits.scroll14d || DEFAULT_SCROLL_14D;
+  async function handleAddWater250() {
+    if (!snap) return;
+    const nextWater = snap.calories.waterMl + 250;
+    setSnap({ ...snap, calories: { ...snap.calories, waterMl: nextWater } });
+    syncTodayHistoryPatch((d) => ({ ...d, waterMl: nextWater }));
+    await fetch("/api/habits", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "water_plus", waterMl: 250 }),
+    }).catch(() => {});
+    toast("+250 ml air minum dicatat.");
+  }
 
-  const baselineTdee = snap?.calories.baselineTdee || 2050;
-  const proteinTarget = snap?.calories.proteinTargetG || 135;
-  const carbsTarget = Math.max(100, Math.floor((baselineTdee * 0.36) / 4));
-  const fiberTarget = Math.max(25, Math.min(35, Math.round(baselineTdee / 68)));
-  const fatTarget = Math.max(40, Math.round((baselineTdee * 0.28) / 9));
+  async function handleSaveWeight(w: number) {
+    if (!snap) return;
+    setSnap({ ...snap, calories: { ...snap.calories, weightKg: w } });
+    syncTodayHistoryPatch((d) => ({ ...d, weightKg: w }));
+    await fetch("/api/habits", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "body_metric", weightKg: w }),
+    }).catch(() => {});
+    toast(`Berat badan ${w} kg dicatat.`);
+  }
 
-  const eatingDelta = snap ? snap.calories.caloriesIn - baselineTdee : -565;
-  const activeWorkout = snap?.latestWorkout ?? DEMO_WORKOUT;
+  function applyLoggedMealToState(meal: FoodLogRecord, targetDate = todayIso) {
+    if (targetDate === todayIso) {
+      setSnap((prev) => {
+        if (!prev) return prev;
+        const nextCaloriesIn = prev.calories.caloriesIn + meal.calories;
+        return {
+          ...prev,
+          calories: {
+            ...prev.calories,
+            caloriesIn: nextCaloriesIn,
+            proteinG: Math.round(prev.calories.proteinG + meal.proteinG),
+            carbsG: Math.round(prev.calories.carbsG + meal.carbsG),
+            fatG: Math.round(prev.calories.fatG + meal.fatG),
+            fiberG: Math.round(prev.calories.fiberG + meal.fiberG),
+            netDelta:
+              nextCaloriesIn - (prev.calories.baselineTdee + prev.calories.stravaBurn),
+          },
+          mealsToday: [...prev.mealsToday, meal],
+        };
+      });
+    }
 
-  return (
-    <CielShell isDemo={snap?.isDemo}>
-      {/* Compact Header */}
-      <header className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <img
-            src="/assets/ciel-avatar.png"
-            alt="Ciel"
-            className="md:hidden w-8 h-8 rounded-full object-cover border border-[var(--amber)] shrink-0"
-          />
-          <div>
-            <h1 className="text-xl font-bold leading-tight tracking-tight">
-              Habit &amp; Health Tracker
-            </h1>
-            <p className="md:hidden text-[11px] text-[var(--text-muted)]">
-              Streak Habit · Rutinitas Malam · Calorie Report
-            </p>
+    updateHistoryDaysClient((prev) =>
+      prev.map((d) => {
+        if (d.date !== targetDate) return d;
+        const nextMeals = [...d.meals, meal];
+        const patched = {
+          ...d,
+          meals: nextMeals,
+          caloriesIn: nextMeals.reduce((acc, m) => acc + m.calories, 0),
+          proteinG: Math.round(nextMeals.reduce((acc, m) => acc + m.proteinG, 0)),
+          carbsG: Math.round(nextMeals.reduce((acc, m) => acc + m.carbsG, 0)),
+          fatG: Math.round(nextMeals.reduce((acc, m) => acc + m.fatG, 0)),
+        };
+        return { ...patched, hasAnyData: hasDayAnyHealthData(patched) };
+      })
+    );
+  }
+
+  function handleImageSelected(file: File | undefined, isOcrLabel = false) {
+    if (!file) return;
+    const mime = file.type || "image/jpeg";
+    setScanMime(mime);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      setScanImage(result);
+      if (isOcrLabel) {
+        setMealQuery("Tabel Gizi Kemasan (OCR)");
+        void runScan(1, false, {
+          text: "Tabel Gizi Kemasan (OCR)",
+          image: result,
+          mime,
+        });
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function runScan(
+    multiplier: 1 | 0.5,
+    saveToLog: boolean,
+    override?: { text?: string; image?: string; mime?: string; slot?: MealSlot }
+  ) {
+    const textPayload = (override?.text ?? mealQuery).trim();
+    const imgPayload = override?.image ?? scanImage;
+    const mimePayload = override?.mime ?? scanMime;
+    const slotPayload = override?.slot ?? selectedSlot;
+    if (!textPayload && !imgPayload) return;
+
+    setScanning(true);
+    try {
+      const res = await fetch("/api/scan-meal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: textPayload,
+          imageBase64: imgPayload || undefined,
+          imageMimeType: mimePayload,
+          mealSlot: slotPayload,
+          multiplier,
+          saveToLog,
+          byokGeminiKey: window.localStorage.getItem("ciel_byok_gemini") || undefined,
+        }),
+      });
+      const json = (await res.json()) as {
+        estimate?: ScanResult;
+        foodLogId?: string;
+        softQuotaWarning?: string;
+      };
+      if (json.estimate) {
+        const clarificationDelta =
+          clarification === "rich" && multiplier === 1
+            ? { calories: 150, carbsG: 20, fatG: 10 }
+            : { calories: 0, carbsG: 0, fatG: 0 };
+
+        if (saveToLog) {
+          const loggedMeal: FoodLogRecord = {
+            id: json.foodLogId || `meal_${Date.now()}`,
+            mealSlot: slotPayload,
+            title: json.estimate.title,
+            grams: json.estimate.grams,
+            calories: json.estimate.calories + clarificationDelta.calories,
+            proteinG: json.estimate.proteinG,
+            carbsG: json.estimate.carbsG + clarificationDelta.carbsG,
+            fatG: json.estimate.fatG + clarificationDelta.fatG,
+            fiberG: json.estimate.fiberG,
+            tkpiVerified: true,
+            source: imgPayload ? "scanner" : "web",
+            loggedAt: new Date().toISOString(),
+          };
+          applyLoggedMealToState(loggedMeal, todayIso);
+          setMealQuery("");
+          setScanImage("");
+          setScanPreview(null);
+          toast(
+            `Dicatat: ${loggedMeal.title} (+${loggedMeal.calories} kcal · P ${loggedMeal.proteinG}g)`
+          );
+        } else {
+          setScanPreview(json.estimate);
+          toast(`Estimasi TKPI: ${json.estimate.calories} kcal`);
+        }
+      }
+      if (json.softQuotaWarning) toast(json.softQuotaWarning, "amber");
+    } catch {
+      toast("Gagal menghubungi estimator nutrisi.", "coral");
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  async function handleSubmitQuickMeal() {
+    const q = quickMealText.trim();
+    if (!q || quickMealBusy) return;
+    setQuickMealBusy(true);
+    try {
+      await runScan(1, true, { text: q, image: "", slot: "lunch" });
+      setQuickMealText("");
+    } finally {
+      setQuickMealBusy(false);
+    }
+  }
+
+  async function handleSaveFavorite(previewToSave: {
+    title: string;
+    calories: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+    fiberG: number;
+  }) {
+    if (!snap || savingFavorite) return;
+    const title = previewToSave.title.trim();
+    if (snap.savedMeals.some((m) => m.title.toLowerCase() === title.toLowerCase())) {
+      toast("Menu ini sudah ada di Favorit.");
+      return;
+    }
+    setSavingFavorite(true);
+    try {
+      const res = await fetch("/api/saved-meals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          calories: previewToSave.calories,
+          proteinG: previewToSave.proteinG,
+          carbsG: previewToSave.carbsG,
+          fatG: previewToSave.fatG,
+          fiberG: previewToSave.fiberG,
+        }),
+      });
+      const json = (await res.json()) as { savedMeal?: SavedMealRecord; error?: string };
+      if (!res.ok || !json.savedMeal) {
+        toast(json.error || "Gagal menyimpan menu favorit.", "coral");
+        return;
+      }
+      const savedMeal = json.savedMeal;
+      setSnap((prev) =>
+        prev ? { ...prev, savedMeals: [savedMeal, ...prev.savedMeals] } : prev
+      );
+      toast(`"${savedMeal.title}" disimpan ke Favorit (0 Token).`);
+    } catch {
+      toast("Gagal menyimpan menu favorit.", "coral");
+    } finally {
+      setSavingFavorite(false);
+    }
+  }
+
+  async function handleOneTapSavedMeal(m: SavedMealRecord, logImmediately: boolean) {
+    if (!logImmediately) {
+      setMealQuery(m.title);
+      setClarification("light");
+      setScanPreview({
+        title: m.title,
+        grams: 320,
+        calories: m.calories,
+        proteinG: m.proteinG,
+        carbsG: m.carbsG,
+        fatG: m.fatG,
+        fiberG: m.fiberG,
+      });
+      toast(`Menu favorit dimuat (${m.calories} kcal).`);
+      return;
+    }
+
+    if (loggingSavedMealId) return;
+    setLoggingSavedMealId(m.id);
+    try {
+      const res = await fetch("/api/saved-meals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "log_saved_meal",
+          savedMealId: m.id,
+          mealSlot: selectedSlot,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        foodLog?: FoodLogRecord;
+        error?: string;
+      };
+      if (!res.ok || !json.ok) {
+        toast(json.error || "Gagal mencatat menu favorit.", "coral");
+        return;
+      }
+
+      const logged: FoodLogRecord = json.foodLog ?? {
+        id: `meal_${Date.now()}`,
+        mealSlot: selectedSlot,
+        title: m.title,
+        grams: 320,
+        calories: m.calories,
+        proteinG: m.proteinG,
+        carbsG: m.carbsG,
+        fatG: m.fatG,
+        fiberG: m.fiberG,
+        tkpiVerified: true,
+        source: "saved_meal",
+        loggedAt: new Date().toISOString(),
+      };
+      applyLoggedMealToState(logged, todayIso);
+      setSnap((prev) =>
+        prev
+          ? {
+              ...prev,
+              savedMeals: prev.savedMeals.map((s) =>
+                s.id === m.id ? { ...s, useCount: s.useCount + 1 } : s
+              ),
+            }
+          : prev
+      );
+      toast(`Log 1x: ${m.title} (+${logged.calories} kcal)`);
+    } catch {
+      toast("Gagal mencatat menu favorit.", "coral");
+    } finally {
+      setLoggingSavedMealId(null);
+    }
+  }
+
+  async function handleHalveFoodLog(foodId: string) {
+    const res = await fetch("/api/health/history", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "halve_food", foodId }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      toast("Gagal memperbarui porsi makan.", "coral");
+      return;
+    }
+
+    const halveMeal = (m: FoodLogRecord): FoodLogRecord =>
+      m.id === foodId
+        ? {
+            ...m,
+            title: m.title.includes("(1/2 porsi)") ? m.title : `${m.title} (1/2 porsi)`,
+            grams: Number((m.grams / 2).toFixed(1)),
+            calories: Math.max(1, Math.round(m.calories / 2)),
+            proteinG: Number((m.proteinG / 2).toFixed(1)),
+            carbsG: Number((m.carbsG / 2).toFixed(1)),
+            fatG: Number((m.fatG / 2).toFixed(1)),
+            fiberG: Number((m.fiberG / 2).toFixed(1)),
+          }
+        : m;
+
+    setSnap((prev) => {
+      if (!prev || !prev.mealsToday.some((m) => m.id === foodId)) return prev;
+      const nextMeals = prev.mealsToday.map(halveMeal);
+      const caloriesIn = nextMeals.reduce((a, m) => a + m.calories, 0);
+      return {
+        ...prev,
+        calories: {
+          ...prev.calories,
+          caloriesIn,
+          proteinG: Math.round(nextMeals.reduce((a, m) => a + m.proteinG, 0)),
+          carbsG: Math.round(nextMeals.reduce((a, m) => a + m.carbsG, 0)),
+          fatG: Math.round(nextMeals.reduce((a, m) => a + m.fatG, 0)),
+          fiberG: Math.round(nextMeals.reduce((a, m) => a + m.fiberG, 0)),
+          netDelta: caloriesIn - (prev.calories.baselineTdee + prev.calories.stravaBurn),
+        },
+        mealsToday: nextMeals,
+      };
+    });
+
+    updateHistoryDaysClient((prev) =>
+      prev.map((d) => {
+        if (!d.meals.some((m) => m.id === foodId)) return d;
+        const nextMeals = d.meals.map(halveMeal);
+        const patched = {
+          ...d,
+          meals: nextMeals,
+          caloriesIn: nextMeals.reduce((a, m) => a + m.calories, 0),
+          proteinG: Math.round(nextMeals.reduce((a, m) => a + m.proteinG, 0)),
+          carbsG: Math.round(nextMeals.reduce((a, m) => a + m.carbsG, 0)),
+          fatG: Math.round(nextMeals.reduce((a, m) => a + m.fatG, 0)),
+        };
+        return { ...patched, hasAnyData: hasDayAnyHealthData(patched) };
+      })
+    );
+    toast("Porsi makanan diubah menjadi 1/2 porsi.");
+  }
+
+  async function handleDeleteFoodLog(foodId: string) {
+    const res = await fetch("/api/health/history", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete_food", foodId }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      toast("Gagal menghapus catatan makanan.", "coral");
+      return;
+    }
+
+    setSnap((prev) => {
+      if (!prev || !prev.mealsToday.some((m) => m.id === foodId)) return prev;
+      const nextMeals = prev.mealsToday.filter((m) => m.id !== foodId);
+      const caloriesIn = nextMeals.reduce((a, m) => a + m.calories, 0);
+      return {
+        ...prev,
+        calories: {
+          ...prev.calories,
+          caloriesIn,
+          proteinG: Math.round(nextMeals.reduce((a, m) => a + m.proteinG, 0)),
+          carbsG: Math.round(nextMeals.reduce((a, m) => a + m.carbsG, 0)),
+          fatG: Math.round(nextMeals.reduce((a, m) => a + m.fatG, 0)),
+          fiberG: Math.round(nextMeals.reduce((a, m) => a + m.fiberG, 0)),
+          netDelta: caloriesIn - (prev.calories.baselineTdee + prev.calories.stravaBurn),
+        },
+        mealsToday: nextMeals,
+      };
+    });
+
+    updateHistoryDaysClient((prev) =>
+      prev.map((d) => {
+        if (!d.meals.some((m) => m.id === foodId)) return d;
+        const nextMeals = d.meals.filter((m) => m.id !== foodId);
+        const patched = {
+          ...d,
+          meals: nextMeals,
+          caloriesIn: nextMeals.reduce((a, m) => a + m.calories, 0),
+          proteinG: Math.round(nextMeals.reduce((a, m) => a + m.proteinG, 0)),
+          carbsG: Math.round(nextMeals.reduce((a, m) => a + m.carbsG, 0)),
+          fatG: Math.round(nextMeals.reduce((a, m) => a + m.fatG, 0)),
+        };
+        return { ...patched, hasAnyData: hasDayAnyHealthData(patched) };
+      })
+    );
+    toast("Catatan makanan dihapus.");
+  }
+
+  async function handleAddMealForDate(input: {
+    date: string;
+    mealSlot: MealSlot;
+    title: string;
+    calories: number | null;
+  }): Promise<boolean> {
+    try {
+      if (input.calories && input.calories > 0) {
+        const res = await fetch("/api/health/history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "add_meal",
+            date: input.date,
+            mealSlot: input.mealSlot,
+            title: input.title,
+            calories: input.calories,
+          }),
+        });
+        const json = (await res.json()) as { foodLog?: FoodLogRecord; error?: string };
+        if (!res.ok || !json.foodLog) {
+          toast(json.error || "Gagal menambah catatan makan.", "coral");
+          return false;
+        }
+        applyLoggedMealToState(json.foodLog, input.date);
+        toast(`Makan dicatat ke ${input.date} (+${json.foodLog.calories} kcal).`);
+        return true;
+      }
+
+      const res = await fetch("/api/scan-meal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: input.title,
+          mealSlot: input.mealSlot,
+          multiplier: 1,
+          saveToLog: true,
+          date: input.date,
+          byokGeminiKey: window.localStorage.getItem("ciel_byok_gemini") || undefined,
+        }),
+      });
+      const json = (await res.json()) as {
+        estimate?: ScanResult;
+        foodLogId?: string;
+      };
+      if (!res.ok || !json.estimate) {
+        toast("Gagal mengestimasi menu.", "coral");
+        return false;
+      }
+      applyLoggedMealToState(
+        {
+          id: json.foodLogId || `meal_${Date.now()}`,
+          mealSlot: input.mealSlot,
+          title: json.estimate.title,
+          grams: json.estimate.grams,
+          calories: json.estimate.calories,
+          proteinG: json.estimate.proteinG,
+          carbsG: json.estimate.carbsG,
+          fatG: json.estimate.fatG,
+          fiberG: json.estimate.fiberG,
+          tkpiVerified: true,
+          source: "history_edit",
+          loggedAt: `${input.date}T12:30:00+07:00`,
+        },
+        input.date
+      );
+      toast(`Estimasi TKPI dicatat ke ${input.date} (+${json.estimate.calories} kcal).`);
+      return true;
+    } catch {
+      toast("Gagal menambah makanan ke riwayat.", "coral");
+      return false;
+    }
+  }
+
+  async function handleSaveDayDraft(draft: DayEditDraft) {
+    setSavingDay(true);
+    try {
+      const parsedWater = draft.waterMl.trim() ? Math.max(0, Math.round(Number(draft.waterMl))) : null;
+      const parsedWeight = draft.weightKg.trim() ? Number(draft.weightKg) : null;
+
+      const res = await fetch("/api/health/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_day",
+          date: draft.date,
+          smokingCount: draft.smokingCount,
+          smokeNote: draft.smokeNote,
+          bedtimeHhmm: draft.bedtimeHhmm,
+          waterMl: parsedWater,
+          weightKg: parsedWeight,
+          habits: draft.habits,
+          prayers: draft.prayers.map((p) => ({ name: p.name, checkedIn: p.checkedIn })),
+        }),
+      });
+      if (!res.ok) {
+        toast("Gagal menyimpan perubahan tanggal ini.", "coral");
+        return;
+      }
+
+      updateHistoryDaysClient((prev) =>
+        prev.map((d) => {
+          if (d.date !== draft.date) return d;
+          const sleepOnTime = isBedtimeOnTime(draft.bedtimeHhmm);
+          const patched = {
+            ...d,
+            smokingCount: Math.max(0, draft.smokingCount),
+            smokeNote: draft.smokeNote.trim(),
+            bedtimeHhmm: draft.bedtimeHhmm,
+            sleepMinutes: draft.bedtimeHhmm
+              ? Math.max(d.sleepMinutes || 0, sleepOnTime ? 420 : 360)
+              : 0,
+            waterMl: parsedWater ?? 0,
+            weightKg: parsedWeight,
+            habits: { ...draft.habits },
+            prayers: draft.prayers.map((p) => ({ ...p })),
+          };
+          return { ...patched, hasAnyData: hasDayAnyHealthData(patched) };
+        })
+      );
+
+      if (draft.date === todayIso && snap) {
+        setBabCheckedToday(draft.habits.babClean);
+        setScrollCheckedToday(draft.habits.scrollClean);
+        setMorningWorkoutDone(draft.habits.morningWorkoutDone);
+        setNightFaceWash(draft.habits.nightFaceWash);
+        setNightBrushTeeth(draft.habits.nightBrushTeeth);
+        setSleepNoHp(draft.habits.sleepNoHp);
+        if (draft.bedtimeHhmm) {
+          setBedtimeInput(draft.bedtimeHhmm);
+          setSleepCheckedToday(true);
+        }
+        setSnap((prev) =>
+          prev
+            ? {
+                ...prev,
+                calories: {
+                  ...prev.calories,
+                  waterMl: parsedWater ?? prev.calories.waterMl,
+                  weightKg: parsedWeight ?? prev.calories.weightKg,
+                },
+                habits: {
+                  ...prev.habits,
+                  smokingToday: draft.smokingCount,
+                  prayers: draft.prayers.map((p) => ({ ...p })),
+                  bab14d: [
+                    ...(prev.habits.bab14d || DEFAULT_BAB_14D).slice(0, -1),
+                    draft.habits.babClean,
+                  ],
+                  scroll14d: [
+                    ...(prev.habits.scroll14d || DEFAULT_SCROLL_14D).slice(0, -1),
+                    draft.habits.scrollClean,
+                  ],
+                },
+              }
+            : prev
+        );
+      }
+
+      toast(`Perubahan tanggal ${draft.date} disimpan.`);
+      if (!snap?.isDemo) {
+        void fetchHistory(historyEndDate, true);
+      }
+    } catch {
+      toast("Gagal menyimpan perubahan harian.", "coral");
+    } finally {
+      setSavingDay(false);
+    }
+  }
+
+  function handleShiftWeek(deltaDays: number) {
+    const rawNext = shiftWibIsoDate(historyEndDate, deltaDays);
+    const clampedEnd = rawNext > todayIso ? todayIso : rawNext;
+    setHistoryEndDate(clampedEnd);
+    setSelectedReportDate(clampedEnd);
+    void fetchHistory(clampedEnd, false);
+  }
+
+  function handleJumpToDate(isoDate: string) {
+    const target = isoDate > todayIso ? todayIso : isoDate;
+    setSelectedReportDate(target);
+    if (historyDays.some((d) => d.date === target)) {
+      return;
+    }
+    const newEnd = target > todayIso ? todayIso : target;
+    setHistoryEndDate(newEnd);
+    void fetchHistory(newEnd, true);
+  }
+
+  if (loading) {
+    return (
+      <CielShell>
+        <div className="space-y-4">
+          <div className="h-24 rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] animate-pulse" />
+          <div className="grid gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-7 h-96 rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] animate-pulse" />
+            <div className="lg:col-span-5 h-96 rounded-3xl bg-[var(--surface)] border border-[var(--border-subtle)] animate-pulse" />
           </div>
         </div>
+      </CielShell>
+    );
+  }
 
-        <div className="flex flex-wrap items-center gap-2">
-          {notice ? (
-            <div
-              role="status"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)] text-[11px] font-medium max-w-xs truncate"
-            >
-              <span className="truncate">{notice}</span>
-              <button
-                type="button"
-                onClick={() => setNotice("")}
-                aria-label="Tutup notifikasi"
-                className="shrink-0 hover:opacity-80 cursor-pointer"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </div>
-          ) : null}
-
-          <ScrollTabs
-            role="tablist"
-            ariaLabel="Mode Tampilan Health"
-            fadeColor="var(--surface)"
-            wrapperClassName="max-w-full rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] px-1"
-            className="gap-1 !py-0.5"
-          >
-            {(
-              [
-                { id: "overview", label: "Habit & Report" },
-                { id: "scanner", label: "Catat Kalori" },
-                { id: "craving", label: "/craving & Workout" },
-              ] as const
-            ).map((tab) => {
-              const active = view === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  role="tab"
-                  type="button"
-                  aria-selected={active}
-                  onClick={() => setView(tab.id)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
-                    active
-                      ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </ScrollTabs>
-
-          <span className="px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-[11px] font-mono font-semibold text-[var(--amber)] whitespace-nowrap">
-            Target Cut · {baselineTdee.toLocaleString("id-ID")} kcal
-          </span>
-        </div>
-      </header>
-
-      {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 animate-pulse motion-reduce:animate-none">
-          <div className="lg:col-span-8 space-y-3.5">
-            <div className="h-52 rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)]" />
-            <div className="h-44 rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)]" />
-          </div>
-          <div className="lg:col-span-4 h-96 rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)]" />
-        </div>
-      ) : loadError || !snap ? (
-        <div className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-6 flex flex-col items-center justify-center text-center gap-3">
-          <AlertCircle className="w-6 h-6 text-[var(--coral)]" />
-          <div className="text-sm font-semibold">Gagal memuat data kesehatan</div>
+  if (loadError || !snap) {
+    return (
+      <CielShell>
+        <div className="rounded-3xl border border-[var(--coral-border)] bg-[var(--surface)] p-8 text-center space-y-3">
+          <AlertCircle className="w-8 h-8 text-[var(--coral)] mx-auto" />
+          <h1 className="text-lg font-semibold text-[var(--text-primary)]">
+            Gagal memuat data Health
+          </h1>
           <button
             type="button"
-            onClick={fetchDashboard}
-            className="px-4 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
+            onClick={() => void fetchDashboard()}
+            className="inline-flex items-center gap-1.5 rounded-2xl bg-[var(--amber)] px-4 py-2 text-xs font-semibold text-[var(--amber-ink)] cursor-pointer"
           >
-            Muat Ulang
+            <RotateCcw className="w-3.5 h-3.5" />
+            Coba Lagi
           </button>
         </div>
-      ) : view === "overview" ? (
-        /* ==================== VIEW 1: HABIT TRACKER FIRST + CALORIE REPORT ==================== */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
-          {/* LEFT 8 COLS: HABIT TRACKER & STREAKS */}
-          <div className="lg:col-span-8 space-y-3.5">
-            {/* Row 1: Core Habit & Streak Grid (Hold Rokok, Tidur & Tanpa HP, Rutinitas Malam, Olahraga Pagi & Habit) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {/* 1. Hold Rokok & Streak */}
-              <section
-                id="craving"
-                className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between space-y-3"
+      </CielShell>
+    );
+  }
+
+  const tabs: Array<{ id: HealthView; label: string; badge?: string | number }> = [
+    { id: "overview", label: "Checklist & Ringkasan" },
+    {
+      id: "calories",
+      label: "Catat Kalori",
+      badge: snap.mealsToday.length > 0 ? snap.mealsToday.length : undefined,
+    },
+    {
+      id: "report",
+      label: "Report & Riwayat",
+      badge:
+        historySummary.smokingOverDays > 0
+          ? `${historySummary.smokingOverDays} OVER`
+          : undefined,
+    },
+  ];
+
+  return (
+    <CielShell isDemo={snap.isDemo} initialTheme={snap.user.timeTheme}>
+      <div className="space-y-5">
+        {/* Page Header */}
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-bold text-[var(--text-secondary)]">
-                      Hold Rokok &amp; Craving
-                    </div>
-                    <div className="text-xl font-bold font-mono tabular-nums mt-0.5">
-                      {snap.habits.smokingToday} / {snap.habits.smokingQuota}{" "}
-                      <span className="text-xs font-normal text-[var(--text-muted)]">
-                        batang hari ini
-                      </span>
-                    </div>
-                  </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[11px] font-mono font-bold shrink-0">
-                    <Flame className="w-3 h-3" />
-                    <span>Streak {smokingStreak}h</span>
-                  </span>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {Array.from({ length: Math.max(4, snap.habits.smokingQuota) }, (_, i) => (
-                      <span
-                        key={i}
-                        className={`h-1.5 rounded-full ${
-                          i < snap.habits.smokingToday
-                            ? "bg-[var(--coral)]"
-                            : "bg-[var(--sage)]/60"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="text-[var(--sage)]">
-                      Hemat Rp {snap.habits.smokingSavedRp.toLocaleString("id-ID")}
-                    </span>
-                    {cravingHoldBonus > 0 ? (
-                      <span className="text-[var(--amber)]">
-                        +{cravingHoldBonus} hold menang hari ini
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => triggerCravingLog(true, "web_timer")}
-                    className="flex-1 py-1.5 px-3 rounded-full bg-[var(--coral-tint)] border border-[var(--coral-border)] text-[var(--coral)] text-xs font-bold font-mono cursor-pointer hover:opacity-90"
-                  >
-                    {cravingSec > 0
-                      ? `Tahan ${formatCountdown(cravingSec)}`
-                      : "Hold 3 Menit"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => triggerCravingLog(false, "hold_sukses")}
-                    className="py-1.5 px-3 rounded-full bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)] text-xs font-semibold cursor-pointer"
-                  >
-                    +1 Hold
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSmokingPlus}
-                    className="py-1.5 px-2.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                  >
-                    +1 Batang
-                  </button>
-                </div>
-              </section>
-
-              {/* 2. Jam Tidur & Tidur Tanpa HP */}
-              <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-bold text-[var(--text-secondary)]">
-                      Jam Tidur &amp; Tanpa HP
-                    </div>
-                    <div className="text-xl font-bold font-mono tabular-nums mt-0.5">
-                      {bedtimeInput || "22:30"} WIB ·{" "}
-                      <span className="text-sm text-[var(--text-secondary)]">
-                        {Math.floor(snap.habits.sleepMinutes / 60)}j {snap.habits.sleepMinutes % 60}m
-                      </span>
-                    </div>
-                  </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[10.5px] font-mono text-[var(--amber)] shrink-0">
-                    <Moon className="w-3 h-3" />
-                    <span>22:30 WIB</span>
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="time"
-                      aria-label="Catat jam tidur"
-                      value={bedtimeInput}
-                      onChange={(e) => setBedtimeInput(e.target.value)}
-                      className="rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-2.5 py-1 text-xs font-mono text-[var(--text-primary)]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleSleepClean(bedtimeInput)}
-                      className="flex-1 py-1.5 px-3 rounded-xl bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-xs font-semibold cursor-pointer hover:border-[var(--amber)]"
-                    >
-                      {sleepCheckedToday ? `Tercatat (${bedtimeInput})` : "Catat Jam Tidur"}
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleToggleDailyHabit("sleep_no_hp")}
-                    className={`w-full rounded-xl border px-3 py-1.5 text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                      sleepNoHp
-                        ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)] font-semibold"
-                        : "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--amber-border)]"
-                    }`}
-                  >
-                    <span>Tidur tanpa bawa HP ke kasur</span>
-                    <Check className={`w-3.5 h-3.5 ${sleepNoHp ? "opacity-100" : "opacity-25"}`} />
-                  </button>
-                </div>
-              </section>
-
-              {/* 3. Rutinitas Sebelum Tidur (Cuci Muka & Gosok Gigi) */}
-              <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-bold text-[var(--text-secondary)]">
-                      Rutinitas Sebelum Tidur
-                    </div>
-                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                      Pengingat otomatis 22:00 &amp; 22:30 WIB via Push &amp; Telegram
-                    </div>
-                  </div>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full border text-[11px] font-mono font-bold shrink-0 ${
-                      nightFaceWash && nightBrushTeeth
-                        ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
-                        : "bg-[var(--inset)] border-[var(--border-default)] text-[var(--amber)]"
-                    }`}
-                  >
-                    {(nightFaceWash ? 1 : 0) + (nightBrushTeeth ? 1 : 0)}/2
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  {[
-                    {
-                      key: "face_wash_night" as const,
-                      label: "Cuci muka sebelum tidur",
-                      done: nightFaceWash,
-                    },
-                    {
-                      key: "brush_teeth_night" as const,
-                      label: "Gosok gigi sebelum tidur",
-                      done: nightBrushTeeth,
-                    },
-                  ].map((item) => (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => handleToggleDailyHabit(item.key)}
-                      className={`w-full rounded-xl border px-3 py-2 text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                        item.done
-                          ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)] font-semibold"
-                          : "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--amber-border)]"
-                      }`}
-                    >
-                      <span>{item.label}</span>
-                      <Check
-                        className={`w-4 h-4 shrink-0 ${
-                          item.done ? "opacity-100" : "opacity-25"
-                        }`}
-                      />
-                    </button>
-                  ))}
-                </div>
-
-                <div className="text-[11px] font-mono text-[var(--text-muted)]">
-                  Malam ini lengkap: {nightRoutineCount}/3 (Muka · Gigi · Tanpa HP)
-                </div>
-              </section>
-
-              {/* 4. Olahraga Pagi & Habit Disiplin 14d */}
-              <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-bold text-[var(--text-secondary)]">
-                      Olahraga Pagi &amp; Habit 14d
-                    </div>
-                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                      Workout: {snap.calories.stravaBurn} kcal ·{" "}
-                      {activeWorkout.distanceKm > 0
-                        ? `${activeWorkout.distanceKm.toFixed(1)} km`
-                        : activeWorkout.sportType}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setView("craving")}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[10.5px] font-semibold text-[var(--amber)] cursor-pointer hover:border-[var(--amber)]"
-                  >
-                    <Sun className="w-3 h-3" />
-                    <span>+ Workout</span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleToggleDailyHabit("morning_workout")}
-                  className={`w-full rounded-xl border px-3 py-1.5 text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                    morningWorkoutDone
-                      ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)] font-semibold"
-                      : "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--amber-border)]"
-                  }`}
-                >
-                  <span>Olahraga pagi / gerak hari ini</span>
-                  <Check
-                    className={`w-3.5 h-3.5 ${morningWorkoutDone ? "opacity-100" : "opacity-25"}`}
-                  />
-                </button>
-
-                <div className="space-y-1.5">
-                  {[
-                    {
-                      label: "BAB Tanpa HP",
-                      days: babHeatmap,
-                      score: `${snap.habits.babCleanDays}/7`,
-                      done: babCheckedToday,
-                      onTap: handleBabClean,
-                    },
-                    {
-                      label: "Scroll < 30m",
-                      days: scrollHeatmap,
-                      score: `${snap.habits.scrollCleanDays}/7`,
-                      done: scrollCheckedToday,
-                      onTap: handleScrollClean,
-                    },
-                  ].map((h) => (
-                    <div key={h.label} className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <button
-                          type="button"
-                          onClick={h.onTap}
-                          className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--amber)] cursor-pointer font-medium"
-                        >
-                          <Check
-                            className={`w-3 h-3 ${
-                              h.done ? "text-[var(--sage)]" : "text-[var(--text-muted)]"
-                            }`}
-                          />
-                          <span>{h.label}</span>
-                        </button>
-                        <span className="font-mono font-bold">{h.score}</span>
-                      </div>
-                      <div className="grid grid-cols-14 gap-1">
-                        {h.days.slice(0, 14).map((clean, idx) => (
-                          <span
-                            key={idx}
-                            title={`${h.label} · Hari ${idx + 1}: ${clean ? "Bersih" : "Kambuh"}`}
-                            className={`h-2.5 rounded-[2px] ${
-                              clean
-                                ? idx % 3 === 1
-                                  ? "bg-[var(--tone-2)]"
-                                  : "bg-[var(--amber)]"
-                                : "bg-[var(--coral)]/75"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Home
+              </Link>
+              <span className="text-[var(--border-default)]">/</span>
+              <span className="rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] px-2.5 py-0.5 text-[var(--amber)]">
+                {snap.isDemo ? "DEMO SANDBOX" : "LIVE TELEMETRY"}
+              </span>
+              <span className="text-[var(--text-muted)]">{wibDateLabel}</span>
             </div>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+              Health & Habit
+            </h1>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Checklist harian terpadu, pencatatan kalori TKPI, serta report & editor riwayat mingguan.
+            </p>
+          </div>
 
-            {/* Row 4: Self-Care, Scaling Gigi & Jadwal Medis / Psikolog */}
-            <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-bold text-[var(--text-primary)]">
-                    Self-Care, Gigi &amp; Jadwal Medis
-                  </h2>
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    Checklist perawatan berkala (scaling, psikolog, mata, MCU) — jadwalkan tanggal untuk pengingat H-1 otomatis.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCareAdding((v) => !v)}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5 text-[var(--amber)]" />
-                  <span>{careAdding ? "Tutup" : "Tambah Daftar"}</span>
-                </button>
-              </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/chat#health"
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--border-default)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-[var(--amber)]" />
+              Chat #health
+            </Link>
+            <button
+              type="button"
+              onClick={() => setView("calories")}
+              className="inline-flex items-center gap-1.5 rounded-2xl bg-[var(--amber)] px-4 py-2 text-xs font-semibold text-[var(--amber-ink)] hover:opacity-90 cursor-pointer"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              Scan Kalori
+            </button>
+          </div>
+        </header>
 
-              {careAdding ? (
-                <form
-                  onSubmit={handleAddCareItem}
-                  className="rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-end"
-                >
-                  <div className="sm:col-span-4 space-y-1">
-                    <label className="text-[10.5px] font-semibold text-[var(--text-secondary)]">
-                      Nama Perawatan / Janji
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={careTitle}
-                      onChange={(e) => setCareTitle(e.target.value)}
-                      placeholder="Contoh: Scaling Gigi Klinik X"
-                      className="w-full rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2.5 py-1.5 text-xs"
-                    />
-                  </div>
-                  <div className="sm:col-span-3 space-y-1">
-                    <label className="text-[10.5px] font-semibold text-[var(--text-secondary)]">
-                      Frekuensi / Catatan
-                    </label>
-                    <input
-                      type="text"
-                      value={careCadence}
-                      onChange={(e) => setCareCadence(e.target.value)}
-                      placeholder="Tiap 6 bulan"
-                      className="w-full rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2.5 py-1.5 text-xs"
-                    />
-                  </div>
-                  <div className="sm:col-span-3 space-y-1">
-                    <label className="text-[10.5px] font-semibold text-[var(--text-secondary)]">
-                      Tanggal Pengingat
-                    </label>
-                    <input
-                      type="date"
-                      value={careDueDate}
-                      onChange={(e) => setCareDueDate(e.target.value)}
-                      className="w-full rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2.5 py-1.5 text-xs"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <button
-                      type="submit"
-                      className="w-full py-1.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
-                    >
-                      Simpan
-                    </button>
-                  </div>
-                  <div className="sm:col-span-12">
-                    <input
-                      type="text"
-                      value={careNote}
-                      onChange={(e) => setCareNote(e.target.value)}
-                      placeholder="Catatan singkat opsional (mis. keluhan untuk psikolog atau lokasi klinik)"
-                      className="w-full rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs"
-                    />
-                  </div>
-                </form>
-              ) : null}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                {careItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`rounded-2xl border p-3 flex flex-col justify-between gap-2 transition-colors ${
-                      item.done
-                        ? "bg-[var(--sage-tint)]/45 border-[var(--sage-border)]"
-                        : "bg-[var(--inset)] border-[var(--border-subtle)]"
+        {/* Primary Tab Bar */}
+        <ScrollTabs
+          role="tablist"
+          ariaLabel="Tab Health & Habit"
+          className="gap-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-1.5"
+        >
+          {tabs.map((tab) => {
+            const active = view === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setView(tab.id);
+                  if (tab.id === "report") {
+                    void fetchHistory(historyEndDate, true);
+                  }
+                }}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[var(--amber)] text-[var(--amber-ink)] font-semibold"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--inset)]"
+                }`}
+              >
+                <span>{tab.label}</span>
+                {tab.badge !== undefined && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-mono ${
+                      active
+                        ? "bg-black/15 text-[var(--amber-ink)]"
+                        : String(tab.badge).includes("OVER")
+                          ? "bg-[var(--coral-tint)] text-[var(--coral)]"
+                          : "bg-[var(--inset)] text-[var(--text-muted)]"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleCareDone(item.id)}
-                        className="flex items-start gap-2 text-left cursor-pointer min-w-0 flex-1"
-                      >
-                        <span
-                          className={`mt-0.5 w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${
-                            item.done
-                              ? "bg-[var(--sage)] border-[var(--sage)] text-white"
-                              : "bg-[var(--surface)] border-[var(--border-default)]"
-                          }`}
-                        >
-                          {item.done ? <Check className="w-3 h-3" /> : null}
-                        </span>
-                        <div className="min-w-0">
-                          <div
-                            className={`text-xs font-bold leading-snug ${
-                              item.done
-                                ? "line-through text-[var(--text-muted)]"
-                                : "text-[var(--text-primary)]"
-                            }`}
-                          >
-                            {item.title}
-                          </div>
-                          <div className="text-[11px] text-[var(--text-secondary)] leading-relaxed mt-0.5">
-                            {item.note || item.cadence}
-                          </div>
-                        </div>
-                      </button>
-
-                      <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--amber)] shrink-0">
-                        {item.cadence}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]">
-                      <label className="inline-flex items-center gap-1.5 text-[10.5px] text-[var(--text-muted)]">
-                        <Bell className="w-3 h-3 text-[var(--amber)]" />
-                        <span>Jadwal:</span>
-                        <input
-                          type="date"
-                          aria-label={`Tanggal pengingat ${item.title}`}
-                          value={item.dueDate || ""}
-                          onChange={(e) => handleScheduleCareReminder(item.id, e.target.value)}
-                          className="rounded-lg bg-[var(--surface)] border border-[var(--border-default)] px-1.5 py-0.5 text-[10.5px] font-mono text-[var(--text-primary)]"
-                        />
-                      </label>
-                      {item.dueDate ? (
-                        <span className="text-[10px] font-mono text-[var(--sage)]">
-                          Reminder aktif
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
-
-          {/* RIGHT 4 COLS: CALORIE REPORT & BODY METRICS (Tanpa Meal Planner Clutter) */}
-          <aside className="lg:col-span-4 space-y-3.5">
-            {/* Calorie Report */}
-            <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-bold">Calorie Report</h2>
-                  <div className="text-[11px] text-[var(--text-muted)]">{wibDateLabel}</div>
-                </div>
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono border ${
-                    eatingDelta <= 0
-                      ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
-                      : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
-                  }`}
-                >
-                  {eatingDelta <= 0 ? `Defisit ${eatingDelta}` : `Surplus +${eatingDelta}`}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3.5">
-                <PaceRing
-                  variant="segmented"
-                  ratio={snap.calories.caloriesIn / Math.max(1, baselineTdee)}
-                  size={98}
-                  valueLabel={snap.calories.caloriesIn.toLocaleString("id-ID")}
-                  subLabel="kcal masuk"
-                />
-                <div className="flex-1 space-y-1 text-xs font-mono">
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-muted)]">Target</span>
-                    <span className="font-bold">{baselineTdee.toLocaleString("id-ID")} kcal</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-muted)]">Burn</span>
-                    <span className="text-[var(--sage)] font-bold">-{snap.calories.stravaBurn} kcal</span>
-                  </div>
-                  <div className="flex justify-between border-t border-[var(--border-subtle)] pt-1">
-                    <span className="text-[var(--text-muted)]">Net</span>
-                    <span className="text-[var(--amber)] font-bold">{snap.calories.netDelta} kcal</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                {[
-                  {
-                    label: "Protein",
-                    val: `${snap.calories.proteinG}/${proteinTarget}g`,
-                    pct: Math.min(100, (snap.calories.proteinG / Math.max(1, proteinTarget)) * 100),
-                    tone: "var(--tone-1)",
-                  },
-                  {
-                    label: "Carbo",
-                    val: `${snap.calories.carbsG}/${carbsTarget}g`,
-                    pct: Math.min(100, (snap.calories.carbsG / carbsTarget) * 100),
-                    tone: "var(--tone-2)",
-                  },
-                  {
-                    label: "Fiber",
-                    val: `${snap.calories.fiberG}/${fiberTarget}g`,
-                    pct: Math.min(100, (snap.calories.fiberG / fiberTarget) * 100),
-                    tone: "var(--tone-2)",
-                  },
-                  {
-                    label: "Fat",
-                    val: `${snap.calories.fatG}/${fatTarget}g`,
-                    pct: Math.min(100, (snap.calories.fatG / fatTarget) * 100),
-                    tone: "var(--tone-3)",
-                  },
-                ].map((bar) => (
-                  <div key={bar.label} className="space-y-0.5">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-[var(--text-secondary)]">{bar.label}</span>
-                      <span className="font-mono font-semibold tabular-nums text-[var(--text-muted)]">
-                        {bar.val} ({Math.round(bar.pct)}%)
-                      </span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-300 motion-reduce:transition-none"
-                        style={{ width: `${bar.pct}%`, backgroundColor: bar.tone }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Quick Calorie Log + Link to Full Scanner */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void runScan(1, true);
-                }}
-                className="pt-2 border-t border-[var(--border-subtle)] space-y-2"
-              >
-                <div className="flex items-center gap-1.5">
-                  <input
-                    ref={scannerInputRef}
-                    type="text"
-                    value={mealQuery}
-                    onChange={(e) => setMealQuery(e.target.value)}
-                    placeholder="Catat makan cepat (mis. Nasi + Ayam)..."
-                    aria-label="Catat kalori cepat"
-                    className="flex-1 min-w-0 rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-2.5 py-1.5 text-xs focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={scanning}
-                    className="px-3 py-1.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer shrink-0 disabled:opacity-60"
-                  >
-                    {scanning ? "..." : "Catat"}
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setView("scanner")}
-                  className="w-full py-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer inline-flex items-center justify-center gap-1.5"
-                >
-                  <Camera className="w-3.5 h-3.5 text-[var(--amber)]" />
-                  <span>Buka Scanner Foto &amp; Log Detail</span>
-                </button>
-              </form>
-            </section>
-
-            {/* Body & Hydration Compact Strip */}
-            <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold">Body &amp; Hidrasi</h2>
-                <button
-                  type="button"
-                  onClick={addWater250}
-                  className="px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10.5px] font-bold text-[var(--amber)] cursor-pointer"
-                >
-                  +250ml Air
-                </button>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2">
-                  <div className="text-[10px] text-[var(--text-muted)]">Air Minum</div>
-                  <div className="text-xs font-bold font-mono mt-0.5">
-                    {(snap.calories.waterMl / 1000).toFixed(2)}L
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEditingWeight((v) => !v)}
-                  className="rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] hover:border-[var(--amber-border)] p-2 cursor-pointer"
-                >
-                  <div className="text-[10px] text-[var(--text-muted)] flex items-center justify-center gap-1">
-                    <span>Berat</span>
-                    <Pencil className="w-2.5 h-2.5" />
-                  </div>
-                  <div className="text-xs font-bold font-mono mt-0.5">
-                    {snap.calories.weightKg} kg
-                  </div>
-                </button>
-                <div className="rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2">
-                  <div className="text-[10px] text-[var(--text-muted)]">Perut</div>
-                  <div className="text-xs font-bold font-mono mt-0.5">
-                    {snap.calories.waistCm} cm
-                  </div>
-                </div>
-              </div>
-              {editingWeight ? (
-                <form onSubmit={saveWeight} className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="30"
-                    max="250"
-                    autoFocus
-                    aria-label="Input berat badan kg"
-                    value={weightInput}
-                    onChange={(e) => setWeightInput(e.target.value)}
-                    className="flex-1 min-w-0 rounded-lg bg-[var(--inset)] border border-[var(--border-default)] px-2 py-1 text-xs font-mono"
-                  />
-                  <button
-                    type="submit"
-                    className="px-3 py-1 rounded-lg bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer"
-                  >
-                    Simpan
-                  </button>
-                </form>
-              ) : null}
-            </section>
-
-            {/* Pengingat Otomatis Aktif */}
-            <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
-                <Bell className="w-3.5 h-3.5 text-[var(--amber)]" />
-                <span>Pengingat Otomatis Aktif</span>
-              </div>
-              <div className="space-y-1.5 text-[11px] text-[var(--text-secondary)]">
-                <div className="flex justify-between">
-                  <span>07:00 WIB</span>
-                  <span className="text-[var(--text-primary)]">Olahraga pagi &amp; target</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>22:00 WIB</span>
-                  <span className="text-[var(--text-primary)]">Cuci muka &amp; gosok gigi</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>22:30 WIB</span>
-                  <span className="text-[var(--text-primary)]">Tidur tanpa HP &amp; jam tidur</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>H-1 09:00</span>
-                  <span className="text-[var(--text-primary)]">Scaling / Psikolog / Medis</span>
-                </div>
-              </div>
-            </section>
-          </aside>
-        </div>
-      ) : view === "scanner" ? (
-        /* ==================== VIEW 2: SCANNER FLOW (14_Health_Scanner_Flow) ==================== */
-        <div className="space-y-3">
-          <div className="text-xs text-[var(--text-muted)]">
-            4 Lapis: Foto/Caption &rarr; TKPI Kemenkes RI &rarr; Max 1 Hidden Calorie Check &rarr; Favorit 0 Token AI.
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch">
-            {/* COL 1: LANGKAH 1 · INPUT */}
-            <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between space-y-3">
-              <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10.5px] font-mono uppercase tracking-wide text-[var(--text-secondary)]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
-                  LANGKAH 1 · INPUT
-                </span>
-                <h2 className="text-base font-bold">Foto Piring / Label Kemasan</h2>
-
-                <div className="relative rounded-2xl overflow-hidden bg-[var(--inset)] h-40 border border-[var(--border-subtle)]">
-                  <img
-                    src={scanImage || "/assets/meal-indo-plate.png"}
-                    alt="Foto piring makanan"
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-[#15131a]/85 border border-[var(--amber-border)] text-[#ebd282] text-[10.5px] font-mono font-bold">
-                    {scanning ? "Scanning..." : "Vision 1.2s"}
+                    {tab.badge}
                   </span>
-                  <label className="absolute bottom-2 left-2 right-2 py-1 px-2.5 rounded-xl bg-[#15131a]/80 backdrop-blur-sm text-white text-[11px] font-semibold text-center cursor-pointer flex items-center justify-center gap-1.5 hover:bg-[#15131a]">
-                    <Camera className="w-3 h-3" />
-                    <span>{scanImage ? "Ganti Foto Piring" : "Upload Foto Piring"}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleImageSelected(e.target.files?.[0], false)}
-                    />
-                  </label>
-                </div>
+                )}
+              </button>
+            );
+          })}
+        </ScrollTabs>
 
-                <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-2.5 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10.5px] font-semibold text-[var(--text-muted)]">
-                      Caption Opsional
-                    </span>
-                    <select
-                      aria-label="Pilih waktu makan"
-                      value={selectedSlot}
-                      onChange={(e) => setSelectedSlot(e.target.value as MealSlot)}
-                      className="rounded-lg bg-[var(--surface)] border border-[var(--border-default)] px-2 py-0.5 text-[10.5px] font-mono text-[var(--amber)] cursor-pointer"
-                    >
-                      <option value="breakfast">Breakfast</option>
-                      <option value="lunch">Lunch</option>
-                      <option value="dinner">Dinner</option>
-                      <option value="snack">Snack</option>
-                    </select>
-                  </div>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void runScan(1, false);
-                    }}
-                    className="flex gap-1.5"
-                  >
-                    <input
-                      type="text"
-                      value={mealQuery}
-                      onChange={(e) => setMealQuery(e.target.value)}
-                      placeholder="Nasi 1 centong, ayam dada bakar, es teh tawar 25k"
-                      className="flex-1 min-w-0 rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] px-2.5 py-1 text-xs focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                    />
-                    <button
-                      type="submit"
-                      disabled={scanning}
-                      className="px-2.5 py-1 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-60"
-                    >
-                      {scanning ? "..." : "Scan"}
-                    </button>
-                  </form>
-                </div>
+        {/* Active View */}
+        {view === "overview" && (
+          <HealthChecklistTab
+            snap={snap}
+            todayIso={todayIso}
+            historyDays={historyDays}
+            showPrayerStrip={showPrayerStrip}
+            onToggleShowPrayer={handleToggleShowPrayer}
+            onTogglePrayer={handleTogglePrayer}
+            onSmokingAdjust={handleSmokingAdjust}
+            babCheckedToday={babCheckedToday}
+            scrollCheckedToday={scrollCheckedToday}
+            morningWorkoutDone={morningWorkoutDone}
+            nightFaceWash={nightFaceWash}
+            nightBrushTeeth={nightBrushTeeth}
+            sleepNoHp={sleepNoHp}
+            sleepCheckedToday={sleepCheckedToday}
+            bedtimeInput={bedtimeInput}
+            onChangeBedtimeInput={setBedtimeInput}
+            onToggleBabClean={handleToggleBabClean}
+            onToggleScrollClean={handleToggleScrollClean}
+            onToggleDailyHabit={handleToggleDailyHabit}
+            onSaveSleepClean={handleSaveSleepClean}
+            onSubmitWorkout={(input) => handleSubmitWorkout(todayIso, input)}
+            careItems={careItems}
+            onToggleCareDone={handleToggleCareDone}
+            onScheduleCareReminder={handleScheduleCareReminder}
+            onAddCareItem={handleAddCareItem}
+            quickMealText={quickMealText}
+            onChangeQuickMealText={setQuickMealText}
+            onSubmitQuickMeal={handleSubmitQuickMeal}
+            quickMealBusy={quickMealBusy}
+            onAddWater250={handleAddWater250}
+            onSaveWeight={handleSaveWeight}
+            onOpenCaloriesTab={() => setView("calories")}
+            onOpenReportDate={(iso) => {
+              setSelectedReportDate(iso);
+              setView("report");
+            }}
+          />
+        )}
 
-                <div className="space-y-1.5">
-                  <div className="text-xs font-bold">Favorit 1-Tap (0 Token AI)</div>
-                  {snap.savedMeals.length === 0 ? (
-                    <EmptyState
-                      compact
-                      title="Belum ada menu favorit"
-                      description="Simpan hasil scan agar besok tinggal 1-tap Log 1x."
-                    />
-                  ) : (
-                    <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
-                      {snap.savedMeals.map((m) => (
-                        <div
-                          key={m.id}
-                          className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold truncate">{m.title}</div>
-                            <div className="text-[11px] font-mono text-[var(--text-muted)]">
-                              {m.calories} kcal · P {m.proteinG}g
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={loggingSavedMealId === m.id}
-                            onClick={() => handleOneTapSavedMeal(m, true)}
-                            className="px-3 py-1 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold cursor-pointer shrink-0 hover:opacity-90 disabled:opacity-60"
-                          >
-                            {loggingSavedMealId === m.id ? "..." : "Log 1x"}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+        {view === "calories" && (
+          <HealthCaloriesTab
+            snap={snap}
+            selectedSlot={selectedSlot}
+            onSelectSlot={setSelectedSlot}
+            mealQuery={mealQuery}
+            onChangeMealQuery={setMealQuery}
+            scanning={scanning}
+            scanPreview={scanPreview}
+            scanImage={scanImage}
+            clarification={clarification}
+            onChangeClarification={setClarification}
+            onClearPreview={() => {
+              setScanPreview(null);
+              setScanImage("");
+            }}
+            onRunScan={runScan}
+            onImageSelected={handleImageSelected}
+            onSaveFavorite={handleSaveFavorite}
+            savingFavorite={savingFavorite}
+            onOneTapSavedMeal={handleOneTapSavedMeal}
+            loggingSavedMealId={loggingSavedMealId}
+            onHalveFoodLog={handleHalveFoodLog}
+            onDeleteFoodLog={handleDeleteFoodLog}
+            onSaveFoodToFavorite={handleSaveFavorite}
+          />
+        )}
 
-              <label className="w-full py-2 px-3 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold text-center cursor-pointer flex items-center justify-center gap-1.5 hover:border-[var(--amber)]">
-                <ScanLine className="w-3.5 h-3.5 text-[var(--amber)]" />
-                <span>Scan Tabel Gizi Kemasan (OCR)</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleImageSelected(e.target.files?.[0], true)}
-                />
-              </label>
-            </section>
-
-            {/* COL 2: LANGKAH 2 · VALIDASI */}
-            <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between space-y-3">
-              <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10.5px] font-mono uppercase tracking-wide text-[var(--text-secondary)]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--coral)]" />
-                  LANGKAH 2 · VALIDASI
-                </span>
-                <div>
-                  <h2 className="text-base font-bold">Cek Kalori Tersembunyi</h2>
-                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-relaxed">
-                    Maksimal hanya 1 pertanyaan klarifikasi bila ada komponen tinggi lemak/gula
-                    tersembunyi.
-                  </p>
-                </div>
-
-                {/* Ciel 1 Klarifikasi Cepat */}
-                <div className="rounded-2xl bg-[var(--amber-tint)] border border-[var(--amber-border)] p-3 space-y-2.5">
-                  <div className="flex items-center gap-2">
-                    <img
-                      src="/assets/ciel-avatar.png"
-                      alt="Ciel"
-                      className="w-6 h-6 rounded-full object-cover border border-[var(--amber)]"
-                    />
-                    <span className="text-xs font-bold text-[var(--amber)]">
-                      Ciel · 1 Klarifikasi Cepat
-                    </span>
-                  </div>
-                  <p className="text-xs text-[var(--text-primary)] leading-relaxed">
-                    &ldquo;
-                    {scanPreview.hiddenCalorieQuestion ||
-                      "Kangkungnya ditumis berminyak banget gak, dan es tehnya tawar atau manis?"}
-                    &rdquo;
-                  </p>
-                  <div className="space-y-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setClarification("light")}
-                      className={`w-full py-2 px-3 rounded-full text-xs cursor-pointer transition-colors ${
-                        clarification === "light"
-                          ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
-                          : "bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-primary)] font-medium hover:border-[var(--amber)]"
-                      }`}
-                    >
-                      Tumis ringan + Teh tawar (+0 kcal)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setClarification("rich")}
-                      className={`w-full py-2 px-3 rounded-full text-xs cursor-pointer transition-colors ${
-                        clarification === "rich"
-                          ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
-                          : "bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-primary)] font-medium hover:border-[var(--amber)]"
-                      }`}
-                    >
-                      Banyak minyak + Teh manis (+150 kcal)
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Referensi Porsi TKPI Kemenkes RI */}
-              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold">Referensi Porsi TKPI Kemenkes RI</span>
-                  <span className="text-[11px] font-mono font-bold text-[var(--amber)]">
-                    {effectivePreview.calories} kcal
-                  </span>
-                </div>
-                <div className="space-y-1.5">
-                  {getTkpiBreakdown(scanPreview, clarification).map((item) => (
-                    <div
-                      key={item.name}
-                      className="rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs"
-                    >
-                      <span className="text-[var(--text-secondary)] truncate">{item.name}</span>
-                      <span className="font-mono font-bold text-[var(--amber)] shrink-0">
-                        {item.kcal} kcal
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-[10.5px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)] leading-relaxed">
-                  Cross-Log Finance terdeteksi: - Rp 25.000 otomatis di-link ke Diablo Finance BNI.
-                </p>
-              </div>
-            </section>
-
-            {/* COL 3: LANGKAH 3 · LOGGED */}
-            <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between space-y-3">
-              <div className="space-y-3">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10.5px] font-mono uppercase tracking-wide text-[var(--text-secondary)]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)]" />
-                  LANGKAH 3 · LOGGED
-                </span>
-                <h2 className="text-base font-bold">Tercatat ke Health &amp; Kas!</h2>
-
-                <div className="flex justify-center py-1">
-                  <PaceRing
-                    variant="segmented"
-                    ratio={snap.calories.caloriesIn / Math.max(1, baselineTdee)}
-                    size={118}
-                    valueLabel={snap.calories.caloriesIn.toLocaleString("id-ID")}
-                    subLabel={`kcal / ${baselineTdee.toLocaleString("id-ID")}`}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  {/* Protein Harian */}
-                  <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5 space-y-1.5">
-                    <div className="text-[11px] text-[var(--text-muted)]">
-                      Protein Harian (ISSN 1.9g/kg)
-                    </div>
-                    <div className="text-sm font-bold font-mono tabular-nums">
-                      {snap.calories.proteinG} / {proteinTarget} g
-                    </div>
-                    <div className="h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[var(--tone-1)]"
-                        style={{
-                          width: `${Math.min(100, (snap.calories.proteinG / Math.max(1, proteinTarget)) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Sisa Anggaran Kalori Malam */}
-                  <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5 space-y-1.5">
-                    <div className="text-[11px] text-[var(--text-muted)]">
-                      Sisa Anggaran Kalori Malam
-                    </div>
-                    <div className="text-sm font-bold font-mono tabular-nums">
-                      {Math.max(0, baselineTdee - snap.calories.caloriesIn)} kcal tersisa
-                    </div>
-                    <div className="h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[var(--tone-2)]"
-                        style={{
-                          width: `${Math.min(100, Math.max(8, ((baselineTdee - snap.calories.caloriesIn) / Math.max(1, baselineTdee)) * 100))}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Cross-Log Kas Diablo */}
-                  <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5 space-y-1.5">
-                    <div className="text-[11px] text-[var(--text-muted)]">Cross-Log Kas Diablo</div>
-                    <div className="text-sm font-bold font-mono tabular-nums">
-                      Sisa Jatah Rp {snap.finance.safeToSpendDaily.toLocaleString("id-ID")}
-                    </div>
-                    <div className="h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[var(--tone-3)]"
-                        style={{
-                          width: `${Math.min(100, Math.max(10, 100 - snap.finance.usedPct))}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1.5 pt-1">
-                <button
-                  type="button"
-                  disabled={scanning}
-                  onClick={() => runScan(1, true)}
-                  className="w-full py-2 px-3 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-xs font-bold hover:border-[var(--amber)] cursor-pointer disabled:opacity-60"
-                >
-                  Catat Scan ke Log ({effectivePreview.calories} kcal)
-                </button>
-                <button
-                  type="button"
-                  disabled={savingFavorite}
-                  onClick={() => handleSaveFavorite(effectivePreview)}
-                  className="w-full py-2 px-3 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-xs font-semibold hover:border-[var(--amber)] cursor-pointer disabled:opacity-60"
-                >
-                  {savingFavorite
-                    ? "Menyimpan ke Favorit..."
-                    : "Simpan Menu Ini ke Favorit (0 Token)"}
-                </button>
-
-                <Link
-                  href="/chat"
-                  className="w-full py-2 px-3 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-xs font-semibold text-center flex items-center justify-center gap-1.5 hover:border-[var(--amber)]"
-                >
-                  <MessageSquare className="w-3.5 h-3.5 text-[var(--amber)]" />
-                  <span>Buka di #health Chat Ciel</span>
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() => setView("overview")}
-                  className="w-full py-2 px-3 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 hover:opacity-90"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Kembali ke Overview</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </section>
-          </div>
-        </div>
-      ) : (
-        /* ==================== VIEW 3: /craving & WATCH (15_Health_Craving_Watch_Flow) ==================== */
-        <div className="space-y-3">
-          <div className="text-xs text-[var(--text-muted)]">
-            Intervensi darurat anti-kambuh 3 menit + proteksi kalibrasi kalori smartwatch.
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
-            {/* LEFT: /craving · Timer Distraksi 3 Menit */}
-            <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between space-y-3">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10.5px] font-mono uppercase tracking-wide text-[var(--text-secondary)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--coral)]" />
-                    TOMBOL DARURAT
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setCravingSec((s) => (s > 0 ? 0 : 180))}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[10.5px] font-mono text-[var(--text-secondary)] hover:border-[var(--amber)] cursor-pointer"
-                  >
-                    {cravingSec > 0 ? (
-                      <>
-                        <RotateCcw className="w-3 h-3" />
-                        <span>Reset Timer</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="w-3 h-3 text-[var(--coral)]" />
-                        <span>Mulai 03:00</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <h2 className="text-base font-bold">/craving · Timer Distraksi 3 Menit</h2>
-
-                {/* Countdown Dial + Ciel Encouragement */}
-                <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3.5 flex flex-col sm:flex-row items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (cravingSec === 0) setCravingSec(180);
-                    }}
-                    title="Klik untuk mulai timer 3 menit"
-                    className="shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                  >
-                    <PaceRing
-                      variant="segmented"
-                      ratio={cravingSec > 0 ? cravingSec / 180 : 1}
-                      size={124}
-                      valueLabel={cravingSec > 0 ? formatCountdown(cravingSec) : "03:00"}
-                      subLabel="napas 4-4-6"
-                    />
-                  </button>
-
-                  <div className="flex-1 space-y-2.5 min-w-0">
-                    <div className="text-xs font-bold text-[var(--amber)]">
-                      Ciel ({snap.user.stageMood === "tsundere" ? "Tsundere-Caring" : "Caring"}):
-                    </div>
-                    <p className="text-xs text-[var(--text-primary)] leading-relaxed">
-                      &ldquo;Tahan 3 menit aja! Dorongan nikotin memuncak cuma sebentar. Minum air
-                      putih dingin sekarang, udah hemat Rp{" "}
-                      {snap.habits.smokingSavedRp.toLocaleString("id-ID")} bulan ini lho!&rdquo;
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCravingSec(0);
-                          void triggerCravingLog(false, selectedTrigger);
-                        }}
-                        className="px-3.5 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-90"
-                      >
-                        Aku Menang (Log)
-                      </button>
-                      <Link
-                        href="/chat"
-                        className="px-3.5 py-1.5 rounded-full bg-[var(--elevated)] border border-[var(--border-default)] text-xs font-semibold hover:border-[var(--amber)]"
-                      >
-                        Buka #health Chat
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4 Selectable Trigger Pills */}
-                <div className="space-y-1.5">
-                  <div className="text-xs font-bold">Catat Pemicu Craving (Analisis Mingguan)</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {CRAVING_TRIGGERS.map((trig) => {
-                      const active = selectedTrigger === trig;
-                      return (
-                        <button
-                          key={trig}
-                          type="button"
-                          onClick={() => setSelectedTrigger(trig)}
-                          className={`py-2 px-3 rounded-full text-xs transition-colors cursor-pointer ${
-                            active
-                              ? "bg-[var(--amber-tint)] border border-[var(--amber)] text-[var(--amber)] font-semibold"
-                              : "bg-[var(--inset)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)]"
-                          }`}
-                        >
-                          {trig}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Pola Jam Rawan & Aksi Fisik HP + 7x3 Heatmap */}
-              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3.5 space-y-2.5">
-                <div className="text-xs font-bold">Pola Jam Rawan &amp; Aksi Fisik HP</div>
-                <ul className="text-[11px] text-[var(--text-secondary)] space-y-1 list-disc pl-4">
-                  <li>Jam rawan terbanyak: 22:00 - 23:30 (Habis Kerja + Scroll)</li>
-                  <li>Digital Wellbeing otomatis Grayscale jam 22:30 WIB</li>
-                  <li>
-                    Aturan WC: HP wajib ditaruh di meja (Streak {snap.habits.babCleanDays}/7 hari
-                    bersih)
-                  </li>
-                  <li>
-                    Konversi tabungan rokok bulan ini: +Rp{" "}
-                    {snap.habits.smokingSavedRp.toLocaleString("id-ID")} &rarr; Saqu Utama
-                  </li>
-                </ul>
-
-                <div className="grid grid-cols-7 gap-1.5 max-w-[260px] pt-0.5">
-                  {CRAVING_HEATMAP_21.map((win, idx) => (
-                    <span
-                      key={idx}
-                      title={
-                        win === null
-                          ? `Slot ${idx + 1}: Mendatang`
-                          : win
-                            ? `Slot ${idx + 1}: Menang`
-                            : `Slot ${idx + 1}: Kambuh`
-                      }
-                      className={`h-4 rounded ${
-                        win === null
-                          ? "bg-[var(--track-bg)]"
-                          : win
-                            ? idx % 4 === 1
-                              ? "bg-[var(--tone-2)]"
-                              : "bg-[var(--amber)]"
-                            : "bg-[var(--coral)]/75"
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <div className="text-[11px] text-[var(--text-muted)]">
-                  Minggu ini: 18/21 slot menang · Tapering ke{" "}
-                  {Math.max(1, snap.habits.smokingQuota - 1)} batang mulai Senin.
-                </div>
-              </div>
-            </section>
-
-            {/* RIGHT: Catatan Olahraga Manual & Next Dev Wearable */}
-            <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between space-y-3">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10.5px] font-mono uppercase tracking-wide text-[var(--text-secondary)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)]" />
-                    AKTIVITAS &amp; WORKOUT
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setWorkoutFormOpen((v) => !v)}
-                    aria-expanded={workoutFormOpen}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[10.5px] font-semibold text-[var(--amber)] hover:border-[var(--amber)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                  >
-                    {workoutFormOpen ? <X className="w-3 h-3" /> : null}
-                    <span>{workoutFormOpen ? "Batal" : "+ Log Olahraga"}</span>
-                  </button>
-                </div>
-                <h2 className="text-base font-bold">Catatan Olahraga &amp; Kebijakan Kalori</h2>
-
-                {/* 2x2 Workout Stat Cards */}
-                <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-xs font-bold min-w-0">
-                      <Flame className="w-3.5 h-3.5 text-[var(--sage)] shrink-0" />
-                      <span className="truncate">
-                        {activeWorkout.title} ({formatWorkoutTimeLabel(activeWorkout.startedAt)})
-                      </span>
-                    </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[10.5px] font-mono shrink-0">
-                      {formatWorkoutSourceBadge(activeWorkout.source)}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      {
-                        label: "Jarak Tempuh",
-                        val:
-                          activeWorkout.distanceKm > 0
-                            ? `${activeWorkout.distanceKm.toFixed(2)} km`
-                            : `0.00 km (${activeWorkout.sportType})`,
-                      },
-                      {
-                        label: "Durasi & Pace",
-                        val: formatWorkoutDurationAndPace(
-                          activeWorkout.durationSec,
-                          activeWorkout.distanceKm
-                        ),
-                      },
-                      {
-                        label: "Detak Jantung Avg",
-                        val: activeWorkout.avgHr ? `${activeWorkout.avgHr} bpm` : "— bpm",
-                      },
-                      {
-                        label: "Estimasi Burn (Info)",
-                        val: `${activeWorkout.caloriesBurned} kcal`,
-                      },
-                    ].map((stat) => (
-                      <div
-                        key={stat.label}
-                        className="rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] p-2.5"
-                      >
-                        <div className="text-[10.5px] text-[var(--text-muted)]">{stat.label}</div>
-                        <div className="text-sm font-bold font-mono tabular-nums mt-0.5">
-                          {stat.val}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {workoutFormOpen ? (
-                  <form
-                    onSubmit={handleLogWorkout}
-                    className="rounded-2xl bg-[var(--inset)] border border-[var(--amber-border)] p-3 space-y-2"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[var(--amber)]">
-                        Log Olahraga Manual
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setWorkoutFormOpen(false)}
-                        aria-label="Tutup form olahraga"
-                        className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <select
-                        aria-label="Jenis olahraga"
-                        value={woSportType}
-                        onChange={(e) => setWoSportType(e.target.value)}
-                        className="rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2 py-1 text-xs font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                      >
-                        <option value="Run">Run</option>
-                        <option value="Walk">Walk</option>
-                        <option value="Ride">Ride</option>
-                        <option value="Strength">Strength</option>
-                        <option value="Badminton">Badminton</option>
-                        <option value="Swim">Swim</option>
-                      </select>
-                      <input
-                        type="text"
-                        value={woTitle}
-                        onChange={(e) => setWoTitle(e.target.value)}
-                        placeholder="Judul latihan (opsional)"
-                        aria-label="Judul latihan"
-                        className="flex-1 min-w-0 rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2.5 py-1 text-xs focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      <label className="space-y-0.5">
-                        <span className="block text-[10px] text-[var(--text-muted)]">
-                          Durasi (mnt)
-                        </span>
-                        <input
-                          type="number"
-                          min="1"
-                          max="600"
-                          required
-                          value={woDurationMin}
-                          onChange={(e) => setWoDurationMin(e.target.value)}
-                          className="w-full rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2 py-1 text-xs font-mono focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                        />
-                      </label>
-                      <label className="space-y-0.5">
-                        <span className="block text-[10px] text-[var(--text-muted)]">
-                          Jarak (km)
-                        </span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={woDistanceKm}
-                          onChange={(e) => setWoDistanceKm(e.target.value)}
-                          className="w-full rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2 py-1 text-xs font-mono focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                        />
-                      </label>
-                      <label className="space-y-0.5">
-                        <span className="block text-[10px] text-[var(--text-muted)]">
-                          Kalori (kcal)
-                        </span>
-                        <input
-                          type="number"
-                          min="1"
-                          max="5000"
-                          required
-                          value={woCaloriesBurned}
-                          onChange={(e) => setWoCaloriesBurned(e.target.value)}
-                          className="w-full rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2 py-1 text-xs font-mono focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                        />
-                      </label>
-                      <label className="space-y-0.5">
-                        <span className="block text-[10px] text-[var(--text-muted)]">
-                          Avg HR (bpm)
-                        </span>
-                        <input
-                          type="number"
-                          min="40"
-                          max="230"
-                          placeholder="145"
-                          value={woAvgHr}
-                          onChange={(e) => setWoAvgHr(e.target.value)}
-                          className="w-full rounded-xl bg-[var(--surface)] border border-[var(--border-default)] px-2 py-1 text-xs font-mono focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-                        />
-                      </label>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 pt-0.5">
-                      <button
-                        type="button"
-                        onClick={() => setWorkoutFormOpen(false)}
-                        className="px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer hover:border-[var(--amber)]"
-                      >
-                        Batal
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={savingWorkout}
-                        className="px-3.5 py-1 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold cursor-pointer hover:opacity-90 disabled:opacity-60"
-                      >
-                        {savingWorkout ? "Menyimpan..." : "Simpan Olahraga"}
-                      </button>
-                    </div>
-                  </form>
-                ) : null}
-
-                {/* Kebijakan Medis Anti-Overestimate Smartwatch */}
-                <div className="rounded-2xl bg-[var(--amber-tint)] border border-[var(--amber-border)] p-3 space-y-1">
-                  <div className="text-xs font-bold text-[var(--amber)]">
-                    Kebijakan Medis Anti-Overestimate Smartwatch
-                  </div>
-                  <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed">
-                    Kajian klinis membuktikan kalori terbakar jam pintar sering overestimate
-                    25&ndash;80%. Karena itu target makanmu tetap{" "}
-                    {baselineTdee.toLocaleString("id-ID")} kcal dan TIDAK otomatis dinaikkan sebesar +
-                    {snap.calories.stravaBurn} kcal agar progress cutting akurat.
-                  </p>
-                </div>
-              </div>
-
-              {/* Next Development Note */}
-              <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-bold">
-                    Integrasi Smartwatch (Huawei Watch Fit 5)
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-semibold text-[var(--amber)]">
-                    Next Development
-                  </span>
-                </div>
-                <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                  Sinkronisasi otomatis Huawei Watch Fit 5 &amp; Strava Webhook masuk ke tahap Next
-                  Development. Untuk saat ini catat sesi olahraga lewat tombol &ldquo;+ Log
-                  Olahraga&rdquo; di atas atau langsung via Telegram Ciel HQ.
-                </p>
-              </div>
-            </section>
-          </div>
-        </div>
-      )}
+        {view === "report" && (
+          <HealthReportTab
+            todayIso={todayIso}
+            endDate={historyEndDate}
+            days={historyDays}
+            summary={historySummary}
+            loading={historyLoading}
+            selectedDate={selectedReportDate}
+            onSelectDate={setSelectedReportDate}
+            onShiftWeek={handleShiftWeek}
+            onJumpToDate={handleJumpToDate}
+            onSaveDayDraft={handleSaveDayDraft}
+            savingDay={savingDay}
+            onAddMealForDate={handleAddMealForDate}
+            onHalveFoodLog={handleHalveFoodLog}
+            onDeleteFoodLog={handleDeleteFoodLog}
+            onSubmitWorkoutForDate={handleSubmitWorkout}
+          />
+        )}
+      </div>
     </CielShell>
   );
 }
