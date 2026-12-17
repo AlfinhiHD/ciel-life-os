@@ -27,7 +27,6 @@ export interface DayEditDraft {
   smokeNote: string;
   bedtimeHhmm: string;
   waterMl: string;
-  weightKg: string;
   habits: HealthHistoryDay["habits"];
   prayers: PrayerStatusItem[];
 }
@@ -90,6 +89,8 @@ export function HealthReportTab({
   );
 
   const [draft, setDraft] = useState<DayEditDraft | null>(null);
+  const [draftDirty, setDraftDirty] = useState(false);
+  const draftDateRef = React.useRef<string>("");
   const [mealFormOpen, setMealFormOpen] = useState(false);
   const [mealSlot, setMealSlot] = useState<MealSlot>("lunch");
   const [mealTitle, setMealTitle] = useState("");
@@ -104,17 +105,20 @@ export function HealthReportTab({
 
   useEffect(() => {
     if (!selectedDay) return;
+    const isSameDate = draftDateRef.current === selectedDay.date;
+    if (isSameDate && draftDirty) return;
+    draftDateRef.current = selectedDay.date;
+    setDraftDirty(false);
     setDraft({
       date: selectedDay.date,
       smokingCount: selectedDay.smokingCount,
       smokeNote: selectedDay.smokeNote,
       bedtimeHhmm: selectedDay.bedtimeHhmm,
       waterMl: selectedDay.waterMl > 0 ? String(selectedDay.waterMl) : "",
-      weightKg: selectedDay.weightKg != null ? String(selectedDay.weightKg) : "",
       habits: { ...selectedDay.habits },
       prayers: selectedDay.prayers.map((p) => ({ ...p })),
     });
-  }, [selectedDay]);
+  }, [selectedDay, draftDirty]);
 
   const chronoDays = useMemo(() => [...days].sort((a, b) => a.date.localeCompare(b.date)), [days]);
   const chartMaxSticks = Math.max(
@@ -183,9 +187,13 @@ export function HealthReportTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {loading && (
+            <span className="rounded-full border border-[var(--amber-border)] bg-[var(--amber-tint)] px-2.5 py-1 text-[10px] font-mono text-[var(--amber)]">
+              Memuat...
+            </span>
+          )}
           <button
             type="button"
-            disabled={loading}
             onClick={() => onShiftWeek(-7)}
             className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
           >
@@ -196,7 +204,7 @@ export function HealthReportTab({
           </span>
           <button
             type="button"
-            disabled={loading || endDate >= todayIso}
+            disabled={endDate >= todayIso}
             onClick={() => onShiftWeek(7)}
             className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
           >
@@ -609,11 +617,12 @@ export function HealthReportTab({
                     <button
                       type="button"
                       disabled={draft.smokingCount <= 0}
-                      onClick={() =>
+                      onClick={() => {
+                        setDraftDirty(true);
                         setDraft((d) =>
                           d ? { ...d, smokingCount: Math.max(0, d.smokingCount - 1) } : d
-                        )
-                      }
+                        );
+                      }}
                       aria-label="Kurangi rokok di tanggal terpilih"
                       className="rounded-xl border border-[var(--border-default)] bg-[var(--surface)] p-2 text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
                     >
@@ -628,9 +637,10 @@ export function HealthReportTab({
                     </span>
                     <button
                       type="button"
-                      onClick={() =>
-                        setDraft((d) => (d ? { ...d, smokingCount: d.smokingCount + 1 } : d))
-                      }
+                      onClick={() => {
+                        setDraftDirty(true);
+                        setDraft((d) => (d ? { ...d, smokingCount: d.smokingCount + 1 } : d));
+                      }}
                       aria-label="Tambah rokok di tanggal terpilih"
                       className="rounded-xl border border-[var(--border-default)] bg-[var(--surface)] p-2 text-[var(--text-primary)] cursor-pointer"
                     >
@@ -642,9 +652,10 @@ export function HealthReportTab({
                 <input
                   type="text"
                   value={draft.smokeNote}
-                  onChange={(e) =>
-                    setDraft((d) => (d ? { ...d, smokeNote: e.target.value } : d))
-                  }
+                  onChange={(e) => {
+                    setDraftDirty(true);
+                    setDraft((d) => (d ? { ...d, smokeNote: e.target.value } : d));
+                  }}
                   placeholder="Catatan pemicu / jam merokok (opsional, mis. lembur kopi)"
                   className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--inset)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
                 />
@@ -662,7 +673,8 @@ export function HealthReportTab({
                       <button
                         key={item.key}
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          setDraftDirty(true);
                           setDraft((d) =>
                             d
                               ? {
@@ -670,8 +682,8 @@ export function HealthReportTab({
                                   habits: { ...d.habits, [item.key]: !d.habits[item.key] },
                                 }
                               : d
-                          )
-                        }
+                          );
+                        }}
                         className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
                           checked
                             ? "border-[var(--sage-border)] bg-[var(--sage-tint)] text-[var(--sage)] font-medium"
@@ -704,7 +716,8 @@ export function HealthReportTab({
                     <button
                       key={prayer.name}
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setDraftDirty(true);
                         setDraft((d) =>
                           d
                             ? {
@@ -714,8 +727,8 @@ export function HealthReportTab({
                                 ),
                               }
                             : d
-                        )
-                      }
+                        );
+                      }}
                       className={`rounded-xl border px-2 py-2 text-center text-xs font-medium capitalize transition-colors cursor-pointer ${
                         prayer.checkedIn
                           ? "border-[var(--sage-border)] bg-[var(--sage-tint)] text-[var(--sage)]"
@@ -728,8 +741,8 @@ export function HealthReportTab({
                 </div>
               </div>
 
-              {/* Tidur & Fisik */}
-              <div className="grid grid-cols-3 gap-2.5">
+              {/* Tidur & Air Minum */}
+              <div className="grid grid-cols-2 gap-2.5">
                 <label className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--elevated)] p-3 space-y-1">
                   <span className="block text-[10px] font-mono uppercase text-[var(--text-muted)]">
                     JAM TIDUR
@@ -737,16 +750,17 @@ export function HealthReportTab({
                   <input
                     type="time"
                     value={draft.bedtimeHhmm}
-                    onChange={(e) =>
-                      setDraft((d) => (d ? { ...d, bedtimeHhmm: e.target.value } : d))
-                    }
+                    onChange={(e) => {
+                      setDraftDirty(true);
+                      setDraft((d) => (d ? { ...d, bedtimeHhmm: e.target.value } : d));
+                    }}
                     className="w-full bg-transparent text-xs font-mono text-[var(--text-primary)] focus:outline-none"
                   />
                 </label>
 
                 <label className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--elevated)] p-3 space-y-1">
                   <span className="block text-[10px] font-mono uppercase text-[var(--text-muted)]">
-                    AIR (ML)
+                    AIR MINUM (ML)
                   </span>
                   <input
                     type="number"
@@ -754,26 +768,10 @@ export function HealthReportTab({
                     step={250}
                     placeholder="2000"
                     value={draft.waterMl}
-                    onChange={(e) =>
-                      setDraft((d) => (d ? { ...d, waterMl: e.target.value } : d))
-                    }
-                    className="w-full bg-transparent text-xs font-mono text-[var(--text-primary)] focus:outline-none"
-                  />
-                </label>
-
-                <label className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--elevated)] p-3 space-y-1">
-                  <span className="block text-[10px] font-mono uppercase text-[var(--text-muted)]">
-                    BERAT (KG)
-                  </span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min={20}
-                    placeholder="71.4"
-                    value={draft.weightKg}
-                    onChange={(e) =>
-                      setDraft((d) => (d ? { ...d, weightKg: e.target.value } : d))
-                    }
+                    onChange={(e) => {
+                      setDraftDirty(true);
+                      setDraft((d) => (d ? { ...d, waterMl: e.target.value } : d));
+                    }}
                     className="w-full bg-transparent text-xs font-mono text-[var(--text-primary)] focus:outline-none"
                   />
                 </label>
@@ -784,7 +782,10 @@ export function HealthReportTab({
                 <button
                   type="button"
                   disabled={savingDay}
-                  onClick={() => void onSaveDayDraft(draft)}
+                  onClick={async () => {
+                    await onSaveDayDraft(draft);
+                    setDraftDirty(false);
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-2xl bg-[var(--amber)] px-4 py-2.5 text-xs font-semibold text-[var(--amber-ink)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />

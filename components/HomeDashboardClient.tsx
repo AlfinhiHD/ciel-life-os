@@ -12,6 +12,7 @@ import {
   Eye,
   EyeOff,
   GripVertical,
+  Minus,
   Plus,
   RotateCcw,
   ScanLine,
@@ -56,7 +57,7 @@ const WIDGET_LABELS: Record<WidgetId, string> = {
   learn: "Ciel Learn (Urut Due Date)",
   finance: "Ciel Finance & Utang",
   kanban: "Task & Kanban (Kantor/Project)",
-  habits: "Habit Reset, Sholat & /craving",
+  habits: "Health, Sholat & Kontrol Rokok",
   agenda: "Agenda & Deadline (Tag Bebas)",
 };
 
@@ -129,7 +130,15 @@ const WIB_MONTHS = [
 ];
 
 type QuickTab = "kas" | "makan" | "habit" | "kanban";
-type HabitActionKind = "bab_clean" | "scroll_clean" | "smoking_plus" | "sleep_clean";
+type HabitActionKind =
+  | "bab_clean"
+  | "scroll_clean"
+  | "smoking_plus"
+  | "sleep_clean"
+  | "morning_workout"
+  | "face_wash_night"
+  | "brush_teeth_night"
+  | "sleep_no_hp";
 
 function formatWibDateLabel(isoDate: string): string {
   const [yStr, mStr, dStr] = isoDate.split("-");
@@ -540,7 +549,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           flash(`Task [${quickTaskCat}] ditambahkan ke Fokus.`);
         }
       } else if (quickModalOpen && quickTab === "habit") {
-        await handleHabitTap(quickHabitKind);
+        await handleHabitTap(quickHabitKind, { completed: true });
       } else {
         const payloadText =
           quickModalOpen && quickTab === "kas" && quickWallet !== "Auto / Default"
@@ -576,30 +585,87 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     }
   }
 
-  async function handleHabitTap(kind: HabitActionKind) {
+  async function handleHabitTap(
+    kind: HabitActionKind,
+    opts?: { countDelta?: -1 | 1; completed?: boolean }
+  ) {
+    let requestBody: Record<string, unknown> = { kind };
+
     setData((prev) => {
+      const babToday = Boolean(prev.habits.bab14d?.at(-1));
+      const scrollToday = Boolean(prev.habits.scroll14d?.at(-1));
+
       if (kind === "smoking_plus") {
+        const delta = opts?.countDelta ?? 1;
+        const nextSmoking = Math.max(0, prev.habits.smokingToday + delta);
+        requestBody = { kind: "smoking_plus", countDelta: delta };
         return {
           ...prev,
-          habits: { ...prev.habits, smokingToday: prev.habits.smokingToday + 1 },
+          habits: { ...prev.habits, smokingToday: nextSmoking },
         };
       }
       if (kind === "bab_clean") {
+        const nextVal = opts?.completed ?? !babToday;
+        const base14d = prev.habits.bab14d ?? [];
+        const updated14d = base14d.length
+          ? [...base14d.slice(0, -1), nextVal]
+          : [nextVal];
+        requestBody = { kind: "bab_clean", completed: nextVal };
         return {
           ...prev,
           habits: {
             ...prev.habits,
-            babCleanDays: Math.min(7, prev.habits.babCleanDays + 1),
+            bab14d: updated14d,
+            babCleanDays: updated14d.slice(-7).filter(Boolean).length,
           },
         };
       }
       if (kind === "scroll_clean") {
+        const nextVal = opts?.completed ?? !scrollToday;
+        const base14d = prev.habits.scroll14d ?? [];
+        const updated14d = base14d.length
+          ? [...base14d.slice(0, -1), nextVal]
+          : [nextVal];
+        requestBody = { kind: "scroll_clean", completed: nextVal };
         return {
           ...prev,
           habits: {
             ...prev.habits,
-            scrollCleanDays: Math.min(7, prev.habits.scrollCleanDays + 1),
+            scroll14d: updated14d,
+            scrollCleanDays: updated14d.slice(-7).filter(Boolean).length,
           },
+        };
+      }
+      if (kind === "morning_workout") {
+        const nextVal = opts?.completed ?? !prev.habits.morningWorkoutDone;
+        requestBody = { kind: "morning_workout", completed: nextVal };
+        return {
+          ...prev,
+          habits: { ...prev.habits, morningWorkoutDone: nextVal },
+        };
+      }
+      if (kind === "face_wash_night") {
+        const nextVal = opts?.completed ?? !prev.habits.nightFaceWash;
+        requestBody = { kind: "face_wash_night", completed: nextVal };
+        return {
+          ...prev,
+          habits: { ...prev.habits, nightFaceWash: nextVal },
+        };
+      }
+      if (kind === "brush_teeth_night") {
+        const nextVal = opts?.completed ?? !prev.habits.nightBrushTeeth;
+        requestBody = { kind: "brush_teeth_night", completed: nextVal };
+        return {
+          ...prev,
+          habits: { ...prev.habits, nightBrushTeeth: nextVal },
+        };
+      }
+      if (kind === "sleep_no_hp") {
+        const nextVal = opts?.completed ?? !prev.habits.sleepNoHp;
+        requestBody = { kind: "sleep_no_hp", completed: nextVal };
+        return {
+          ...prev,
+          habits: { ...prev.habits, sleepNoHp: nextVal },
         };
       }
       return {
@@ -614,10 +680,10 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
       const res = await fetch("/api/habits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind }),
+        body: JSON.stringify(requestBody),
       });
       if (!res.ok) throw new Error("Habit request failed");
-      flash("Check-in tersimpan & sinkron ke #briefing.");
+      flash("Check-in tersimpan & sinkron ke Health.");
     } catch {
       flash("Gagal menyimpan check-in habit.", true);
     }
@@ -1146,6 +1212,43 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     }
 
     if (id === "habits") {
+      const smokingOver = Math.max(
+        0,
+        data.habits.smokingToday - data.habits.smokingQuota
+      );
+      const isOverSmoke = smokingOver > 0;
+      const babToday = Boolean(data.habits.bab14d?.at(-1));
+      const scrollToday = Boolean(data.habits.scroll14d?.at(-1));
+      const checklistItems: Array<{
+        kind: HabitActionKind;
+        label: string;
+        done: boolean;
+      }> = [
+        {
+          kind: "morning_workout",
+          label: "Olahraga",
+          done: Boolean(data.habits.morningWorkoutDone),
+        },
+        { kind: "bab_clean", label: "BAB No HP", done: babToday },
+        { kind: "scroll_clean", label: "Scroll <30m", done: scrollToday },
+        {
+          kind: "face_wash_night",
+          label: "Cuci Muka",
+          done: Boolean(data.habits.nightFaceWash),
+        },
+        {
+          kind: "brush_teeth_night",
+          label: "Gosok Gigi",
+          done: Boolean(data.habits.nightBrushTeeth),
+        },
+        {
+          kind: "sleep_no_hp",
+          label: "Tidur No HP",
+          done: Boolean(data.habits.sleepNoHp),
+        },
+      ];
+      const checklistDone = checklistItems.filter((it) => it.done).length;
+
       return (
         <section
           key={id}
@@ -1153,14 +1256,17 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[var(--text-primary)]">
-              Habit Reset &amp; Sholat
+              Health &amp; Habit
             </h2>
-            <Link
-              href="/health#craving"
-              className="px-2.5 py-0.5 rounded-full bg-[var(--coral-tint)] border border-[var(--coral-border)] text-[var(--coral)] text-[11px] font-mono font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--coral)]"
-            >
-              /craving
-            </Link>
+            <div className="flex items-center gap-1.5">
+              <Link
+                href="/health#report"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[var(--amber)] text-[11px] font-medium hover:border-[var(--amber-border)] focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+              >
+                Report
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-5 gap-1.5">
@@ -1186,62 +1292,107 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
             })}
           </div>
 
+          {/* Kontrol Rokok (disamakan dengan /health: -1, +1 Btg, merah saat OVER) */}
+          <div
+            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 transition-colors ${
+              isOverSmoke
+                ? "bg-[var(--coral-tint)] border-[var(--coral-border)]"
+                : "bg-[var(--inset)] border-[var(--border-subtle)]"
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                  Kontrol Rokok
+                </span>
+                {isOverSmoke && (
+                  <span className="rounded-full bg-[var(--coral)] px-1.5 py-0.5 text-[9px] font-mono font-bold text-[#140e0e] shrink-0">
+                    OVER +{smokingOver}
+                  </span>
+                )}
+              </div>
+              <div
+                className={`text-[10px] font-mono tabular-nums truncate ${
+                  isOverSmoke ? "text-[var(--coral)] font-semibold" : "text-[var(--text-muted)]"
+                }`}
+              >
+                {data.habits.smokingToday} / {data.habits.smokingQuota} btg · Hemat Rp{" "}
+                {Math.round(data.habits.smokingSavedRp / 1000)}rb
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                disabled={data.habits.smokingToday <= 0}
+                onClick={() => handleHabitTap("smoking_plus", { countDelta: -1 })}
+                aria-label="Kurangi 1 batang rokok"
+                className="p-1.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
+              >
+                <Minus className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleHabitTap("smoking_plus", { countDelta: 1 })}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer hover:opacity-90 ${
+                  isOverSmoke || data.habits.smokingToday >= data.habits.smokingQuota
+                    ? "bg-[var(--coral)] text-[#140e0e]"
+                    : "bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-primary)] hover:border-[var(--amber)]"
+                }`}
+              >
+                +1 Btg
+              </button>
+            </div>
+          </div>
+
+          {/* Checklist Hari Ini (6 toggle kompak selaras dengan /health) */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2">
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                  Rokok Tapering
-                </div>
-                <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums truncate">
-                  {data.habits.smokingToday} / {data.habits.smokingQuota} btg · Hemat Rp{" "}
-                  {Math.round(data.habits.smokingSavedRp / 1000)}rb
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleHabitTap("smoking_plus")}
-                className="shrink-0 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer hover:border-[var(--amber)] focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-              >
-                +1 btg
-              </button>
+            <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)]">
+              <span>CHECKLIST HARI INI</span>
+              <span className="text-[var(--sage)] font-semibold">{checklistDone}/6</span>
             </div>
-
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2">
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                  BAB Tanpa HP &amp; Scroll &lt;30m
-                </div>
-                <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums truncate">
-                  {data.habits.babCleanDays}/7 &amp; {data.habits.scrollCleanDays}/7
-                  bersih · Tap / TG
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleHabitTap("bab_clean")}
-                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[11px] font-semibold cursor-pointer hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
-              >
-                <Check className="w-3 h-3" strokeWidth={2.5} />
-                Bersih
-              </button>
+            <div className="grid grid-cols-3 gap-1.5">
+              {checklistItems.map((item) => (
+                <button
+                  key={item.kind}
+                  type="button"
+                  onClick={() => handleHabitTap(item.kind, { completed: !item.done })}
+                  aria-pressed={item.done}
+                  className={`flex items-center gap-1 rounded-xl border px-2 py-1.5 text-[10.5px] font-medium truncate transition-colors cursor-pointer ${
+                    item.done
+                      ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                      : "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Check
+                    className={`w-3 h-3 shrink-0 ${
+                      item.done ? "opacity-100" : "opacity-30"
+                    }`}
+                    strokeWidth={2.5}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              ))}
             </div>
+          </div>
 
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-2">
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                  Tidur Tepat (&lt; 22:30)
-                </div>
-                <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums truncate">
-                  {sleepHours}j {sleepMins}m semalam · Check-in
-                </div>
-              </div>
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-3 py-1.5">
+            <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+              Tidur: {data.habits.bedtimeHhmm || `${sleepHours}j ${sleepMins}m`}
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => handleHabitTap("sleep_clean")}
-                className="shrink-0 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[11px] font-semibold cursor-pointer hover:border-[var(--amber)] focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-semibold hover:border-[var(--amber)] cursor-pointer"
               >
-                Tidur
+                Catat Tidur
               </button>
+              <Link
+                href="/health"
+                className="text-[10px] font-medium text-[var(--amber)] hover:underline"
+              >
+                Buka /health
+              </Link>
             </div>
           </div>
         </section>
@@ -1993,24 +2144,33 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
             })}
           </div>
           <div className="flex items-center justify-between gap-2 text-[10px]">
-            <span className="font-mono text-[var(--text-secondary)] truncate">
-              Rokok {data.habits.smokingToday}/{data.habits.smokingQuota} · BAB{" "}
-              {data.habits.babCleanDays}/7 · Tidur {sleepHours}j{sleepMins}m
+            <span
+              className={`font-mono truncate ${
+                data.habits.smokingToday > data.habits.smokingQuota
+                  ? "text-[var(--coral)] font-semibold"
+                  : "text-[var(--text-secondary)]"
+              }`}
+            >
+              Rokok {data.habits.smokingToday}/{data.habits.smokingQuota}
+              {data.habits.smokingToday > data.habits.smokingQuota
+                ? ` OVER +${data.habits.smokingToday - data.habits.smokingQuota}`
+                : ""}{" "}
+              · BAB {data.habits.babCleanDays}/7 · Tidur {sleepHours}j{sleepMins}m
             </span>
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
-                onClick={() => handleHabitTap("bab_clean")}
-                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] font-semibold cursor-pointer"
+                onClick={() => handleHabitTap("bab_clean", { completed: true })}
+                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)] font-semibold cursor-pointer"
               >
                 <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
-                Bersih
+                BAB
               </button>
               <Link
-                href="/health#craving"
-                className="px-2 py-0.5 rounded-full bg-[var(--coral-tint)] border border-[var(--coral-border)] text-[var(--coral)] font-mono font-semibold"
+                href="/health#report"
+                className="px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[var(--amber)] font-mono font-semibold"
               >
-                /craving
+                Report
               </Link>
             </div>
           </div>

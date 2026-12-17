@@ -10,6 +10,7 @@ import {
   mergeCatalogEntries,
 } from "../lib/learn.ts";
 import { parseMarkdownBlocks } from "../lib/learn-markdown.ts";
+import { isValidCatalogSortMode, sortCatalogCourses } from "../lib/learn-sort.ts";
 import { DEFAULT_EXTERNAL_COURSES } from "../lib/learn-external.ts";
 import { extractVideoEmbed, parseClockToSeconds } from "../lib/media-embed.ts";
 import {
@@ -314,4 +315,63 @@ test("evaluateLabChecksDeterministic enforces starter modification, JSON syntax,
     "- Setelah PR dibuat, perbarui MEMORY.md dengan akar masalah & command tes; gunakan model flagship untuk investigasi dan fallback multi-akun bila kuota limit habis.",
   ].join("\n");
   assert.equal(evaluateLabChecksDeterministic(soulLab, goodSoul).passed, true);
+});
+
+test("sortCatalogCourses sorts by due date, alphabet, progress, and hours deterministically", () => {
+  const sample = [
+    {
+      slug: "b-course",
+      title: "Backend Postgres",
+      dueDate: "2026-12-25",
+      estimatedHours: 8,
+      modulesCount: 10,
+    },
+    {
+      slug: "a-course",
+      title: "Algorithms Dasar",
+      dueDate: "2026-12-20",
+      estimatedHours: 4,
+      modulesCount: 4,
+    },
+    {
+      slug: "z-course",
+      title: "Zero Cost Deploy",
+      dueDate: "2026-12-18",
+      estimatedHours: 6,
+      modulesCount: 5,
+    },
+  ];
+  const completed = {
+    "b-course": ["1", "2", "3", "4", "5", "6", "7", "8"], // 80%
+    "a-course": ["1"], // 25%
+    "z-course": [], // 0%
+  };
+
+  assert.equal(isValidCatalogSortMode("az"), true);
+  assert.equal(isValidCatalogSortMode("invalid"), false);
+
+  assert.deepEqual(
+    sortCatalogCourses(sample, "due", completed).map((c) => c.slug),
+    ["z-course", "a-course", "b-course"]
+  );
+  assert.deepEqual(
+    sortCatalogCourses(sample, "az", completed).map((c) => c.slug),
+    ["a-course", "b-course", "z-course"]
+  );
+  assert.deepEqual(
+    sortCatalogCourses(sample, "za", completed).map((c) => c.slug),
+    ["z-course", "b-course", "a-course"]
+  );
+  assert.deepEqual(
+    sortCatalogCourses(sample, "progress_desc", completed).map((c) => c.slug),
+    ["b-course", "a-course", "z-course"]
+  );
+  assert.deepEqual(
+    sortCatalogCourses(sample, "progress_asc", completed).map((c) => c.slug),
+    ["z-course", "a-course", "b-course"]
+  );
+  assert.deepEqual(
+    sortCatalogCourses(sample, "hours_asc", completed).map((c) => c.slug),
+    ["a-course", "z-course", "b-course"]
+  );
 });

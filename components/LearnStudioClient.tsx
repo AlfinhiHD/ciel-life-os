@@ -5,6 +5,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  ArrowUpDown,
   BookOpen,
   Check,
   CheckCircle2,
@@ -44,6 +45,14 @@ import {
 } from "./MarkdownLesson";
 import { NotionNotesDrawer, type NotePage } from "./NotionNotesDrawer";
 import { ScrollTabs } from "./ScrollTabs";
+import {
+  CATALOG_SORT_OPTIONS,
+  CATALOG_SORT_STORAGE_KEY,
+  type CatalogSortMode,
+  getCourseProgress,
+  isValidCatalogSortMode,
+  sortCatalogCourses,
+} from "@/lib/learn-sort";
 import { extractVideoEmbed, parseClockToSeconds } from "@/lib/media-embed";
 import type {
   GeneratedCourseBundle,
@@ -373,17 +382,6 @@ function isSqlCourse(course: LearnCatalogEntry): boolean {
     cat.includes("database") ||
     cat.includes("sql")
   );
-}
-
-function getCourseProgress(
-  course: LearnCatalogEntry,
-  completedByCourse: Record<string, string[]>
-) {
-  const total = course.reportedTotalModules || course.modulesCount || 1;
-  const completedIds = completedByCourse[course.slug] || [];
-  const done = Math.min(total, completedIds.length);
-  const pct = done === 0 ? 0 : Math.min(100, Math.round((done / total) * 100));
-  return { done, total, pct };
 }
 
 function formatTimer(seconds: number): string {
@@ -1287,6 +1285,7 @@ export function LearnStudioClient({
   const [catalogSearch, setCatalogSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("Semua");
   const [catalogView, setCatalogView] = useState<CatalogViewMode>("card");
+  const [catalogSort, setCatalogSort] = useState<CatalogSortMode>("due");
   const [genModalOpen, setGenModalOpen] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [genTopic, setGenTopic] = useState("");
@@ -1458,6 +1457,10 @@ export function LearnStudioClient({
         savedView === "board"
       ) {
         setCatalogView(savedView);
+      }
+      const savedSort = window.localStorage.getItem(CATALOG_SORT_STORAGE_KEY);
+      if (isValidCatalogSortMode(savedSort)) {
+        setCatalogSort(savedSort);
       }
       const savedSyllabus = window.localStorage.getItem("ciel_learn_syllabus_open");
       if (savedSyllabus === "0") {
@@ -2040,7 +2043,7 @@ export function LearnStudioClient({
 
   const filteredCatalog = useMemo(() => {
     const q = catalogSearch.trim().toLowerCase();
-    return catalogItems.filter((c) => {
+    const matched = catalogItems.filter((c) => {
       if (!matchesCategoryFilter(c.category, activeCategory)) return false;
       if (!q) return true;
       return (
@@ -2051,7 +2054,8 @@ export function LearnStudioClient({
         c.level.toLowerCase().includes(q)
       );
     });
-  }, [catalogItems, catalogSearch, activeCategory]);
+    return sortCatalogCourses(matched, catalogSort, completedByCourse);
+  }, [catalogItems, catalogSearch, activeCategory, catalogSort, completedByCourse]);
 
   const flatItems = useMemo(
     () => (course ? course.tracks.flatMap((t) => t.items) : []),
@@ -2382,6 +2386,15 @@ export function LearnStudioClient({
     }
   }
 
+  function updateCatalogSort(nextSort: CatalogSortMode) {
+    setCatalogSort(nextSort);
+    try {
+      window.localStorage.setItem(CATALOG_SORT_STORAGE_KEY, nextSort);
+    } catch {
+      // Ignore storage write error
+    }
+  }
+
   function handleAddExternalCourse(e: React.FormEvent) {
     e.preventDefault();
     if (!extTitle.trim()) return;
@@ -2601,40 +2614,62 @@ export function LearnStudioClient({
                 })}
               </ScrollTabs>
 
-              <div
-                role="radiogroup"
-                aria-label="Tampilan daftar kursus"
-                className="inline-flex items-center gap-0.5 p-1 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] shrink-0"
-              >
-                {CATALOG_VIEW_OPTIONS.map((opt) => {
-                  const active = catalogView === opt.id;
-                  const Icon =
-                    opt.id === "card"
-                      ? LayoutGrid
-                      : opt.id === "list"
-                        ? List
-                        : opt.id === "gallery"
-                          ? Images
-                          : Layers;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => updateCatalogView(opt.id)}
-                      title={`Tampilan ${opt.label}`}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] cursor-pointer transition-colors active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
-                        active
-                          ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
-                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span className="hidden sm:inline">{opt.label}</span>
-                    </button>
-                  );
-                })}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-default)]">
+                  <ArrowUpDown className="w-3.5 h-3.5 text-[var(--amber)] shrink-0" aria-hidden="true" />
+                  <select
+                    value={catalogSort}
+                    onChange={(e) => updateCatalogSort(e.target.value as CatalogSortMode)}
+                    aria-label="Urutkan kursus"
+                    className="bg-transparent text-[11px] font-medium text-[var(--text-primary)] focus:outline-none cursor-pointer"
+                  >
+                    {CATALOG_SORT_OPTIONS.map((opt) => (
+                      <option
+                        key={opt.id}
+                        value={opt.id}
+                        className="bg-[var(--surface)] text-[var(--text-primary)]"
+                      >
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div
+                  role="radiogroup"
+                  aria-label="Tampilan daftar kursus"
+                  className="inline-flex items-center gap-0.5 p-1 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] shrink-0"
+                >
+                  {CATALOG_VIEW_OPTIONS.map((opt) => {
+                    const active = catalogView === opt.id;
+                    const Icon =
+                      opt.id === "card"
+                        ? LayoutGrid
+                        : opt.id === "list"
+                          ? List
+                          : opt.id === "gallery"
+                            ? Images
+                            : Layers;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => updateCatalogView(opt.id)}
+                        title={`Tampilan ${opt.label}`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] cursor-pointer transition-colors active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                          active
+                            ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span className="hidden sm:inline">{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -2951,8 +2986,8 @@ export function LearnStudioClient({
                       ))}
                   </div>
                 ) : (
-                  /* CARD VIEW (Default): 3-Column balanced cards */
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                  /* CARD VIEW (Default): Compact, text-first Notion-style cards without banner clutter */
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {filteredCatalog.map((c) => {
                       const prog = getCourseProgress(c, completedByCourse);
                       const catLabel = formatCategoryLabel(c.category);
@@ -2961,43 +2996,59 @@ export function LearnStudioClient({
                           key={c.slug}
                           type="button"
                           onClick={() => setActiveSlug(c.slug)}
-                          className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] overflow-hidden text-left cursor-pointer transition-colors shadow-[var(--shadow-card)] flex flex-col focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                          className="group rounded-[1.25rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] p-4 sm:p-5 text-left cursor-pointer transition-colors shadow-[var(--shadow-card)] flex flex-col justify-between gap-3.5 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
                         >
-                          <div className="h-28 w-full relative bg-[var(--inset)] border-b border-[var(--border-subtle)] overflow-hidden">
-                            <CourseCoverVisual course={c} />
-                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border border-[var(--border-default)] text-[10px] font-medium text-[var(--text-primary)]">
-                              {catLabel}
-                            </span>
-                            <span
-                              className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border text-[10px] font-mono ${
-                                c.voiceDrillNextPhase
-                                  ? "border-[var(--border-default)] text-[var(--text-secondary)]"
-                                  : "border-[var(--amber-border)] text-[var(--amber)]"
-                              }`}
-                            >
-                              {c.voiceDrillNextPhase ? "Next Phase" : `Due: ${c.dueDate}`}
-                            </span>
+                          <div className="space-y-2.5 w-full">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-secondary)]">
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full"
+                                  style={{
+                                    backgroundColor:
+                                      catLabel === "Finance"
+                                        ? "var(--sage)"
+                                        : catLabel === "Language"
+                                          ? "var(--coral)"
+                                          : "var(--amber)",
+                                  }}
+                                />
+                                <span>{catLabel}</span>
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full border text-[10px] font-mono ${
+                                  c.voiceDrillNextPhase
+                                    ? "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                                    : "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)]"
+                                }`}
+                              >
+                                {c.voiceDrillNextPhase ? "Next Phase" : `Due: ${c.dueDate}`}
+                              </span>
+                            </div>
+
+                            <div className="space-y-1">
+                              <h3 className="text-[15px] font-bold leading-snug line-clamp-2 text-[var(--text-primary)] group-hover:text-[var(--amber)] transition-colors">
+                                {c.title}
+                              </h3>
+                              <p className="text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
+                                {c.subtitle}
+                              </p>
+                            </div>
                           </div>
 
-                          <div className="p-4 sm:p-5 space-y-2.5 flex-1 w-full flex flex-col justify-between">
-                            <h3 className="text-sm font-bold line-clamp-1 text-[var(--text-primary)]">
-                              {c.title}
-                            </h3>
-
-                            <div className="space-y-1.5">
-                              <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
-                                <span>
-                                  {prog.done} / {prog.total}{" "}
-                                  {c.voiceDrillNextPhase ? "Sesi · Voice" : "Materi"}
-                                </span>
-                                <span>{prog.pct}%</span>
-                              </div>
-                              <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                                <div
-                                  className="h-full rounded-full bg-[var(--amber)]"
-                                  style={{ width: `${prog.pct}%` }}
-                                />
-                              </div>
+                          <div className="space-y-2 w-full pt-2 border-t border-[var(--border-subtle)]">
+                            <div className="flex items-center justify-between text-[10.5px] font-mono tabular-nums text-[var(--text-muted)]">
+                              <span>
+                                {c.level} · {c.tracksCount} Track · ~{c.estimatedHours}j
+                              </span>
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {prog.done}/{prog.total} ({prog.pct}%)
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[var(--amber)] transition-all"
+                                style={{ width: `${prog.pct}%` }}
+                              />
                             </div>
                           </div>
                         </button>

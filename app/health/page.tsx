@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -94,6 +94,9 @@ export default function HealthPage() {
   const [selectedReportDate, setSelectedReportDate] = useState<string>(
     () => getWibParts().isoDate
   );
+  const selectedReportDateRef = useRef(selectedReportDate);
+  selectedReportDateRef.current = selectedReportDate;
+  const historyLoadedOnceRef = useRef(false);
   const [savingDay, setSavingDay] = useState(false);
 
   const [wibDateLabel, setWibDateLabel] = useState("Hari Ini · WIB");
@@ -102,8 +105,8 @@ export default function HealthPage() {
     showCielToast({ message, tone });
   }, []);
 
-  const fetchDashboard = useCallback(async () => {
-    setLoading(true);
+  const fetchDashboard = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setLoadError(false);
     try {
       const res = await fetch("/api/dashboard");
@@ -121,9 +124,9 @@ export default function HealthPage() {
       }
       setSleepCheckedToday(d.habits.sleepMinutes > 0 || Boolean(d.habits.bedtimeHhmm));
     } catch {
-      setLoadError(true);
+      if (!silent) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -140,13 +143,14 @@ export default function HealthPage() {
           summary?: HealthWeeklySummary;
         };
         if (Array.isArray(json.days) && json.days.length > 0) {
+          historyLoadedOnceRef.current = true;
           setHistoryDays(json.days);
           setHistorySummary(
             json.summary ?? computeHealthWeeklySummary(json.days)
           );
           if (
             !preserveSelection ||
-            !json.days.some((d) => d.date === selectedReportDate)
+            !json.days.some((d) => d.date === selectedReportDateRef.current)
           ) {
             setSelectedReportDate(json.days[0].date);
           }
@@ -157,11 +161,11 @@ export default function HealthPage() {
         setHistoryLoading(false);
       }
     },
-    [selectedReportDate]
+    []
   );
 
   useEffect(() => {
-    void fetchDashboard();
+    void fetchDashboard(false);
     void fetchHistory(todayIso, true);
   }, [fetchDashboard, fetchHistory, todayIso]);
 
@@ -1047,7 +1051,6 @@ export default function HealthPage() {
     setSavingDay(true);
     try {
       const parsedWater = draft.waterMl.trim() ? Math.max(0, Math.round(Number(draft.waterMl))) : null;
-      const parsedWeight = draft.weightKg.trim() ? Number(draft.weightKg) : null;
 
       const res = await fetch("/api/health/history", {
         method: "POST",
@@ -1059,7 +1062,6 @@ export default function HealthPage() {
           smokeNote: draft.smokeNote,
           bedtimeHhmm: draft.bedtimeHhmm,
           waterMl: parsedWater,
-          weightKg: parsedWeight,
           habits: draft.habits,
           prayers: draft.prayers.map((p) => ({ name: p.name, checkedIn: p.checkedIn })),
         }),
@@ -1082,7 +1084,6 @@ export default function HealthPage() {
               ? Math.max(d.sleepMinutes || 0, sleepOnTime ? 420 : 360)
               : 0,
             waterMl: parsedWater ?? 0,
-            weightKg: parsedWeight,
             habits: { ...draft.habits },
             prayers: draft.prayers.map((p) => ({ ...p })),
           };
@@ -1108,7 +1109,6 @@ export default function HealthPage() {
                 calories: {
                   ...prev.calories,
                   waterMl: parsedWater ?? prev.calories.waterMl,
-                  weightKg: parsedWeight ?? prev.calories.weightKg,
                 },
                 habits: {
                   ...prev.habits,
@@ -1129,9 +1129,6 @@ export default function HealthPage() {
       }
 
       toast(`Perubahan tanggal ${draft.date} disimpan.`);
-      if (!snap?.isDemo) {
-        void fetchHistory(historyEndDate, true);
-      }
     } catch {
       toast("Gagal menyimpan perubahan harian.", "coral");
     } finally {
@@ -1158,7 +1155,7 @@ export default function HealthPage() {
     void fetchHistory(newEnd, true);
   }
 
-  if (loading) {
+  if (loading && !snap) {
     return (
       <CielShell>
         <div className="space-y-4">
@@ -1273,7 +1270,7 @@ export default function HealthPage() {
                 aria-selected={active}
                 onClick={() => {
                   setView(tab.id);
-                  if (tab.id === "report") {
+                  if (tab.id === "report" && !historyLoadedOnceRef.current) {
                     void fetchHistory(historyEndDate, true);
                   }
                 }}
