@@ -1,0 +1,81 @@
+{
+  "id": "1.3",
+  "title": "Kuis Prinsip Opening & Pengambilan Keputusan di Papan",
+  "passingScore": 75,
+  "durationSeconds": 360,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Kamu memegang Putih dan membuka 1. e4, lalu lawan di rating 850 membalas langkah pinggir 1...h6 yang tidak menguasai petak tengah. Prinsip paling tepat pada langkah ke-2 adalah...",
+      "options": [
+        "Langsung dorong 2. d4 untuk mengklaim dua petak pusat sekaligus bersama pion e4",
+        "Ikut mendorong 2. h3 agar posisi tetap simetris dan mencegah Gajah Hitam ke g4",
+        "Memajukan Menteri ke 2. Qh5 agar langsung menekan pion f7 dan e5 secepat mungkin",
+        "Langsung menggeser Gajah ke 2. Ba6 untuk menukar Gajah sebelum Hitam sempat bergerak"
+      ],
+      "correctIndex": 0,
+      "explanation": "Saat lawan membuang tempo lewat pion pinggir seperti 1...h6, Putih langsung mengambil ruang penuh di pusat dengan 2. d4 sebelum mengembangkan buah ringan."
+    },
+    {
+      "id": "q2",
+      "prompt": "Dalam game Danish Gambit (1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2), kamu sudah tertinggal dua pion. Kondisi apakah yang justru membuat kamu berada dalam bahaya besar?",
+      "options": [
+        "Mengembangkan Kuda ke f3 dan segera melakukan rokade untuk mengaktifkan Benteng",
+        "Menawarkan pertukaran Menteri secara sukarela saat masuk ke langkah pertengahan awal",
+        "Menempatkan Menteri di b3 untuk membentuk baterai menyerang f7 dan b7 sekaligus",
+        "Membuka diagonal kedua Gajah menuju petak lemah di sayap raja pihak Hitam"
+      ],
+      "correctIndex": 1,
+      "explanation": "Di posisi gambit dengan defisit dua pion, kekuatan utama Putih terletak pada serangan raja. Menukar Menteri lebih awal menghilangkan daya serang dan membantu Hitam menang di endgame."
+    },
+    {
+      "id": "q3",
+      "prompt": "Kenapa Caro-Kann (1. e4 c6 2. d4 d5) dianggap lebih ramah untuk mengejar 1200 dibanding French Defense (1. e4 e6 2. d4 d5) saat Putih mendorong 3. e5?",
+      "options": [
+        "Karena pion c6 membuat Gajah terang c8 langsung mengancam skak ke Raja Putih di e1",
+        "Karena struktur 1...c6 menjaga agar diagonal Gajah terang c8 tetap terbuka keluar ke f5",
+        "Karena Hitam bisa langsung memenangkan dua pion pusat Putih pada langkah ketiga secara paksa",
+        "Karena Putih otomatis kehilangan hak melakukan rokade pendek jika membalas 3. e5"
+      ],
+      "correctIndex": 1,
+      "explanation": "Pada French Defense, pion e6 menutup jalur Gajah terang c8. Caro-Kann memakai c6 untuk mendorong d5 sehingga Gajah c8 bebas keluar ke f5 atau g4 terlebih dahulu."
+    },
+    {
+      "id": "q4",
+      "prompt": "Kamu ingin bermain agresif sebagai Putih, tetapi lawanmu sudah rapi dan sering membawamu ke endgame minus dua pion di Full Danish. Opsi transisi paling sehat tanpa mengubah gaya menyerang adalah...",
+      "options": [
+        "Tetap memaksa memainkan 4. Bc4 dan 5. Bxb2 lalu mengorbankan Kuda di f7 pada langkah ke-6",
+        "Beralih ke Half-Danish (4. Nxc3) untuk hanya minus satu pion atau naik ke Scotch Gambit",
+        "Menggeser pembukaan ke 1. a3 lalu menunggu lawan membuat kesalahan blunder di langkah ke-10",
+        "Memajukan pion f4 dan g4 di tiga langkah pertama untuk mengunci seluruh papan permainan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Half-Danish (4. Nxc3) mengurangi risiko menjadi defisit 1 pion dengan Kuda aktif, sedangkan Scotch Gambit (2. Nf3 Nc6 3. d4 exd4 4. Bc4) menjaga daya serang ke f7 dengan teori jauh lebih sehat."
+    },
+    {
+      "id": "q5",
+      "prompt": "Saat melawan pemain rating 950 dengan Putih, kamu melihat posisi sudah masuk langkah ke-7, kedua Kuda dan Gajah sudah keluar, tetapi Raja masih di e1 dan lajur e hampir terbuka. Prioritas utama berikutnya adalah...",
+      "options": [
+        "Menggerakkan Kuda c3 lagi ke d5 walaupun belum terlindungi oleh pion maupun buah lain",
+        "Melakukan rokade segera agar Raja aman sekaligus menghubungkan Benteng ke lajur tengah",
+        "Mendorong pion pinggir a4 dan h4 bersamaan untuk menciptakan ruang bagi kedua Benteng",
+        "Memundurkan Gajah ke petak asal agar tidak tertukar dengan Kuda milik pihak lawan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Salah satu dari 4 pilar opening adalah mengamankan Raja lewat rokade sebelum pusat terbuka lebar agar tidak terkena serangan pin atau skak mendadak di lajur e."
+    },
+    {
+      "id": "q6",
+      "prompt": "Mengapa belajar opening untuk Road to 1200 sebaiknya berfokus pada mental model 'Jika Musuh A -> Respon B' daripada menghafal satu jalur utama sepanjang 18 langkah?",
+      "options": [
+        "Karena pemain di bawah 1200 sering keluar dari teori sejak langkah 2-5 sehingga hafalan kaku langsung putus",
+        "Karena aturan catur online membatasi pemain hanya boleh mengulang pembukaan yang sama maksimal tiga kali",
+        "Karena mesin catur akan selalu meniru langkah Grandmaster persis seperti yang ada di buku teori",
+        "Karena semua pembukaan catur berakhir seri jika kedua pemain menghafal lebih dari sepuluh langkah"
+      ],
+      "correctIndex": 0,
+      "explanation": "Di rentang rating 600-1150, lawan sangat sering memainkan sideline atau respon tak terduga di awal game. Memahami tujuan tiap cabang membuat kamu tetap tahu respon terbaik saat keluar buku."
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   AlertCircle,
   ArrowLeft,
@@ -68,7 +69,20 @@ import {
   type LabDeterministicResult,
   type LabEvaluationResult,
   type LearnLabCheck,
+  type LearnLabChessConfig,
 } from "@/lib/learn-lab";
+
+const ChessPlayground = dynamic(
+  () => import("./ChessPlayground").then((m) => m.ChessPlayground),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 text-xs text-[var(--text-muted)]">
+        Memuat Chess Playground &amp; Stockfish WASM...
+      </div>
+    ),
+  }
+);
 import {
   DEFAULT_EXTERNAL_COURSES,
   type ExternalCourseEntry,
@@ -473,6 +487,19 @@ function CourseCoverVisual({ course }: { course: LearnCatalogEntry }) {
 
   const cat = course.category.toLowerCase();
   const slug = course.slug.toLowerCase();
+
+  if (slug.includes("chess") || slug.includes("danish") || slug.includes("caro-kann")) {
+    return (
+      <>
+        <img
+          src="/assets/learn-chess-cover.svg"
+          alt={course.title}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/25 pointer-events-none" />
+      </>
+    );
+  }
 
   if (slug.includes("investasi-saham") || slug.includes("etf-fundamental")) {
     return (
@@ -1316,7 +1343,7 @@ export function LearnStudioClient({
   const [videoModalOpen, setVideoModalOpen] = useState<boolean>(false);
 
   // Level 1 Catalog filters & AI generator modal
-  const [libraryTab, setLibraryTab] = useState<"courses" | "external">("courses");
+  const [libraryTab, setLibraryTab] = useState<"courses" | "chess" | "external">("courses");
   const [catalogSearch, setCatalogSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("Semua");
   const [catalogView, setCatalogView] = useState<CatalogViewMode>("card");
@@ -1537,8 +1564,11 @@ export function LearnStudioClient({
         }
       }
       const savedExternal = window.localStorage.getItem("ciel_external_courses_v1");
-      if (new URLSearchParams(window.location.search).get("tab") === "external") {
+      const urlTab = new URLSearchParams(window.location.search).get("tab");
+      if (urlTab === "external") {
         setLibraryTab("external");
+      } else if (urlTab === "chess") {
+        setLibraryTab("chess");
       }
       if (savedExternal) {
         const parsedExt = JSON.parse(savedExternal) as ExternalCourseEntry[];
@@ -2124,6 +2154,8 @@ export function LearnStudioClient({
     title: string;
     prompt: string;
     starterSql: string;
+    mode?: "text" | "chess-drill" | "chess-sparring";
+    chessConfig?: LearnLabChessConfig;
     expectedHints?: string[];
     checks?: LearnLabCheck[];
   } | null = null;
@@ -2259,9 +2291,10 @@ export function LearnStudioClient({
     });
   }
 
-  async function handleEvaluateLabWithAi() {
+  async function handleEvaluateLabWithAi(overrideSubmission?: string) {
     if (!parsedLab || evaluatingLab) return;
-    if (!labCode.trim()) {
+    const targetSubmission = typeof overrideSubmission === "string" ? overrideSubmission : labCode;
+    if (!targetSubmission.trim()) {
       showCielToast({ message: "Tulis atau lengkapi jawaban lab dulu.", tone: "amber" });
       return;
     }
@@ -2276,7 +2309,7 @@ export function LearnStudioClient({
           labTitle: parsedLab.title,
           labPrompt: parsedLab.prompt,
           starterSql: parsedLab.starterSql,
-          submission: labCode,
+          submission: targetSubmission,
           expectedHints: parsedLab.expectedHints || [],
           checks: parsedLab.checks || undefined,
           byokGeminiKey: byok,
@@ -2550,6 +2583,11 @@ export function LearnStudioClient({
                 count: catalogItems.length,
               },
               {
+                id: "chess",
+                label: "Playground Catur",
+                count: "1200",
+              },
+              {
                 id: "external",
                 label: "Peta Kursus Eksternal",
                 count: externalCourses.length,
@@ -2567,6 +2605,7 @@ export function LearnStudioClient({
                   setLibraryTab(tab.id);
                   const url = new URL(window.location.href);
                   if (tab.id === "external") url.searchParams.set("tab", "external");
+                  else if (tab.id === "chess") url.searchParams.set("tab", "chess");
                   else url.searchParams.delete("tab");
                   window.history.replaceState({}, "", url.toString());
                 }}
@@ -3094,7 +3133,7 @@ export function LearnStudioClient({
               </>
             )}
           </>
-        ) : (
+        ) : libraryTab === "external" ? (
         /* External Courses Directory Tab (Dicoding · Udemy · AWS / Gratis) */
         <section className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -3323,6 +3362,14 @@ export function LearnStudioClient({
             </div>
           )}
         </section>
+        ) : (
+        /* Standalone Chess Opening Playground Tab */
+        <ChessPlayground
+          initialMode="sparring"
+          initialSide="white"
+          initialRepertoire="danish"
+          initialBotElo={1000}
+        />
         )}
 
         {/* + Generate Kursus AI Modal */}
@@ -4264,6 +4311,21 @@ export function LearnStudioClient({
                 <p className="text-xs md:text-sm text-[var(--text-secondary)] leading-relaxed">
                   {parsedLab.prompt}
                 </p>
+                {parsedLab.mode === "chess-drill" || parsedLab.mode === "chess-sparring" ? (
+                  <ChessPlayground
+                    key={`${parsedLab.id}-${parsedLab.mode}`}
+                    initialMode={parsedLab.mode === "chess-drill" ? "drill" : "sparring"}
+                    initialSide={parsedLab.chessConfig?.side || "white"}
+                    initialRepertoire={parsedLab.chessConfig?.repertoire}
+                    initialScenarioId={parsedLab.chessConfig?.scenarioId}
+                    initialBotElo={parsedLab.chessConfig?.botElo || 1000}
+                    onSessionSummaryChange={(summary) => setLabCode(summary)}
+                    onSubmitToCoach={(summary) => {
+                      setLabCode(summary);
+                      void handleEvaluateLabWithAi(summary);
+                    }}
+                  />
+                ) : null}
                 <textarea
                   rows={8}
                   value={labCode}
@@ -4283,7 +4345,7 @@ export function LearnStudioClient({
 
                   <button
                     type="button"
-                    onClick={handleEvaluateLabWithAi}
+                    onClick={() => void handleEvaluateLabWithAi()}
                     disabled={evaluatingLab}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 disabled:opacity-60 transition-opacity"
                   >

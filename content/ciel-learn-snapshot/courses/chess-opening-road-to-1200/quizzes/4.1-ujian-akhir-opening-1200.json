@@ -1,0 +1,105 @@
+{
+  "id": "4.1",
+  "title": "Ujian Akhir Studi Kasus: Respon Cabang White & Black Road to 1200",
+  "passingScore": 75,
+  "durationSeconds": 420,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Kamu memegang Putih dengan Danish Gambit: 1. e4 e5 2. d4 exd4 3. c3. Namun Hitam tidak mau memakan c3 dan justru mendorong 3...d5 untuk menyerang balik pion e4. Respon terbaikmu adalah...",
+      "options": [
+        "Langsung dorong 4. e5 untuk membiarkan pion d4 tetap aman di wilayah Putih",
+        "Makan 4. exd5 terlebih dahulu, lalu setelah 4...Qxd5 langsung ambil balik gratis lewat 5. cxd4",
+        "Langsung main 4. Bc4 agar tetap memancing Hitam mengambil pion e4 atau c3",
+        "Tutup permainan dengan 4. Bd3 lalu biarkan Hitam mengontrol pusat dengan bebas"
+      ],
+      "correctIndex": 1,
+      "explanation": "Setelah 3...d5, pukul 4. exd5 dulu untuk memancing Menteri Hitam ke d5, lalu ambil balik pion d4 gratis lewat 5. cxd4 sambil menyiapkan Nc3 dengan tempo."
+    },
+    {
+      "id": "q2",
+      "prompt": "Dalam Full Danish Accepted (1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2), Hitam memainkan Schlechter Defense 5...d5! untuk merusak seranganmu. Langkah paling aktif Putih adalah...",
+      "options": [
+        "Memakan 6. Bxd5 dan jika Hitam membalas 6...Nf6, hukum lewat taktik 7. Bxf7+! sebelum ambil Menteri",
+        "Langsung melakukan rokade pendek 6. O-O dan membiarkan pion e4 dimakan gratis oleh Hitam",
+        "Memundurkan Gajah dari c4 ke b3 untuk menghindari pertukaran apa pun di pusat papan",
+        "Mendorong pion 6. c4 meskipun pion c sudah tidak berada di papan permainan"
+      ],
+      "correctIndex": 0,
+      "explanation": "Setelah 5...d5, 6. Bxd5 menjaga tekanan diagonal ke f7. Jika Hitam main 6...Nf6, taktik klasik 7. Bxf7+! mencabut hak rokade Raja Hitam sebelum Putih mengambil Menteri di d8."
+    },
+    {
+      "id": "q3",
+      "prompt": "Kamu memegang Putih dengan Danish Gambit: 1. e4 e5 2. d4 exd4 3. c3, lalu lawan mengembangkan Kuda 3...Nf6 menyerang pion e4. Apa respon paling tajam untuk Putih?",
+      "options": [
+        "Mundur menjaga pion dengan 4. Bd3 supaya pion e4 tidak jatuh ke Kuda Hitam",
+        "Langsung dorong 4. e5 untuk mengusir Kuda Hitam mundur sambil merebut ruang tengah",
+        "Menukar Gajah ke 4. Bg5 untuk langsung mengikat Kuda sebelum Hitam menutup dengan Be7",
+        "Bermain pasif 4. d3 meskipun pion d sebelumnya sudah tertukar di langkah kedua"
+      ],
+      "correctIndex": 1,
+      "explanation": "Melawan 3...Nf6, dorong 4. e5! untuk memaksa Kuda mundur atau pindah ke d5/e4 dengan tempo keunggulan Putih."
+    },
+    {
+      "id": "q4",
+      "prompt": "Dalam Scotch Gambit (1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4), Hitam bermain 4...Bc5 dan kamu mendorong 5. c3. Jika lawan serakah memakan 5...dxc3, taktik kemenangan cepat Putih adalah...",
+      "options": [
+        "Melanjutkan 6. Nxc3 lalu fokus menutup posisi di sayap menteri sampai akhir permainan",
+        "Menjalankan 6. Bxf7+! Kxf7 7. Qd5+! untuk menyerang Raja sekaligus Gajah c5 yang tak terjaga",
+        "Menarik mundur Gajah ke 6. Bb3 supaya tidak tertukar dengan Kuda milik Hitam",
+        "Mendorong pion pinggir 6. a3 untuk mencegah Gajah Hitam masuk ke petak b4"
+      ],
+      "correctIndex": 1,
+      "explanation": "6. Bxf7+! Kxf7 7. Qd5+! adalah pola taktik ikonik Scotch Gambit: Raja dipaksa terbuka sekaligus Gajah Hitam di c5 jatuh gratis pada langkah berikutnya."
+    },
+    {
+      "id": "q5",
+      "prompt": "Kamu memegang Hitam dengan Caro-Kann: 1. e4 c6 2. d4 d5 3. e5 (Advance). Kesalahan apa yang paling sering membuat posisi Hitam sempit dan pasif seperti French Defense?",
+      "options": [
+        "Langsung mengeluarkan Gajah terang 3...Bf5 terlebih dahulu sebelum pion e6 dijalankan",
+        "Langsung menutup 3...e6 pada langkah ke-3 sehingga Gajah terang c8 terkurung di dalam rantai",
+        "Mengembangkan Kuda ke c6 dan menyiapkan dorongan c5 untuk menekan pion d4 Putih",
+        "Membalas 4...h5 atau 4...h6 saat Putih mendorong 4. h4 mencoba menjebak Gajah"
+      ],
+      "correctIndex": 1,
+      "explanation": "Aturan emas Caro-Kann Advance: keluarkan dulu 3...Bf5 (atau langsung 3...c5) sebelum menutup dengan ...e6 agar Gajah c8 tidak terkurung."
+    },
+    {
+      "id": "q6",
+      "prompt": "Dalam Caro-Kann Classical (1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6), Putih mendorong agresif 6. h4 dengan rencana 7. h5 menjerat Gajah. Apa respon wajib Hitam?",
+      "options": [
+        "Segera bermain 6...h6! agar Gajah g6 punya pintu kabur aman menuju petak h7",
+        "Langsung bermain 6...e6 dan mengabaikan ancaman pion h5 yang akan datang",
+        "Menarik Menteri ke 6...Qa5+ agar Putih sibuk menutup skak dengan Bd2",
+        "Menukar Kuda 6...Nf6 dan membiarkan Gajah g6 terperangkap saat Putih dorong h5"
+      ],
+      "correctIndex": 0,
+      "explanation": "Setelah 6. h4, Hitam wajib memberi ruang mundur lewat 6...h6! (atau h5) supaya saat 7. h5 dimainkan, Gajah aman mundur ke h7."
+    },
+    {
+      "id": "q7",
+      "prompt": "Kamu memakai Caro-Kann dan lawan di rating 900 tiba-tiba membuka 1. e4 c6 2. Bc4 (Hillbilly Attack) daripada 2. d4. Apa respon paling efektif untuk langsung menghukum Putih?",
+      "options": [
+        "Langsung pukul pusat dengan 2...d5! menyerang Gajah c4 sambil merebut ruang tengah gratis",
+        "Menutup sayap dengan 2...e6 agar diagonal Gajah Putih menuju f7 segera terblokir",
+        "Bermain hati-hati 2...d6 dan membiarkan Putih bebas mendorong d4 di langkah berikutnya",
+        "Mengeluarkan Kuda pinggir 2...Na6 untuk bersiap menukar Gajah Putih dari petak b4"
+      ],
+      "correctIndex": 0,
+      "explanation": "Karena Putih tidak menjaga petak d5 dengan 2. d4, Hitam langsung mendorong 2...d5! dengan tempo serangan ke Gajah c4 dan unggul pusat setelah 3. exd5 cxd5."
+    },
+    {
+      "id": "q8",
+      "prompt": "Kamu sudah siap pakai Caro-Kann, tapi Putih ternyata membuka 1. d4 alih-alih 1. e4. Bagaimana menerapkan struktur mental model yang sama agar tidak perlu menghafal sistem asing?",
+      "options": [
+        "Tetap main 1...c6 diikuti 2...d5 (Slav Defense) melawan 2. c4 sehingga Gajah c8 tetap bebas",
+        "Langsung bermain 1...e5 dan mengorbankan pion tengah gratis demi membuka lajur e",
+        "Mendorong 1...f5 dan 2...g5 untuk menciptakan serangan sayap raja tanpa menjaga pusat",
+        "Langsung memundurkan kedua Kuda ke pinggir papan agar tidak tertukar di tengah"
+      ],
+      "correctIndex": 0,
+      "explanation": "Melawan 1. d4, kamu bisa langsung memakai 1...d5 2. c4 c6 (Slav Defense) yang memiliki struktur dan ide pembebasan Gajah c8 persis seperti Caro-Kann."
+    }
+  ]
+}

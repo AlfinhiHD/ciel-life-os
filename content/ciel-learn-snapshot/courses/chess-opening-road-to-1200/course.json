@@ -1,0 +1,286 @@
+{
+  "slug": "chess-opening-road-to-1200",
+  "title": "Chess Opening Mastery: Road to 1200 (Danish Gambit & Caro-Kann)",
+  "dueDate": "2027-01-25",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-1",
+      "title": "Fondasi Mental Model Opening Road to 1200",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "4 Pilar Opening & Pola Pikir Jika Musuh Gerak A, Responmu B",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2027-01-21",
+          "file": "modules/1.1-pilar-opening-dan-branching.md",
+          "sources": [
+            {
+              "title": "Lichess Learn: Interactive Chess Basics & Opening Principles",
+              "url": "https://lichess.org/learn",
+              "type": "docs"
+            },
+            {
+              "title": "Chess.com Openings: Panduan Prinsip Pembukaan",
+              "url": "https://www.chess.com/openings",
+              "type": "article"
+            }
+          ],
+          "diagram": {
+            "title": "Alur Berpikir Saat Lawan Keluar dari Hafalan",
+            "nodes": [
+              { "id": "cek", "label": "Cek Ancaman Lawan", "tone": "coral" },
+              { "id": "pusat", "label": "Klaim Pusat (e4/d4)", "tone": "amber" },
+              { "id": "dev", "label": "Keluarkan Kuda & Gajah", "tone": "sage" },
+              { "id": "rokade", "label": "Rokade & Aktifkan Benteng", "tone": "primary" }
+            ],
+            "edges": [
+              ["cek", "pusat"],
+              ["pusat", "dev"],
+              ["dev", "rokade"]
+            ]
+          }
+        },
+        {
+          "id": "1.2",
+          "title": "Risiko Gambit vs Jalur Solid: Mengukur Danish Gambit di Bawah 1200",
+          "type": "article",
+          "durationMin": 10,
+          "dueDate": "2027-01-21",
+          "file": "modules/1.2-memilih-risiko-gambit-vs-solid.md",
+          "sources": [
+            {
+              "title": "Chess.com Openings: Danish Gambit Overview",
+              "url": "https://www.chess.com/openings/Danish-Gambit",
+              "type": "article"
+            },
+            {
+              "title": "Wikipedia: Danish Gambit Theory & Practicality",
+              "url": "https://en.wikipedia.org/wiki/Danish_Gambit",
+              "type": "article"
+            }
+          ],
+          "diagram": {
+            "title": "Spektrum Risiko Repertoar Putih Menuju 1200+",
+            "nodes": [
+              { "id": "full", "label": "Full Danish (-2 Pion, All-In)", "tone": "coral" },
+              { "id": "half", "label": "Half-Danish 4. Nxc3 (-1 Pion)", "tone": "amber" },
+              { "id": "scotch", "label": "Scotch Gambit (Cepat & Sehat)", "tone": "sage" }
+            ],
+            "edges": [
+              ["full", "half"],
+              ["half", "scotch"]
+            ]
+          }
+        },
+        {
+          "id": "1.3",
+          "title": "Kuis Prinsip Opening & Pengambilan Keputusan di Papan",
+          "type": "quiz",
+          "durationMin": 8,
+          "dueDate": "2027-01-21",
+          "file": "quizzes/1.3-kuis-prinsip-opening.json"
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "White Mastery: Danish Gambit & Scotch Bridge",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "Inti Konsep Danish Gambit: Dua Gajah Kembar & Target f7",
+          "type": "article",
+          "durationMin": 13,
+          "dueDate": "2027-01-22",
+          "file": "modules/2.1-inti-danish-gambit-target-f7.md",
+          "sources": [
+            {
+              "title": "Chess.com Openings: Danish Gambit",
+              "url": "https://www.chess.com/openings/Danish-Gambit",
+              "type": "article"
+            },
+            {
+              "title": "Chess.com Openings: Danish Gambit Accepted",
+              "url": "https://www.chess.com/openings/Danish-Gambit-Accepted-Copenhagen-Defense",
+              "type": "article"
+            }
+          ],
+          "diagram": {
+            "title": "Urutan Tujuan Danish Gambit (1. e4 e5 2. d4 exd4 3. c3)",
+            "nodes": [
+              { "id": "umpan", "label": "3. c3 Umpan Diagonal", "tone": "amber" },
+              { "id": "gajah", "label": "4. Bc4 + 5. Bxb2", "tone": "primary" },
+              { "id": "tekan", "label": "Baterai Qb3 ke f7/b7", "tone": "coral" },
+              { "id": "rokade", "label": "Nf3 + O-O + Re1", "tone": "sage" }
+            ],
+            "edges": [
+              ["umpan", "gajah"],
+              ["gajah", "tekan"],
+              ["tekan", "rokade"]
+            ]
+          }
+        },
+        {
+          "id": "2.2",
+          "title": "Pohon Respon Danish: Accepted, Schlechter 5...d5, Half-Danish & Declined",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-01-22",
+          "file": "modules/2.2-pohon-respon-danish-accepted-declined.md",
+          "sources": [
+            {
+              "title": "Wikipedia: Danish Gambit & Schlechter Defense",
+              "url": "https://en.wikipedia.org/wiki/Danish_Gambit",
+              "type": "article"
+            },
+            {
+              "title": "Chess.com Openings: Danish Gambit Variations",
+              "url": "https://www.chess.com/openings/Danish-Gambit",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "2.3",
+          "title": "Jembatan Anti-Risiko: Transisi ke Scotch Gambit Saat Lawan Disiplin",
+          "type": "article",
+          "durationMin": 11,
+          "dueDate": "2027-01-23",
+          "file": "modules/2.3-transisi-aman-scotch-gambit.md",
+          "sources": [
+            {
+              "title": "Wikipedia: Scotch Game & Scotch Gambit",
+              "url": "https://en.wikipedia.org/wiki/Scotch_Game",
+              "type": "article"
+            },
+            {
+              "title": "Chess.com Openings: Danish vs Open Games",
+              "url": "https://www.chess.com/openings",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "2.4",
+          "title": "Lab Drill Cabang White: Eksekusi Danish Accepted, Schlechter & Scotch",
+          "type": "lab",
+          "durationMin": 15,
+          "dueDate": "2027-01-23",
+          "file": "labs/2.4-drill-branching-white-lab.json"
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "Black Mastery: Caro-Kann Defense & Cadangan 1. d4",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "Filosofi Caro-Kann: Mengapa Gajah c8 Tidak Boleh Terkurung",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2027-01-23",
+          "file": "modules/3.1-filosofi-caro-kann-kebebasan-gajah.md",
+          "sources": [
+            {
+              "title": "Chess.com Openings: Caro-Kann Defense",
+              "url": "https://www.chess.com/openings/Caro-Kann-Defense",
+              "type": "article"
+            },
+            {
+              "title": "Wikipedia: Caro-Kann Defence",
+              "url": "https://en.wikipedia.org/wiki/Caro%E2%80%93Kann_Defence",
+              "type": "article"
+            }
+          ],
+          "diagram": {
+            "title": "Urutan Emas Caro-Kann (1. e4 c6 2. d4 d5)",
+            "nodes": [
+              { "id": "c6", "label": "1...c6 Siapkan d5", "tone": "info" },
+              { "id": "d5", "label": "2...d5 Tantang e4", "tone": "amber" },
+              { "id": "bf5", "label": "3...Bf5 Keluarkan Gajah", "tone": "sage" },
+              { "id": "c5", "label": "Tutup e6 + Break c5", "tone": "primary" }
+            ],
+            "edges": [
+              ["c6", "d5"],
+              ["d5", "bf5"],
+              ["bf5", "c5"]
+            ]
+          }
+        },
+        {
+          "id": "3.2",
+          "title": "Pohon Respon Caro-Kann: Advance, Exchange/Panov, Classical & Sideline",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-01-24",
+          "file": "modules/3.2-pohon-respon-caro-kann-1e4.md",
+          "sources": [
+            {
+              "title": "Chess.com Openings: Caro-Kann Defense Variations",
+              "url": "https://www.chess.com/openings/Caro-Kann-Defense",
+              "type": "article"
+            },
+            {
+              "title": "Wikipedia: Caro-Kann Advance, Classical & Exchange",
+              "url": "https://en.wikipedia.org/wiki/Caro%E2%80%93Kann_Defence",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "3.3",
+          "title": "Cadangan Jika Putih Buka 1. d4 (Slav Bridge) & Jebakan Klasik Nd6#",
+          "type": "article",
+          "durationMin": 11,
+          "dueDate": "2027-01-24",
+          "file": "modules/3.3-jembatan-slav-vs-1d4-dan-jebakan.md",
+          "sources": [
+            {
+              "title": "Wikipedia: Slav Defense (1. d4 d5 2. c4 c6)",
+              "url": "https://en.wikipedia.org/wiki/Slav_Defense",
+              "type": "article"
+            },
+            {
+              "title": "Chess.com Openings: Caro-Kann Traps & Sidelines",
+              "url": "https://www.chess.com/openings/Caro-Kann-Defense",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "3.4",
+          "title": "Lab Drill Cabang Black: Advance c5, Classical h6, Hillbilly & Slav 1. d4",
+          "type": "lab",
+          "durationMin": 15,
+          "dueDate": "2027-01-24",
+          "file": "labs/3.4-drill-branching-black-lab.json"
+        }
+      ]
+    },
+    {
+      "id": "track-4",
+      "title": "Ujian Akhir & Hands-On Sparring Bot (800-1200 Elo)",
+      "items": [
+        {
+          "id": "4.1",
+          "title": "Ujian Akhir Studi Kasus: Respon Cabang White & Black Road to 1200",
+          "type": "quiz",
+          "durationMin": 10,
+          "dueDate": "2027-01-25",
+          "file": "quizzes/4.1-ujian-akhir-opening-1200.json"
+        },
+        {
+          "id": "4.2",
+          "title": "Hands-On Sparring Bot Stockfish (800-1200 Elo) & Evaluasi Akurasi",
+          "type": "lab",
+          "durationMin": 20,
+          "dueDate": "2027-01-25",
+          "file": "labs/4.2-hands-on-sparring-bot-lab.json"
+        }
+      ]
+    }
+  ]
+}

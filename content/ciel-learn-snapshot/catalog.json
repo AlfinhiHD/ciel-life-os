@@ -130,6 +130,19 @@
       "tracksCount": 4,
       "modulesCount": 11,
       "reportedTotalModules": 11
+    },
+    {
+      "slug": "chess-opening-road-to-1200",
+      "title": "Chess Opening Mastery: Road to 1200 (Danish Gambit & Caro-Kann)",
+      "subtitle": "Pahami inti konsep & pohon respon Putih (Danish Gambit + Scotch Bridge) dan Hitam (Caro-Kann + Slav vs 1. d4), lengkap dengan drill papan interaktif dan sparring bot Stockfish 800-1200 Elo.",
+      "category": "Custom",
+      "level": "Dasar - Menengah",
+      "dueDate": "2027-01-25",
+      "estimatedHours": 6,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 4,
+      "modulesCount": 13,
+      "reportedTotalModules": 13
     }
   ]
 }

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { Chess } from "chess.js";
 import { normalizePgConnectionString } from "../lib/db.ts";
 import {
   generateCourseBundleFromTopic,
@@ -17,6 +18,18 @@ import {
   evaluateLabChecksDeterministic,
   type LearnLabData,
 } from "../lib/learn-lab.ts";
+import {
+  CHESS_SCENARIOS,
+  evaluateUserMoveOpening,
+  lookupBookReplies,
+  pickBookBotReply,
+} from "../lib/chess-openings.ts";
+import {
+  classifyCpLoss,
+  normalizeScoreToWhiteCp,
+  parseUciInfoLine,
+  selectCalibratedUciMove,
+} from "../lib/chess-engine.ts";
 
 test("db/schema.sql defines health.* and life.* schemas without modifying public.*", () => {
   const sql = fs.readFileSync(path.join(process.cwd(), "db", "schema.sql"), "utf8");
@@ -123,6 +136,7 @@ test("getCourseBundleWithContents preloads course detail and all item contents",
     ["orca-ade-multi-agent", 13],
     ["fde-dasar-field-dan-ai", 11],
     ["fde-menengah-eval-dan-production", 11],
+    ["chess-opening-road-to-1200", 13],
   ] as const) {
     const richCourse = await getCourseBundleWithContents(slug);
     assert.equal(richCourse.course.slug, slug);
@@ -375,6 +389,121 @@ test("evaluateLabChecksDeterministic enforces starter modification, JSON syntax,
     2
   );
   assert.equal(evaluateLabChecksDeterministic(fde2Lab, goodFde2).passed, true);
+
+  const chessCourse = await getCourseBundleWithContents("chess-opening-road-to-1200");
+  const whiteLab = JSON.parse(chessCourse.itemsContent["labs/2.4-drill-branching-white-lab.json"]) as LearnLabData;
+  assert.equal(evaluateLabChecksDeterministic(whiteLab, whiteLab.starterSql).passed, false);
+  const goodWhite = [
+    "Mode: Drill Cabang Opening",
+    "Warna: Putih | Repertoar: danish",
+    "Skenario selesai (1): danish-accepted",
+    "PGN: 1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2 d6 6. Nf3",
+  ].join("\n");
+  assert.equal(evaluateLabChecksDeterministic(whiteLab, goodWhite).passed, true);
+
+  const blackLab = JSON.parse(chessCourse.itemsContent["labs/3.4-drill-branching-black-lab.json"]) as LearnLabData;
+  assert.equal(evaluateLabChecksDeterministic(blackLab, blackLab.starterSql).passed, false);
+  const goodBlack = [
+    "Mode: Drill Cabang Opening",
+    "Warna: Hitam | Repertoar: caro-kann",
+    "Skenario selesai (1): caro-advance",
+    "PGN: 1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5",
+  ].join("\n");
+  assert.equal(evaluateLabChecksDeterministic(blackLab, goodBlack).passed, true);
+
+  const sparLab = JSON.parse(chessCourse.itemsContent["labs/4.2-hands-on-sparring-bot-lab.json"]) as LearnLabData;
+  assert.equal(evaluateLabChecksDeterministic(sparLab, sparLab.starterSql).passed, false);
+  const goodSpar = [
+    "Mode: Sparring Bot (1000 Elo)",
+    "Warna: Putih | Repertoar: danish",
+    "Statistik: 6 langkah user | Akurasi 83% | Kurang Tepat: 1 | Blunder: 0",
+    "Eval akhir: +0.7",
+    "PGN: 1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2 Nf6 6. Nf3",
+  ].join("\n");
+  assert.equal(evaluateLabChecksDeterministic(sparLab, goodSpar).passed, true);
+});
+
+test("chess opening scenarios, inline article moves, stockfish assets, and engine helpers are valid", async () => {
+  // Verify Stockfish WASM + Chess Cover exist on disk
+  assert.ok(fs.existsSync(path.join(process.cwd(), "public", "stockfish", "stockfish-19-lite-single.js")));
+  assert.ok(fs.existsSync(path.join(process.cwd(), "public", "stockfish", "stockfish-19-lite-single.wasm")));
+  assert.ok(fs.existsSync(path.join(process.cwd(), "public", "assets", "learn-chess-cover.svg")));
+
+  // Verify every scenario sequence in CHESS_SCENARIOS plays cleanly
+  for (const sc of CHESS_SCENARIOS) {
+    const g = new Chess();
+    for (const step of sc.steps) {
+      assert.ok(g.move(step.san), `Illegal step ${step.san} in scenario ${sc.id}`);
+    }
+  }
+
+  // Verify every ```chess block inside the chess course contains valid SAN moves
+  const chessCourse = await getCourseBundleWithContents("chess-opening-road-to-1200");
+  for (const [file, raw] of Object.entries(chessCourse.itemsContent)) {
+    if (!file.endsWith(".md")) continue;
+    for (const block of parseMarkdownBlocks(raw)) {
+      if (block.kind === "code" && block.lang === "chess") {
+        const movesLine = block.code.split(/\r?\n/).find((l) => /^moves\s*:/i.test(l.trim()));
+        assert.ok(movesLine, `Expected moves: line in chess block of ${file}`);
+        const g = new Chess();
+        const tokens = movesLine!.replace(/^moves\s*:/i, "").trim().split(/\s+/);
+        for (const san of tokens) {
+          assert.ok(g.move(san), `Illegal SAN '${san}' in ${file}`);
+        }
+      }
+    }
+  }
+
+  // Test Caro-Kann early e6 warning & Danish theory praise
+  const gAdvance = new Chess();
+  for (const m of ["e4", "c6", "d4", "d5", "e5"]) gAdvance.move(m);
+  const earlyE6 = evaluateUserMoveOpening({
+    fenBefore: gAdvance.fen(),
+    sanPlayed: "e6",
+    userSide: "black",
+    repertoire: "caro-kann",
+    plyCountBefore: 5,
+  });
+  assert.equal(earlyE6.quality, "principle-warning");
+
+  const goodBf5 = evaluateUserMoveOpening({
+    fenBefore: gAdvance.fen(),
+    sanPlayed: "Bf5",
+    userSide: "black",
+    repertoire: "caro-kann",
+    plyCountBefore: 5,
+  });
+  assert.equal(goodBf5.quality, "theory");
+
+  const gDanish = new Chess();
+  for (const m of ["e4", "e5", "d4", "exd4"]) gDanish.move(m);
+  assert.ok(lookupBookReplies(gDanish.fen()).some((r) => r.san === "c3"));
+  const botOpening = pickBookBotReply({
+    fen: new Chess().fen(),
+    repertoire: "caro-kann",
+    style: "varied",
+    moveNumber: 1,
+  });
+  assert.equal(botOpening?.san, "e4");
+
+  // Engine UCI score normalization (Black POV -> White POV)
+  const parsed = parseUciInfoLine("info depth 10 multipv 1 score cp 65 pv e7e5 g1f3");
+  assert.ok(parsed);
+  assert.equal(parsed!.multipv, 1);
+  assert.deepEqual(normalizeScoreToWhiteCp(65, "b", false), { evalCp: -65, mate: null });
+  assert.equal(classifyCpLoss(35, false), "Bagus");
+  assert.equal(classifyCpLoss(320, false), "Blunder");
+
+  const calibrated = selectCalibratedUciMove(
+    [
+      { multipv: 1, uciMove: "e2e4", evalCp: 40, mate: null, pvMoves: ["e2e4"] },
+      { multipv: 2, uciMove: "d2d4", evalCp: 25, mate: null, pvMoves: ["d2d4"] },
+    ],
+    "w",
+    1200,
+    0.1
+  );
+  assert.equal(calibrated, "e2e4");
 });
 
 test("sortCatalogCourses sorts by due date, alphabet, progress, and hours deterministically", () => {

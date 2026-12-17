@@ -1,0 +1,35 @@
+{
+  "id": "3.4",
+  "title": "Lab Drill Cabang Black: Advance c5, Classical h6, Hillbilly & Slav 1. d4",
+  "prompt": "Latih refleksmu sebagai Hitam di papan interaktif! Coba selesaikan skenario Caro-Kann Advance (3...Bf5 lalu ...c5), Classical anti-trap (6...h6 dan Nd7), Hillbilly 2...d5!, serta jembatan Slav vs 1. d4.",
+  "mode": "chess-drill",
+  "chessConfig": {
+    "side": "black",
+    "repertoire": "caro-kann",
+    "scenarioId": "caro-advance"
+  },
+  "starterSql": "Mode: Drill Cabang Opening\nWarna: Hitam\nRepertoar: caro-kann\nSkenario selesai (0): belum ada\nPGN: (lakukan latihan di papan di atas untuk mengisi PGN otomatis)",
+  "checks": [
+    {
+      "label": "Sesi latihan papan sudah dijalankan (bukan template awal)",
+      "mustNotMatch": "belum ada langkah|lakukan latihan di papan di atas"
+    },
+    {
+      "label": "Memuat sisi Hitam (Black) dengan struktur c6 atau d5",
+      "mustMatch": "Warna:\\s*Hitam"
+    },
+    {
+      "label": "Berisi catatan langkah PGN pembukaan Hitam (1...c6 atau 1...d5)",
+      "mustMatch": "PGN:\\s*1\\.\\s*(e4\\s+c6|d4\\s+d5)"
+    },
+    {
+      "label": "Ringkasan laporan latihan cukup lengkap",
+      "minLength": 70
+    }
+  ],
+  "expectedHints": [
+    "Pastikan sisi Hitam aktif dan jalankan skenario Caro-Kann Advance atau Classical sampai tuntas.",
+    "Perhatikan urutan wajib di Advance Variation: keluarkan 3...Bf5 sebelum menutup dengan ...e6, lalu serang pangkal d4 lewat ...c5.",
+    "Di Classical Variation setelah 6. h4, pastikan memainkan 6...h6 agar Gajah tidak terperangkap."
+  ]
+}

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560">
+  <rect width="980" height="560" fill="#15131A" rx="16"/>
+  <text x="36" y="40" fill="#F5F1E8" font-size="20" font-weight="800" font-family="system-ui,sans-serif">Pohon Keputusan Putih: Danish Gambit (1. e4 e5 2. d4 exd4 3. c3)</text>
+  <text x="36" y="62" fill="#9B94AB" font-size="12.5" font-family="system-ui,sans-serif">Peta respon jika lawan makan semua pion, membalas balik, atau memilih versi aman Half-Danish &amp; Scotch</text>
+
+  <!-- Root -->
+  <rect x="330" y="84" width="320" height="64" fill="#292318" stroke="#EBD282" stroke-width="2" rx="12"/>
+  <text x="490" y="110" text-anchor="middle" fill="#EBD282" font-size="15" font-weight="800" font-family="system-ui,sans-serif">1. e4 e5 2. d4 exd4 3. c3</text>
+  <text x="490" y="132" text-anchor="middle" fill="#D4CEDF" font-size="11.5" font-family="system-ui,sans-serif">Umpan pion c3 untuk membuka diagonal Bc4 &amp; Bb2</text>
+
+  <!-- Branches lines -->
+  <path d="M380 148 L175 186" stroke="#67C587" stroke-width="2"/>
+  <path d="M490 148 L490 186" stroke="#EBD282" stroke-width="2"/>
+  <path d="M600 148 L805 186" stroke="#76A9FA" stroke-width="2"/>
+
+  <!-- Left: 3...dxc3 -->
+  <rect x="36" y="188" width="286" height="162" fill="#172720" stroke="#67C587" stroke-width="1.8" rx="12"/>
+  <text x="56" y="214" fill="#67C587" font-size="14" font-weight="800" font-family="system-ui,sans-serif">A. Lawan Makan 3...dxc3</text>
+  <text x="56" y="238" fill="#F5F1E8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">Full Danish: 4. Bc4 cxb2 5. Bxb2</text>
+  <text x="56" y="258" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Dua Gajah menembak sayap raja f7/g7</text>
+  <text x="56" y="276" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Lanjut Qb3 / Nc3 / Nf3 + O-O cepat</text>
+  <text x="56" y="302" fill="#EBD282" font-size="12" font-weight="700" font-family="system-ui,sans-serif">Half-Danish Aman: 4. Nxc3</text>
+  <text x="56" y="322" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Cuma minus 1 pion, langsung develop Kuda</text>
+
+  <!-- Middle: 5...d5 Schlechter -->
+  <rect x="346" y="188" width="288" height="162" fill="#2A1C1F" stroke="#E07A5F" stroke-width="1.8" rx="12"/>
+  <text x="366" y="214" fill="#E07A5F" font-size="14" font-weight="800" font-family="system-ui,sans-serif">B. Lawan Main 5...d5! (Schlechter)</text>
+  <text x="366" y="238" fill="#F5F1E8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">Balas: 6. Bxd5 Nf6 7. Bxf7+!</text>
+  <text x="366" y="258" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Jangan pasif kalau lawan tahu 5...d5</text>
+  <text x="366" y="276" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Ambil pion f7 agar Raja batal rokade</text>
+  <text x="366" y="296" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Atau 6. exd5 agar Gajah c4 tetap hidup</text>
+  <text x="366" y="322" fill="#9B94AB" font-size="10.5" font-family="system-ui,sans-serif">Catatan: Di &lt;1200 jarang yang hafal persis</text>
+
+  <!-- Right: Declined -->
+  <rect x="658" y="188" width="286" height="162" fill="#1D1A24" stroke="#76A9FA" stroke-width="1.8" rx="12"/>
+  <text x="678" y="214" fill="#76A9FA" font-size="14" font-weight="800" font-family="system-ui,sans-serif">C. Lawan Menolak 3...dxc3</text>
+  <text x="678" y="238" fill="#F5F1E8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">1) Jika 3...d5 -> 4. exd5 Qxd5 5. cxd4</text>
+  <text x="678" y="258" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">   Rebut pusat gratis &amp; kejar Menteri Nc3</text>
+  <text x="678" y="282" fill="#F5F1E8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">2) Jika 3...Nf6 -> 4. e5!</text>
+  <text x="678" y="302" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">   Usir Kuda dengan tempo sebelum stabil</text>
+  <text x="678" y="326" fill="#F5F1E8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">3) Jika 3...Nc6/Qe7 -> 4. cxd4</text>
+
+  <!-- Bottom Bridge -->
+  <rect x="36" y="382" width="908" height="138" fill="#1D1A24" stroke="#EBD282" stroke-width="1.6" rx="12"/>
+  <text x="58" y="412" fill="#EBD282" font-size="14.5" font-weight="800" font-family="system-ui,sans-serif">Alternatif Anti-Risiko Jika Ingin Lebih Solid: Scotch Gambit (1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4)</text>
+  <text x="58" y="440" fill="#D4CEDF" font-size="12" font-family="system-ui,sans-serif">• Mengeluarkan Kuda f3 dulu memberi kontrol lebih ketat terhadap balasan 3...d5 atau 5...d5</text>
+  <text x="58" y="464" fill="#D4CEDF" font-size="12" font-family="system-ui,sans-serif">• Tetap mendapat serangan diagonal cepat ke f7 dan O-O awal, tetapi tanpa risiko defisit 2 pion di endgame</text>
+  <text x="58" y="492" fill="#67C587" font-size="12" font-weight="700" font-family="system-ui,sans-serif">Aturan Emas White Gambit: Jangan tukar Menteri terlalu awal dan prioritaskan perkembangan seluruh buah + Rokade!</text>
+</svg>

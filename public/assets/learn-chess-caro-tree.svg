@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560">
+  <rect width="980" height="560" fill="#15131A" rx="16"/>
+  <text x="36" y="40" fill="#F5F1E8" font-size="20" font-weight="800" font-family="system-ui,sans-serif">Pohon Keputusan Hitam: Caro-Kann Defense (1. e4 c6 2. d4 d5) &amp; Cadangan 1. d4</text>
+  <text x="36" y="62" fill="#9B94AB" font-size="12.5" font-family="system-ui,sans-serif">Peta lengkap menghadapi 4 respon utama Putih plus variasi liar di bawah 1200 Elo</text>
+
+  <!-- 4 columns -->
+  <rect x="36" y="92" width="214" height="270" fill="#172720" stroke="#67C587" stroke-width="1.8" rx="12"/>
+  <text x="54" y="120" fill="#67C587" font-size="14" font-weight="800" font-family="system-ui,sans-serif">1. Advance (3. e5)</text>
+  <text x="54" y="142" fill="#F5F1E8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">Respon: 3...Bf5 (atau c5)</text>
+  <text x="54" y="168" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Keluarkan Bf5 SEBELUM e6</text>
+  <text x="54" y="188" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Jika 4. h4 -> jawab 4...h5/h6</text>
+  <text x="54" y="208" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Rencana utama: ...e6 lalu</text>
+  <text x="54" y="226" fill="#EBD282" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">  break ...c5 + Nc6 + Qb6</text>
+  <text x="54" y="250" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Targetkan pangkal rantai</text>
+  <text x="54" y="268" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">  pion Putih di d4</text>
+
+  <rect x="268" y="92" width="214" height="270" fill="#1D1A24" stroke="#76A9FA" stroke-width="1.8" rx="12"/>
+  <text x="286" y="120" fill="#76A9FA" font-size="14" font-weight="800" font-family="system-ui,sans-serif">2. Exchange (3. exd5)</text>
+  <text x="286" y="142" fill="#F5F1E8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">Respon: 3...cxd5</text>
+  <text x="286" y="168" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Lajur c terbuka milik Hitam</text>
+  <text x="286" y="188" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Develop alami Nf6, Nc6,</text>
+  <text x="286" y="206" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">  Bg4 atau Bf5, e6, Bd6/Be7</text>
+  <text x="286" y="234" fill="#EBD282" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Jika 4. c4 (Panov):</text>
+  <text x="286" y="254" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Wajib 4...Nf6 + 5...Nc6</text>
+  <text x="286" y="274" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Jangan biarkan pion d5 jatuh</text>
+
+  <rect x="500" y="92" width="214" height="270" fill="#292318" stroke="#EBD282" stroke-width="1.8" rx="12"/>
+  <text x="518" y="120" fill="#EBD282" font-size="14" font-weight="800" font-family="system-ui,sans-serif">3. Classical (3. Nc3)</text>
+  <text x="518" y="142" fill="#F5F1E8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">Respon: 3...dxe4 4. Nxe4</text>
+  <text x="518" y="168" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Main 4...Bf5 atau 4...Nd7</text>
+  <text x="518" y="188" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Setelah 5. Ng3 Bg6 6. h4:</text>
+  <text x="518" y="208" fill="#E07A5F" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">  WAJIB 6...h6!</text>
+  <text x="518" y="228" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">  (buat petak kabur h7)</text>
+  <text x="518" y="254" fill="#E07A5F" font-size="11" font-weight="700" font-family="system-ui,sans-serif">• Waspada jebakan Nd6#</text>
+  <text x="518" y="272" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">  (tutup petak d6 pakai e6/Be7)</text>
+
+  <rect x="732" y="92" width="212" height="270" fill="#2A1C1F" stroke="#E07A5F" stroke-width="1.8" rx="12"/>
+  <text x="750" y="120" fill="#E07A5F" font-size="14" font-weight="800" font-family="system-ui,sans-serif">4. Sidelines &lt;1200</text>
+  <text x="750" y="146" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Hillbilly (2. Bc4):</text>
+  <text x="750" y="164" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• Langsung 2...d5! serang Gajah</text>
+  <text x="750" y="192" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Fantasy (3. f3):</text>
+  <text x="750" y="210" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• 3...dxe4 4. fxe4 e5! buka</text>
+  <text x="750" y="226" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">  diagonal lemah Raja Putih</text>
+  <text x="750" y="254" fill="#F5F1E8" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">Two Knights (2. Nc3 d5 3. Nf3):</text>
+  <text x="750" y="272" fill="#D4CEDF" font-size="11" font-family="system-ui,sans-serif">• 3...Bg4 atau 3...dxe4 solid</text>
+
+  <!-- Bottom: 1. d4 Slav Bridge -->
+  <rect x="36" y="388" width="908" height="132" fill="#1D1A24" stroke="#67C587" stroke-width="1.7" rx="12"/>
+  <text x="58" y="418" fill="#67C587" font-size="14.5" font-weight="800" font-family="system-ui,sans-serif">Bagaimana Jika Putih Buka 1. d4 (Bukan 1. e4)? Pakai Jembatan Slav Defense!</text>
+  <text x="58" y="446" fill="#F5F1E8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">Urutan: 1. d4 d5 2. c4 c6 (atau lawan London 2. Bf4 c5 / c6)</text>
+  <text x="58" y="472" fill="#D4CEDF" font-size="12" font-family="system-ui,sans-serif">• Mental model kembar Caro-Kann: jaga pion d5 dengan c6 agar Gajah terang c8 bisa keluar ke f5/g4 sebelum ...e6</text>
+  <text x="58" y="496" fill="#9B94AB" font-size="11.5" font-family="system-ui,sans-serif">• Tidak perlu menghafal dua sistem berbeda: cukup geser struktur c6 + d5 ke lajur d &amp; c!</text>
+</svg>

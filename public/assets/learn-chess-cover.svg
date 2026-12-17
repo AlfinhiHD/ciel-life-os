@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560">
+  <rect width="980" height="560" fill="#15131A" rx="16"/>
+  <!-- Subtle chessboard grid on right -->
+  <g opacity="0.18">
+    <rect x="610" y="64" width="68" height="68" fill="#EBD282"/>
+    <rect x="746" y="64" width="68" height="68" fill="#EBD282"/>
+    <rect x="678" y="132" width="68" height="68" fill="#EBD282"/>
+    <rect x="814" y="132" width="68" height="68" fill="#EBD282"/>
+    <rect x="610" y="200" width="68" height="68" fill="#EBD282"/>
+    <rect x="746" y="200" width="68" height="68" fill="#EBD282"/>
+    <rect x="678" y="268" width="68" height="68" fill="#EBD282"/>
+    <rect x="814" y="268" width="68" height="68" fill="#EBD282"/>
+    <rect x="610" y="336" width="68" height="68" fill="#EBD282"/>
+    <rect x="746" y="336" width="68" height="68" fill="#EBD282"/>
+  </g>
+  <rect x="604" y="58" width="284" height="352" fill="none" stroke="#443A26" stroke-width="2" rx="12"/>
+  <line x1="644" y1="368" x2="848" y2="98" stroke="#EBD282" stroke-width="5" stroke-dasharray="10 6" stroke-linecap="round"/>
+  <polygon points="840,94 855,90 852,106" fill="#EBD282"/>
+  <circle cx="848" cy="98" r="24" fill="#2A1C1F" stroke="#E07A5F" stroke-width="2.5"/>
+  <text x="848" y="104" text-anchor="middle" fill="#E07A5F" font-size="16" font-weight="800" font-family="system-ui,sans-serif">f7</text>
+
+  <text x="52" y="96" fill="#EBD282" font-size="16" font-weight="800" font-family="system-ui,sans-serif" letter-spacing="2">CHESS OPENING PLAYGROUND</text>
+  <text x="52" y="148" fill="#F5F1E8" font-size="38" font-weight="800" font-family="system-ui,sans-serif">Road to 1200 Elo</text>
+  <text x="52" y="190" fill="#D4CEDF" font-size="22" font-weight="700" font-family="system-ui,sans-serif">White: Danish Gambit &amp; Scotch Bridge</text>
+  <text x="52" y="222" fill="#67C587" font-size="22" font-weight="700" font-family="system-ui,sans-serif">Black: Caro-Kann &amp; Slav vs 1. d4</text>
+
+  <rect x="52" y="274" width="242" height="114" fill="#1D1A24" stroke="#EBD282" stroke-width="1.8" rx="12"/>
+  <text x="72" y="306" fill="#EBD282" font-size="14" font-weight="800" font-family="system-ui,sans-serif">1. Mental Model &amp; Branching</text>
+  <text x="72" y="330" fill="#D4CEDF" font-size="12" font-family="system-ui,sans-serif">Jika musuh gerak A,</text>
+  <text x="72" y="350" fill="#D4CEDF" font-size="12" font-family="system-ui,sans-serif">kenapa kamu balas B</text>
+
+  <rect x="314" y="274" width="248" height="114" fill="#172720" stroke="#67C587" stroke-width="1.8" rx="12"/>
+  <text x="334" y="306" fill="#67C587" font-size="14" font-weight="800" font-family="system-ui,sans-serif">2. Hands-On Stockfish Bot</text>
+  <text x="334" y="330" fill="#D4CEDF" font-size="12" font-family="system-ui,sans-serif">Sparring 800-1200 Elo lokal</text>
+  <text x="334" y="350" fill="#D4CEDF" font-size="12" font-family="system-ui,sans-serif">+ Audit akurasi per langkah</text>
+
+  <rect x="52" y="430" width="836" height="68" fill="#1D1A24" stroke="#2C2836" stroke-width="1.5" rx="12"/>
+  <text x="80" y="469" fill="#9B94AB" font-size="14" font-weight="700" font-family="system-ui,sans-serif">Target Kurikulum: Paham Tujuan Pion &amp; Buah · Siap Hadapi Variasi Liar &lt;1200 · Nol Hafalan Buta</text>
+</svg>

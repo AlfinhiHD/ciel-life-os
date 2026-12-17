@@ -6,11 +6,20 @@ export interface LearnLabCheck {
   minLength?: number;
 }
 
+export interface LearnLabChessConfig {
+  side?: "white" | "black";
+  repertoire?: "danish" | "scotch" | "caro-kann" | "slav-d4";
+  scenarioId?: string;
+  botElo?: 800 | 1000 | 1200;
+}
+
 export interface LearnLabData {
   id: string;
   title: string;
   prompt: string;
   starterSql: string;
+  mode?: "text" | "chess-drill" | "chess-sparring";
+  chessConfig?: LearnLabChessConfig;
   expectedHints?: string[];
   checks?: LearnLabCheck[];
 }

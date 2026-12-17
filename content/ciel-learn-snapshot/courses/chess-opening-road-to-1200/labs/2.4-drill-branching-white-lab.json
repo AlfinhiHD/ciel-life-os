@@ -1,0 +1,35 @@
+{
+  "id": "2.4",
+  "title": "Lab Drill Cabang White: Eksekusi Danish Accepted, Schlechter & Scotch",
+  "prompt": "Selesaikan minimal 1 skenario Putih pada papan interaktif di bawah ini (coba Danish Accepted, hadapi Schlechter 5...d5, Half-Danish 4. Nxc3, atau Scotch Gambit). PGN hasil latihanmu akan terisi otomatis untuk dinilai oleh sistem dan Ciel AI.",
+  "mode": "chess-drill",
+  "chessConfig": {
+    "side": "white",
+    "repertoire": "danish",
+    "scenarioId": "danish-accepted"
+  },
+  "starterSql": "Mode: Drill Cabang Opening\nWarna: Putih\nRepertoar: danish\nSkenario selesai (0): belum ada\nPGN: (lakukan latihan di papan di atas untuk mengisi PGN otomatis)",
+  "checks": [
+    {
+      "label": "Sesi latihan papan sudah dijalankan (bukan template awal)",
+      "mustNotMatch": "belum ada langkah|lakukan latihan di papan di atas"
+    },
+    {
+      "label": "Memuat sisi Putih (White) dan repertoar target (danish atau scotch)",
+      "mustMatch": "Warna:\\s*Putih"
+    },
+    {
+      "label": "Berisi notasi langkah pembukaan Putih (minimal 1. e4 ... dan PGN)",
+      "mustMatch": "PGN:\\s*1\\.\\s*e4"
+    },
+    {
+      "label": "Ringkasan laporan latihan cukup lengkap",
+      "minLength": 70
+    }
+  ],
+  "expectedHints": [
+    "Pastikan memilih Mode Drill Cabang dengan sisi Putih.",
+    "Selesaikan minimal satu skenario penuh (misalnya Danish Accepted atau Schlechter Defense 5...d5!) hingga muncul status Tuntas.",
+    "Periksa alasan di balik 3. c3 (umpan diagonal) dan 6. Bxd5 -> 7. Bxf7+ saat menghadapi 5...d5."
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "4.2",
+  "title": "Hands-On Sparring Bot Stockfish (800-1200 Elo) & Evaluasi Akurasi",
+  "prompt": "Uji seluruh pemahamanmu melawan Bot Stockfish WASM lokal (pilih 800, 1000, atau 1200 Elo) sebagai Putih (Danish / Scotch) atau Hitam (Caro-Kann / Slav 1. d4). Mainkan minimal 8 langkah penuh untuk menguji fase opening hingga transisi middlegame, lalu kirim ringkasan sesi ke Evaluasi Coach Ciel!",
+  "mode": "chess-sparring",
+  "chessConfig": {
+    "side": "white",
+    "repertoire": "danish",
+    "botElo": 1000
+  },
+  "starterSql": "Mode: Sparring Bot (1000 Elo)\nWarna: Putih | Repertoar: danish\nStatistik: 0 langkah user | Akurasi 0%\nPGN: (mainkan minimal 8 langkah melawan bot di papan atas)",
+  "checks": [
+    {
+      "label": "Sesi sparring melawan bot sudah dimainkan",
+      "mustNotMatch": "0 langkah user|mainkan minimal 8 langkah"
+    },
+    {
+      "label": "Tercatat menggunakan Mode Sparring Bot dengan angka Akurasi",
+      "mustMatch": "Mode:\\s*Sparring Bot.*Akurasi\\s+\\d+%"
+    },
+    {
+      "label": "Memuat rekaman PGN partai (minimal mencapai langkah ke-5)",
+      "mustMatch": "PGN:\\s*1\\..*\\b5\\."
+    },
+    {
+      "label": "Memuat evaluasi akhir dan sorotan langkah",
+      "minLength": 100
+    }
+  ],
+  "expectedHints": [
+    "Pilih mode Sparring Bot, tentukan warna Putih (Danish/Scotch) atau Hitam (Caro-Kann/Slav) serta level bot 800/1000/1200 Elo.",
+    "Mainkan minimal sampai langkah ke-6 atau ke-8 agar prinsip opening (kontrol pusat, development buah ringan, dan keamanan Raja) dapat dievaluasi.",
+    "Periksa indikator Teori / Bagus / Kurang Tepat / Blunder pada panel Log Evaluasi dan tekan 'Kirim Sesi Ini ke Evaluasi Coach Ciel'."
+  ]
+}

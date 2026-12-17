@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   ArrowDown,
   ArrowRight,
@@ -19,6 +20,18 @@ import {
   type LessonDiagramNode,
   type TableAlignment,
 } from "@/lib/learn-markdown";
+
+const ChessLessonStepper = dynamic(
+  () => import("./ChessLessonStepper").then((m) => m.ChessLessonStepper),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="my-3 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-4 text-xs text-[var(--text-muted)]">
+        Memuat papan catur interaktif...
+      </div>
+    ),
+  }
+);
 
 export type LessonFontSize = "sm" | "base" | "lg";
 
@@ -368,6 +381,143 @@ function getDiagramNodeTone(tone?: string): string {
 }
 
 function AnalogyIllustrationSvg({ scene }: { scene: string }) {
+  // Dedicated Chess Opening domain SVG illustrations
+  if (scene.includes("chess-pillars")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="10" y="14" width="94" height="44" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="57" y="33" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">1. Pusat (e4/d4)</text>
+        <text x="57" y="47" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Kuasai Ruang</text>
+
+        <rect x="116" y="14" width="94" height="44" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.6" />
+        <text x="163" y="33" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">2. Develop Cepat</text>
+        <text x="163" y="47" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Kuda &amp; Gajah Aktif</text>
+
+        <rect x="10" y="70" width="94" height="44" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.6" />
+        <text x="57" y="89" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--text-primary)">3. Jaga Tempo</text>
+        <text x="57" y="103" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Hindari Gerak Ganda</text>
+
+        <rect x="116" y="70" width="94" height="44" rx="8" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.6" />
+        <text x="163" y="89" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--coral)">4. Rokade Awal</text>
+        <text x="163" y="103" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Raja Aman + Benteng</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("chess-danish-battery")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="14" y="14" width="84" height="88" rx="9" fill="var(--inset)" stroke="var(--border-default)" strokeWidth="1.6" />
+        <rect x="24" y="72" width="20" height="20" rx="4" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="34" y="85" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Bb2</text>
+        <rect x="52" y="54" width="20" height="20" rx="4" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="62" y="67" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Bc4</text>
+        <circle cx="80" cy="30" r="10" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.8" />
+        <text x="80" y="33" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--coral)">f7/g7</text>
+        <line x1="42" y1="74" x2="74" y2="38" stroke="var(--amber)" strokeWidth="2" strokeDasharray="3 2" />
+        <line x1="67" y1="54" x2="77" y2="40" stroke="var(--amber)" strokeWidth="2" />
+
+        <rect x="110" y="18" width="96" height="80" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.7" />
+        <text x="158" y="42" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--sage)">-2 Pion = +3 Tempo</text>
+        <text x="158" y="60" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">2 Diagonal Terbuka</text>
+        <text x="158" y="76" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">Target Raja f7 &amp; g7</text>
+        <text x="110" y="117" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Danish Gambit menukar materi demi kecepatan serangan</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("chess-danish-risk")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="10" y="16" width="62" height="82" rx="8" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
+        <text x="41" y="36" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--coral)">Full Danish</text>
+        <text x="41" y="54" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">4. Bc4 cxb2</text>
+        <text x="41" y="70" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Minus 2 Pion</text>
+        <text x="41" y="84" textAnchor="middle" fontSize="8" fill="var(--coral)">High Risk</text>
+
+        <rect x="79" y="16" width="62" height="82" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.7" />
+        <text x="110" y="36" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Half Danish</text>
+        <text x="110" y="54" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">4. Nxc3</text>
+        <text x="110" y="70" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Minus 1 Pion</text>
+        <text x="110" y="84" textAnchor="middle" fontSize="8" fill="var(--amber)">Balanced</text>
+
+        <rect x="148" y="16" width="62" height="82" rx="8" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.7" />
+        <text x="179" y="36" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">Scotch</text>
+        <text x="179" y="54" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">2. Nf3 3. d4</text>
+        <text x="179" y="70" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Solid + Tajam</text>
+        <text x="179" y="84" textAnchor="middle" fontSize="8" fill="var(--sage)">1200+ Ready</text>
+
+        <text x="110" y="115" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Tangga kendali risiko Putih dari All-In ke Solid</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("chess-caro-bishop")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="10" y="14" width="94" height="86" rx="9" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.7" />
+        <text x="57" y="33" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--coral)">French (1...e6)</text>
+        <rect x="30" y="46" width="54" height="20" rx="5" fill="var(--surface)" stroke="var(--coral)" strokeWidth="1.4" />
+        <text x="57" y="59" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Pion e6 Blokir</text>
+        <text x="57" y="84" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--coral)">Gajah c8 Terkurung</text>
+
+        <rect x="116" y="14" width="94" height="86" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.9" />
+        <text x="163" y="33" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">Caro-Kann (1...c6)</text>
+        <rect x="134" y="46" width="58" height="20" rx="5" fill="var(--surface)" stroke="var(--sage)" strokeWidth="1.4" />
+        <text x="163" y="59" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Keluar Bf5 Dulu!</text>
+        <text x="163" y="84" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--sage)">Baru Tutup e6</text>
+
+        <text x="110" y="116" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Urutan emas Caro-Kann: c6 -&gt; d5 -&gt; Bf5 -&gt; baru e6</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("chess-caro-chain")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="18" y="18" width="84" height="80" rx="9" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.6" />
+        <text x="60" y="36" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--text-primary)">Rantai Putih</text>
+        <rect x="30" y="45" width="28" height="20" rx="4" fill="var(--coral-tint)" stroke="var(--coral)" strokeWidth="1.5" />
+        <text x="44" y="58" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--coral)">d4</text>
+        <rect x="64" y="35" width="28" height="20" rx="4" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.5" />
+        <text x="78" y="48" textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--amber)">e5</text>
+        <text x="60" y="84" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Pangkal rantai di d4</text>
+
+        <path d="M104 56 L126 56" stroke="var(--sage)" strokeWidth="2.2" />
+        <path d="M121 51 L127 56 L121 61" fill="none" stroke="var(--sage)" strokeWidth="2.2" strokeLinecap="round" />
+
+        <rect x="130" y="18" width="76" height="80" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="168" y="38" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">Hantam Pangkal</text>
+        <text x="168" y="57" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text-primary)">1. ...c5!</text>
+        <text x="168" y="72" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">2. Nc6 + Qb6</text>
+        <text x="168" y="87" textAnchor="middle" fontSize="8" fill="var(--sage)">Runtuhkan d4</text>
+
+        <text x="110" y="115" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Di Advance (3. e5), target utama Hitam selalu pion d4</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("chess-slav-bridge")) {
+    return (
+      <svg viewBox="0 0 220 128" aria-hidden="true" className="w-full h-full">
+        <rect x="12" y="18" width="84" height="78" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.7" />
+        <text x="54" y="38" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--amber)">Lawan 1. e4</text>
+        <text x="54" y="56" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text-primary)">1...c6 + 2...d5</text>
+        <text x="54" y="74" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Caro-Kann</text>
+
+        <path d="M98 57 L122 57" stroke="var(--sage)" strokeWidth="2.2" strokeDasharray="3 2" />
+        <path d="M117 52 L123 57 L117 62" fill="none" stroke="var(--sage)" strokeWidth="2.2" strokeLinecap="round" />
+
+        <rect x="124" y="18" width="84" height="78" rx="9" fill="var(--sage-tint)" stroke="var(--sage)" strokeWidth="1.8" />
+        <text x="166" y="38" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--sage)">Lawan 1. d4</text>
+        <text x="166" y="56" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text-primary)">1...d5 + 2...c6</text>
+        <text x="166" y="74" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Slav Defense</text>
+
+        <text x="110" y="114" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Satu struktur pion kembar untuk menghadapi 1. e4 maupun 1. d4</text>
+      </svg>
+    );
+  }
+
   // Dedicated AI Mastery domain SVG illustrations (viewBox 220x128 with large, crisp typography)
   if (scene.includes("ai-stairs")) {
     return (
@@ -1426,6 +1576,9 @@ export function MarkdownLesson({
           );
         }
         if (b.kind === "code") {
+          if (b.lang.trim().toLowerCase() === "chess") {
+            return <ChessLessonStepper key={idx} rawConfig={b.code} />;
+          }
           return <CodeBlock key={idx} lang={b.lang} code={b.code} fontSize={fontSize} />;
         }
         if (b.kind === "diagram") {
