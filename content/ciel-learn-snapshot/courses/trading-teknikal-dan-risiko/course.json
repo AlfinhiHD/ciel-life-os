@@ -5,6 +5,24 @@
   "voiceDrillNextPhase": false,
   "tracks": [
     {
+      "id": "track-0",
+      "title": "Pre-Test Recall Saham AS & Fundamental",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Wajib: Recall Pondasi Saham AS & Fundamental SEC",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": true,
+          "passingScore": 75,
+          "reviewCourseSlug": "investasi-saham-etf-fundamental",
+          "durationMin": 6,
+          "dueDate": "2026-12-27",
+          "file": "quizzes/0.1-pretest-recall-fundamental.json"
+        }
+      ]
+    },
+    {
       "id": "track-1",
       "title": "TradingView Mastery dari Nol",
       "items": [
@@ -255,15 +273,40 @@
           "diagram": {
             "title": "Urutan Sizing Wajib Sebelum Klik Buy",
             "nodes": [
-              { "id": "sl", "label": "1. Tentukan Stop-Loss (Chart)", "tone": "amber" },
-              { "id": "risk", "label": "2. Tetapkan Max Loss USD (1-2%)", "tone": "primary" },
-              { "id": "qty", "label": "3. Hitung Porsi = Max Loss / Risk", "tone": "info" },
-              { "id": "rr", "label": "4. Cek Target Min 1:2 (atau Skip)", "tone": "sage" }
+              {
+                "id": "sl",
+                "label": "1. Tentukan Stop-Loss (Chart)",
+                "tone": "amber"
+              },
+              {
+                "id": "risk",
+                "label": "2. Tetapkan Max Loss USD (1-2%)",
+                "tone": "primary"
+              },
+              {
+                "id": "qty",
+                "label": "3. Hitung Porsi = Max Loss / Risk",
+                "tone": "info"
+              },
+              {
+                "id": "rr",
+                "label": "4. Cek Target Min 1:2 (atau Skip)",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["sl", "risk"],
-              ["risk", "qty"],
-              ["qty", "rr"]
+              [
+                "sl",
+                "risk"
+              ],
+              [
+                "risk",
+                "qty"
+              ],
+              [
+                "qty",
+                "rr"
+              ]
             ]
           }
         },
@@ -331,15 +374,40 @@
           "diagram": {
             "title": "Checklist 5 Langkah Bedah Saham AAPL",
             "nodes": [
-              { "id": "f", "label": "1. 10-K FY26: Rev +15.1%, GM 48.8%", "tone": "sage" },
-              { "id": "v", "label": "2. Valuasi: P/E 37x (Premium)", "tone": "amber" },
-              { "id": "t", "label": "3. Teknikal: > MA200 $309, RSI 36", "tone": "info" },
-              { "id": "p", "label": "4. Simulasi Plan 1:2 + Sizing", "tone": "primary" }
+              {
+                "id": "f",
+                "label": "1. 10-K FY26: Rev +15.1%, GM 48.8%",
+                "tone": "sage"
+              },
+              {
+                "id": "v",
+                "label": "2. Valuasi: P/E 37x (Premium)",
+                "tone": "amber"
+              },
+              {
+                "id": "t",
+                "label": "3. Teknikal: > MA200 $309, RSI 36",
+                "tone": "info"
+              },
+              {
+                "id": "p",
+                "label": "4. Simulasi Plan 1:2 + Sizing",
+                "tone": "primary"
+              }
             ],
             "edges": [
-              ["f", "v"],
-              ["v", "t"],
-              ["t", "p"]
+              [
+                "f",
+                "v"
+              ],
+              [
+                "v",
+                "t"
+              ],
+              [
+                "t",
+                "p"
+              ]
             ]
           }
         },
@@ -365,13 +433,31 @@
           "diagram": {
             "title": "Paradoks NVDA Des 2026: Fundamental vs Harga",
             "nodes": [
-              { "id": "sec", "label": "SEC 10-Q Q3: Rev +103% YoY", "tone": "sage" },
-              { "id": "px", "label": "Chart: -49.2% & < MA200", "tone": "coral" },
-              { "id": "act", "label": "Keputusan: Watchlist & Tunggu BOS", "tone": "primary" }
+              {
+                "id": "sec",
+                "label": "SEC 10-Q Q3: Rev +103% YoY",
+                "tone": "sage"
+              },
+              {
+                "id": "px",
+                "label": "Chart: -49.2% & < MA200",
+                "tone": "coral"
+              },
+              {
+                "id": "act",
+                "label": "Keputusan: Watchlist & Tunggu BOS",
+                "tone": "primary"
+              }
             ],
             "edges": [
-              ["sec", "act"],
-              ["px", "act"]
+              [
+                "sec",
+                "act"
+              ],
+              [
+                "px",
+                "act"
+              ]
             ]
           }
         },
@@ -430,15 +516,40 @@
           "diagram": {
             "title": "Arsitektur 4 Organ AI Trading Research di Antigravity",
             "nodes": [
-              { "id": "eyes", "label": "1. Eyes (TV Official MCP / TradingMCP)", "tone": "info" },
-              { "id": "brains", "label": "2. Brains (Antigravity + Bull/Bear)", "tone": "primary" },
-              { "id": "hands", "label": "3. Hands (Manual Approval di Gotrade)", "tone": "amber" },
-              { "id": "mem", "label": "4. Memory (Jurnal & Evaluasi R)", "tone": "sage" }
+              {
+                "id": "eyes",
+                "label": "1. Eyes (TV Official MCP / TradingMCP)",
+                "tone": "info"
+              },
+              {
+                "id": "brains",
+                "label": "2. Brains (Antigravity + Bull/Bear)",
+                "tone": "primary"
+              },
+              {
+                "id": "hands",
+                "label": "3. Hands (Manual Approval di Gotrade)",
+                "tone": "amber"
+              },
+              {
+                "id": "mem",
+                "label": "4. Memory (Jurnal & Evaluasi R)",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["eyes", "brains"],
-              ["brains", "hands"],
-              ["hands", "mem"]
+              [
+                "eyes",
+                "brains"
+              ],
+              [
+                "brains",
+                "hands"
+              ],
+              [
+                "hands",
+                "mem"
+              ]
             ]
           }
         },
@@ -452,5 +563,16 @@
         }
       ]
     }
-  ]
+  ],
+  "prerequisite": {
+    "courseSlug": "investasi-saham-etf-fundamental",
+    "mode": "hard",
+    "requiredQuizIds": [
+      "3.2"
+    ],
+    "minQuizScore": 75,
+    "minCompletedPct": 70,
+    "fastTrackQuizScore": 85,
+    "summary": "Teknikal chart dan sizing risiko langsung melanjutkan pemilihan bisnis berkualitas, mekanisme order, dan audit SEC dari Course 1."
+  }
 }

@@ -1,0 +1,70 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Diagnostik: Cek Awal Saham AS, ETF & Fundamental",
+  "quizRole": "pretest",
+  "passingScore": 60,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Apa fungsi utama membeli ETF indeks luas seperti S&P 500 dibanding langsung menaruh seluruh modal di satu saham satuan?",
+      "options": [
+        "Menyebar kepemilikan ke ratusan perusahaan sekaligus sehingga risiko kejatuhan satu bisnis tunggal menjadi jauh lebih terkendali",
+        "Menjamin keuntungan bulanan tetap dalam jumlah persentase pasti tanpa pernah mengalami penurunan harga sepanjang tahun",
+        "Membebaskan investor dari seluruh risiko perubahan nilai tukar rupiah terhadap dolar AS saat mencairkan dana investasi",
+        "Menggandakan daya beli secara otomatis menggunakan pinjaman margin broker agar imbal hasil naik berkali-kali lipat"
+      ],
+      "correctIndex": 0,
+      "explanation": "ETF indeks membantu diversifikasi otomatis ke banyak perusahaan sekaligus dengan biaya tahunan rendah."
+    },
+    {
+      "id": "q2",
+      "prompt": "Jika dua saham memiliki harga per lembar $50 dan $300, apakah otomatis saham seharga $50 lebih murah valuasinya?",
+      "options": [
+        "Ya, karena jumlah uang untuk membeli satu lembar penuh menjadi enam kali lebih kecil di layar aplikasi perdagangan",
+        "Ya, selama kedua perusahaan tersebut sama-sama terdaftar pada bursa saham Amerika Serikat pada hari transaksi yang sama",
+        "Tidak, karena murahnya bisnis ditentukan oleh Market Cap dan rasio valuasi terhadap laba (seperti P/E), bukan harga per lembar",
+        "Tidak, karena saham berharga di bawah $100 di pasar saham AS selalu diklasifikasikan sebagai saham spekulatif berisiko tinggi"
+      ],
+      "correctIndex": 2,
+      "explanation": "Jumlah lembar saham beredar tiap emiten berbeda (dipengaruhi stock split/buyback). Bandingkan Market Cap dan rasio fundamental, bukan nominal per lembar."
+    },
+    {
+      "id": "q3",
+      "prompt": "Perbedaan utama antara Market Order dan Limit Order saat membeli saham adalah:",
+      "options": [
+        "Market Order hanya berlaku untuk pembelian ETF jangka panjang, sedangkan Limit Order khusus untuk menjual saham satuan",
+        "Market Order langsung mengeksekusi di harga pasar terbaik saat itu, sedangkan Limit Order mengunci batas harga maksimal belimu",
+        "Market Order menjamin kamu selalu mendapat harga penutupan kemarin, sedangkan Limit Order memotong komisi broker hingga nol",
+        "Keduanya bekerja dengan cara yang identik di semua sesi bursa reguler maupun di luar jam perdagangan utama"
+      ],
+      "correctIndex": 1,
+      "explanation": "Limit Order melindungi kamu dari lonjakan spread karena order hanya terisi di harga rencana atau lebih murah."
+    },
+    {
+      "id": "q4",
+      "prompt": "Sumber resmi utama untuk memeriksa laporan keuangan tahunan (10-K) dan kuartalan (10-Q) perusahaan publik Amerika Serikat adalah:",
+      "options": [
+        "Rangkuman opini anonim dari forum investor ritel yang menampilkan target harga harian tanpa tautan lampiran resmi",
+        "Daftar saham paling ramai dibicarakan di media sosial pada saat jam pembukaan sesi perdagangan bursa New York",
+        "Pernyataan singkat influencer keuangan yang membandingkan kenaikan harga saham mingguan tanpa menyebut angka laba",
+        "Database resmi SEC EDGAR yang memuat laporan keuangan teraudit serta pengungkapan risiko langsung dari emiten"
+      ],
+      "correctIndex": 3,
+      "explanation": "SEC EDGAR adalah sumber primer resmi untuk Form 10-K, 10-Q, dan kejadian material Form 8-K."
+    },
+    {
+      "id": "q5",
+      "prompt": "Apa perbedaan mendasar antara membeli saham AS di akun cash spot dibanding memperdagangkan pasangan mata uang dengan leverage Forex?",
+      "options": [
+        "Akun cash spot memakai leverage tinggi sehingga bisa terkena likuidasi paksa bila harga turun sedikit dari harga masuk",
+        "Saham spot berarti membeli kepemilikan aset nyata 1:1 tanpa margin call wajib, sedangkan Forex CFD lazim memakai leverage",
+        "Saham AS spot tidak memiliki risiko penurunan nilai modal sama sekali selama aset dipegang melewati satu kali pembagian dividen",
+        "Transaksi Forex tidak membutuhkan pemahaman manajemen risiko maupun batasan kerugian karena nilainya selalu bergerak mendatar"
+      ],
+      "correctIndex": 1,
+      "explanation": "Di akun cash spot 1:1, kamu memiliki aset saham penuh tanpa hitung lot/margin call wajib seperti CFD Forex."
+    }
+  ]
+}

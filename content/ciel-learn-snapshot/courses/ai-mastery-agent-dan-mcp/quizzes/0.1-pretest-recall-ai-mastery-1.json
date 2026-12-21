@@ -1,0 +1,82 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Wajib: Recall AI Mastery 1 (Fondasi LLM, Context & Prompting)",
+  "quizRole": "pretest",
+  "passingScore": 75,
+  "durationSeconds": 360,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Seorang rekan tim sudah fasih menulis prompt terstruktur dan memakai file konteks .md di web chat, tetapi sekarang ia mulai menghubungkan agen ke GitHub dan database lewat MCP di IDE tanpa orkestrasi banyak agen. Menurut 4 Tangga Kemahiran AI, ia sedang berada di tangga:",
+      "options": [
+        "Tangga 1 (AI Fundamentals), karena baru mulai membedakan fungsi chatbot dengan mesin pencari biasa",
+        "Tangga 2 (Prompt & Tools), karena MCP hanya dianggap variasi lain dari template prompt panjang biasa",
+        "Tangga 3 (AI Builder + MCP), karena sudah memberi akses tool nyata sebelum masuk ke orkestrasi multi-agent",
+        "Tangga 4 (Orchestrator), karena menghubungkan satu database eksternal otomatis membentuk sistem multi-agent"
+      ],
+      "correctIndex": 2,
+      "explanation": "Urutan 4 Tangga AI adalah Fundamentals, Prompt & Tools, AI Builder + MCP, lalu Multi-Agent Orchestrator. Menghubungkan tool eksternal via MCP tanpa orkestrasi banyak agen berada di Tangga 3."
+    },
+    {
+      "id": "q2",
+      "prompt": "Dua developer memakai model LLM yang persis sama. Developer A hanya menempelkan cuplikan fungsi di web chat sehingga sarannya sering gagal kompilasi, sedangkan Developer B memakai Google Antigravity yang membaca seluruh repo dan menjalankan npm test lalu memperbaiki bug. Faktor pembeda utamanya adalah:",
+      "options": [
+        "Antigravity menaikkan jumlah parameter otak model LLM secara otomatis setiap kali folder proyek dibuka",
+        "Harness di Antigravity membungkus LLM dengan akses file proyek, konteks struktur repo, dan eksekusi terminal nyata",
+        "Web chat publik sengaja menonaktifkan kemampuan membaca sintaks TypeScript agar beban server tetap ringan",
+        "Model di IDE selalu dilatih ulang memakai riwayat commit pengguna sebelum membalas setiap permintaan perbaikan bug"
+      ],
+      "correctIndex": 1,
+      "explanation": "Otak model (LLM) yang dipakai sama. Lonjakan kualitas datang dari Harness (badan & perkakas) yang memberi kemampuan baca file, eksekusi command tes, dan loop perbaikan berbasis error nyata."
+    },
+    {
+      "id": "q3",
+      "prompt": "Sebuah startup membangun produk manajemen jadwal klinik memakai API LLM komersial dengan aturan SOP medis lokal, validasi input ketat, serta audit keamanan data pasien. Menurut peta 4 Layer AI dan prinsip privasi Open-Weight, pernyataan mana yang benar?",
+      "options": [
+        "Produk tersebut termasuk Layer 3 (AI Solutions), dan bila ingin privasi lokal penuh maka bobot model harus di-self-host via Ollama",
+        "Produk tersebut termasuk Layer 0 (Infrastruktur GPU), dan memakai website chat.deepseek.com otomatis berjalan lokal di laptop",
+        "Produk tersebut termasuk Layer 1 (Foundation Model), karena menambahkan SOP klinik berarti melatih ulang arsitektur neural network",
+        "Produk tersebut termasuk Layer 2 (Interface Umum), sehingga membuka mode Incognito di web Open-Weight sudah cukup menjamin data offline"
+      ],
+      "correctIndex": 0,
+      "explanation": "Layer 3 menjual solusi domain spesifik beserta SOP dan guardrail. Untuk privasi offline sejati, bobot Open-Weight wajib dijalankan sendiri di server privat atau Ollama lokal, bukan di situs web publik vendornya."
+    },
+    {
+      "id": "q4",
+      "prompt": "Sebelum membangun workflow MCP otomatis, kamu ingin AI menghasilkan ringkasan laporan sprint yang nada bahasa dan format tabelnya konsisten tiap minggu. Mengapa pendekatan file konteks .md + contoh output nyata jauh lebih ampuh daripada menulis mantra persona 10 baris?",
+      "options": [
+        "Karena mantra persona membuat ukuran context window menyusut separuh sehingga instruksi berikutnya langsung terpotong",
+        "Karena format .md secara otomatis mengaktifkan fitur web search real-time tanpa perlu mengatur izin tambahan di platform",
+        "Karena file .md hanya dihitung sebagai nol token oleh seluruh penyedia API LLM komersial pada paket langganan standar",
+        "Karena struktur data bersih dan 2-3 contoh few-shot langsung mengunci standar output nyata tanpa tebak-tebakan abstrak"
+      ],
+      "correctIndex": 3,
+      "explanation": "Model jauh lebih akurat meniru pola konkret (few-shot examples) di dalam Markdown bersih daripada menafsirkan kata sifat persona panjang yang rawan melenceng."
+    },
+    {
+      "id": "q5",
+      "prompt": "Kamu diminta merancang automasi tindak lanjut lead bisnis memakai AI, padahal kebutuhan lapangan klien masih sangat kabur. Sebelum masuk ke konfigurasi tool di AI Mastery 2, langkah paling efektif menurut Rumus 5 Bahan Prompt dan teknik iterasi awal adalah:",
+      "options": [
+        "Langsung meminta AI menuliskan kode bot produksi penuh menggunakan prompt 1 kalimat agar cepat terlihat hasilnya",
+        "Menyertakan 5 bahan (Peran, Konteks, Tugas, Format, Batasan) lalu memakai Reverse Interview agar AI mengajukan pertanyaan kunci dulu",
+        "Mengubah bahasa prompt menjadi istilah akademis panjang tanpa menjelaskan target audiens maupun format output yang diinginkan",
+        "Menjalankan prompt pendek yang sama lima kali di lima tab terpisah lalu menggabungkan semua saran terbaik secara manual"
+      ],
+      "correctIndex": 1,
+      "explanation": "Kombinasi Rumus 5 Bahan Prompt dan Reverse Interview memaksa AI menggali celah informasi dan menguji asumsi lemah sebelum solusi dibangun."
+    },
+    {
+      "id": "q6",
+      "prompt": "Dalam satu percakapan panjang 40 pesan tentang desain UI, seorang engineer tiba-tiba meminta AI menghitung ulang pajak progresif dan diskon bertingkat dari CSV berisi data nama serta nomor HP pelanggan asli. Pelanggaran prinsip AI Mastery 1 yang terjadi sekaligus adalah:",
+      "options": [
+        "Tidak mengubah file CSV menjadi gambar PNG sebelum diunggah, serta lupa mengganti bahasa antarmuka aplikasi ke Inggris",
+        "Tidak menyalakan mode suara saat meminta perhitungan angka, serta belum menempelkan prompt persona akuntan 20 tahun",
+        "Tidak memisahkan sesi baru (boros kuota & noise konteks), tidak menganonimkan PII, dan menyerahkan hitungan eksak ke LLM probabilistik",
+        "Tidak membagi file CSV menjadi satu pesan per baris supaya setiap nomor telepon pelanggan bisa diproses satu per satu oleh model"
+      ],
+      "correctIndex": 2,
+      "explanation": "Tiga aturan wajib AI Mastery 1: 1 tugas = 1 sesi chat baru (hemat kuota 5 jam), anonimkan PII sebelum dikirim ke cloud, dan serahkan kalkulasi angka eksak ke skrip deterministik (Python/Excel), bukan LLM."
+    }
+  ]
+}

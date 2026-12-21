@@ -5,6 +5,23 @@
   "voiceDrillNextPhase": false,
   "tracks": [
     {
+      "id": "track-0",
+      "title": "Pre-Test Diagnostik Awal",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Diagnostik: Dasar SQL & Multi-Schema Postgres",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": false,
+          "passingScore": 60,
+          "durationMin": 4,
+          "dueDate": "2026-12-14",
+          "file": "quizzes/0.1-pretest-diagnostik-postgres.json"
+        }
+      ]
+    },
+    {
       "id": "track-1",
       "title": "Schema Isolation & Pooled Queries",
       "items": [
@@ -31,13 +48,31 @@
           "diagram": {
             "title": "Single Neon DB · Multi-Schema Isolation",
             "nodes": [
-              { "id": "public", "label": "public.* (Diablo)", "tone": "sage" },
-              { "id": "health", "label": "health.* (TKPI & Habit)", "tone": "primary" },
-              { "id": "life", "label": "life.* (Mirror & Notes)", "tone": "info" }
+              {
+                "id": "public",
+                "label": "public.* (Diablo)",
+                "tone": "sage"
+              },
+              {
+                "id": "health",
+                "label": "health.* (TKPI & Habit)",
+                "tone": "primary"
+              },
+              {
+                "id": "life",
+                "label": "life.* (Mirror & Notes)",
+                "tone": "info"
+              }
             ],
             "edges": [
-              ["public", "health"],
-              ["health", "life"]
+              [
+                "public",
+                "health"
+              ],
+              [
+                "health",
+                "life"
+              ]
             ]
           }
         },

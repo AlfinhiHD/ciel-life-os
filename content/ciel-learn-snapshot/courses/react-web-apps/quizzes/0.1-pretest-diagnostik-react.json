@@ -1,0 +1,58 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Diagnostik: Cek Awal React & UI Deklaratif",
+  "quizRole": "pretest",
+  "passingScore": 60,
+  "durationSeconds": 240,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Dalam pengembangan antarmuka dengan React, bagaimana cara paling benar memperbarui tampilan saat jumlah item berubah?",
+      "options": [
+        "Memperbarui state komponen lalu membiarkan React menghitung dan menerapkan perubahan DOM secara deklaratif",
+        "Mencari elemen HTML memakai document.getElementById lalu mengganti isi teksnya secara manual di setiap fungsi",
+        "Memaksa browser memuat ulang seluruh halaman web dari server setiap kali tombol diklik oleh pengguna",
+        "Menyimpan seluruh data tampilan ke variabel global window agar dapat dibaca ulang oleh skrip CSS statis"
+      ],
+      "correctIndex": 0,
+      "explanation": "React bersifat deklaratif: UI merupakan fungsi dari state, sehingga pembaruan dilakukan lewat perubahan state."
+    },
+    {
+      "id": "q2",
+      "prompt": "Apa peran atribut 'key' ketika merender daftar elemen menggunakan Array.map() di React?",
+      "options": [
+        "Menentukan urutan warna latar belakang setiap baris tabel tanpa perlu menambahkan kelas CSS tambahan",
+        "Membantu React mengenali identitas unik tiap item saat terjadi penambahan, penghapusan, atau pengurutan ulang",
+        "Mengenkripsi teks yang ditampilkan di dalam kartu daftar supaya tidak bisa disalin oleh pengguna di browser",
+        "Menyimpan salinan data daftar secara otomatis ke localStorage setiap kali halaman selesai dirender pertama kali"
+      ],
+      "correctIndex": 1,
+      "explanation": "Prop key stabil membantu rekonsiliasi React membedakan elemen mana yang berubah, ditambah, atau berpindah."
+    },
+    {
+      "id": "q3",
+      "prompt": "Kapan data sebaiknya dikirim melalui 'props' dibanding disimpan sebagai 'state' lokal di dalam komponen anak?",
+      "options": [
+        "Gunakan props untuk nilai masukan yang dimiliki induk, dan gunakan state untuk nilai interaktif yang berubah di dalam komponen",
+        "Gunakan state untuk seluruh teks statis judul halaman agar teks tersebut mudah diterjemahkan ke bahasa lain nanti",
+        "Gunakan props hanya jika aplikasi menggunakan lebih dari lima puluh komponen di dalam satu halaman penuh",
+        "Hindari penggunaan props sepenuhnya karena komponen anak tidak bisa menampilkan data yang berasal dari induknya"
+      ],
+      "correctIndex": 0,
+      "explanation": "Props mengalirkan data read-only dari parent ke child, sedangkan state menyimpan data dinamis lokal komponen."
+    },
+    {
+      "id": "q4",
+      "prompt": "Di Next.js App Router modern, komponen seperti apa yang idealnya diberi direktif 'use client'?",
+      "options": [
+        "File koneksi database PostgreSQL yang membaca kredensial rahasia langsung dari variabel lingkungan server",
+        "Halaman statis murni yang hanya menampilkan paragraf artikel dokumentasi tanpa tombol maupun interaksi pengguna",
+        "Komponen interaktif yang memakai hooks state, event handler browser, atau API khusus browser seperti localStorage",
+        "Seluruh file layout dan halaman utama agar setiap komponen selalu dirender ulang sepenuhnya di sisi browser"
+      ],
+      "correctIndex": 2,
+      "explanation": "Menjaga Server Component sebagai default dan menaruh 'use client' hanya di komponen interaktif membuat bundle JS lebih ramping."
+    }
+  ]
+}

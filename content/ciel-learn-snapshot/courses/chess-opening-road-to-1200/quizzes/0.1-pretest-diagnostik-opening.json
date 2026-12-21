@@ -1,0 +1,70 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Diagnostik: Prinsip Awal Opening Catur",
+  "quizRole": "pretest",
+  "passingScore": 60,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Pada 5 langkah pertama permainan catur, tiga sasaran utama yang paling sehat untuk diraih lebih dulu adalah:",
+      "options": [
+        "Menguasai petak pusat, mengembangkan kuda dan gajah ke petak aktif, lalu mengamankan raja lewat rokade",
+        "Mendorong pion pinggir a dan h sejauh mungkin untuk segera mengaktifkan kedua benteng di lajur luar",
+        "Memajukan menteri ke tengah papan lebih awal agar lawan merasa tertekan sebelum sempat mengeluarkan kuda",
+        "Menukar seluruh gajah dengan kuda lawan secepat mungkin supaya perhitungan langkah menjadi lebih sederhana"
+      ],
+      "correctIndex": 0,
+      "explanation": "Tiga pilar opening adalah kontrol pusat, pengembangan perwira ringan yang cepat, dan keamanan raja lewat rokade."
+    },
+    {
+      "id": "q2",
+      "prompt": "Apa yang dimaksud dengan konsep 'gambit' dalam pembukaan catur?",
+      "options": [
+        "Aturan khusus yang mengizinkan raja berpindah tiga petak sekaligus saat berada dalam ancaman skak",
+        "Strategi mengorbankan satu atau dua pion di awal untuk ditukar dengan tempo pengembangan dan serangan cepat",
+        "Situasi seri otomatis ketika kedua pemain mengulang posisi buah catur yang persis sama sebanyak tiga kali",
+        "Teknik memundurkan menteri ke baris belakang pada langkah kedua agar terlindungi penuh oleh benteng"
+      ],
+      "correctIndex": 1,
+      "explanation": "Gambit (seperti Danish Gambit) mengorbankan materi pion di awal demi ruang, diagonal terbuka, dan inisiatif serangan."
+    },
+    {
+      "id": "q3",
+      "prompt": "Mengapa menggerakkan perwira yang sama berkali-kali di opening tanpa alasan taktis penting dianggap merugikan?",
+      "options": [
+        "Karena perwira tersebut otomatis kehilangan hak menangkap buah lawan selama tiga giliran berikutnya",
+        "Karena aturan catur membatasi maksimal tiga kali perpindahan untuk satu kuda sebelum babak endgame dimulai",
+        "Karena kamu membuang tempo pengembangan sehingga raja tertinggal di tengah sementara lawan sudah siap menyerang",
+        "Karena pion pusat lawan akan langsung berpindah ke baris belakang tanpa perlu melalui langkah promosi"
+      ],
+      "correctIndex": 2,
+      "explanation": "Membuang tempo di opening membuatmu kalah cepat dalam pengembangan perwira dan keamanan raja."
+    },
+    {
+      "id": "q4",
+      "prompt": "Mengapa di level 800-1200 Elo lebih penting memahami alasan tiap langkah cabang daripada menghafal satu garis teori 15 langkah?",
+      "options": [
+        "Karena lawan di rating tersebut sangat sering keluar dari jalur buku sejak langkah awal sehingga hafalan kaku langsung putus",
+        "Karena aplikasi catur online akan selalu mengacak posisi awal kedua benteng setiap kali permainan baru dimulai",
+        "Karena strategi bertahan dan kontrol pusat baru boleh dipakai oleh pemain yang sudah melewati rating 2000 Elo",
+        "Karena setiap permainan di bawah rating 1200 otomatis selesai apabila kedua pemain menghafal lebih dari lima langkah"
+      ],
+      "correctIndex": 0,
+      "explanation": "Pola pikir 'Jika lawan main A, maka tujuan respon B' jauh lebih tahan saat lawan keluar jalur teori."
+    },
+    {
+      "id": "q5",
+      "prompt": "Saat bermain sebagai Hitam menghadapi 1. e4, ciri khas utama pembukaan Caro-Kann (1...c6 diikuti 2...d5) adalah:",
+      "options": [
+        "Menutup jalur keluar gajah terang di c8 memakai pion e6 sebelum menantang pusat dengan pion d5",
+        "Menyerahkan pion tengah secara gratis sejak langkah pertama supaya kedua kuda dapat melompat ke lajur a dan h",
+        "Menyiapkan tantangan pusat d5 sambil menjaga diagonal gajah terang c8 tetap bebas keluar ke f5 atau g4",
+        "Memajukan menteri ke baris ketiga untuk langsung mengejar pertukaran menteri di lima langkah pertama"
+      ],
+      "correctIndex": 2,
+      "explanation": "Keunggulan Caro-Kann atas French adalah gajah terang c8 tetap leluasa keluar sebelum Hitam menutup dengan ...e6."
+    }
+  ]
+}

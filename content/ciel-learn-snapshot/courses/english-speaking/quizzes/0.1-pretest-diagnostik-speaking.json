@@ -1,0 +1,58 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Diagnostik: Framing Daily Standup & Tech Interview",
+  "quizRole": "pretest",
+  "passingScore": 60,
+  "durationSeconds": 240,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Urutan informasi paling ringkas dan profesional saat menyampaikan update Daily Standup berbahasa Inggris di bawah 45 detik adalah:",
+      "options": [
+        "Apa yang sudah selesai kemarin, fokus utama hari ini, lalu blocker atau keputusan teknis penting bila ada",
+        "Menceritakan detail seluruh error syntax yang pernah muncul sejak dua minggu lalu sebelum menyebut progres hari ini",
+        "Membacakan seluruh pesan commit Git satu per satu tanpa menyimpulkan fitur apa yang sudah berhasil jalan",
+        "Meminta anggota tim lain menebak sendiri hambatan pekerjaan yang sedang dialami tanpa memberi konteks singkat"
+      ],
+      "correctIndex": 0,
+      "explanation": "Pola C.N.D (Completed, Next Focus, Decision/Blocker) menjaga update standup tetap tajam dan mudah diikuti tim."
+    },
+    {
+      "id": "q2",
+      "prompt": "Kalimat mana yang paling natural untuk menjelaskan pilihan arsitektur sederhana (monolith) dalam wawancara teknis?",
+      "options": [
+        "We chose a monolith just because microservices look too scary and we never heard of containers before.",
+        "We prioritized a pragmatic monolith to reduce operational overhead and keep deployment simple for our small team.",
+        "A monolith is always better for every company on Earth, so we refused to consider any future scaling needs.",
+        "We put all code in one folder randomly and hoped that the hosting provider would organize our services automatically."
+      ],
+      "correctIndex": 1,
+      "explanation": "Menjelaskan trade-off secara tenang ('prioritized a pragmatic monolith to reduce operational overhead') terdengar matang dan terukur."
+    },
+    {
+      "id": "q3",
+      "prompt": "Ketika kamu sedang terhambat API pihak ketiga namun tetap mengambil langkah mitigasi, kalimat blocker mana yang paling proaktif?",
+      "options": [
+        "I am totally stuck and cannot do anything until somebody else fixes the internet and API quota for me.",
+        "The external API is broken forever, so I deleted all unit tests and stopped working on the feature today.",
+        "I am blocked by API rate limits, so I added a deterministic fallback while waiting for the quota window to reset.",
+        "Everything is completely fine with zero blockers, even though the live integration has been failing since yesterday."
+      ],
+      "correctIndex": 2,
+      "explanation": "Sebutkan blocker secara jujur sekaligus tindakan mitigasi sementara agar tim melihat kepemilikan masalah."
+    },
+    {
+      "id": "q4",
+      "prompt": "Dalam menjelaskan keamanan query database multi-tenant saat interview, frasa singkat mana yang paling akurat?",
+      "options": [
+        "We hide all user pages inside secret folder names so nobody can find other customers' records.",
+        "To isolate user data safely, every database query scopes strictly by the authenticated user ID.",
+        "We trust every browser request blindly because frontend buttons already hide buttons for other users.",
+        "Security is only checked once a year after production bugs are reported by external customers."
+      ],
+      "correctIndex": 1,
+      "explanation": "Kalimat 'every database query scopes strictly by the authenticated user ID' lugas menjelaskan prinsip tenant isolation."
+    }
+  ]
+}

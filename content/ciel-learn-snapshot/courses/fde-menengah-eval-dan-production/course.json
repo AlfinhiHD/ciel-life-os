@@ -5,6 +5,24 @@
   "voiceDrillNextPhase": false,
   "tracks": [
     {
+      "id": "track-0",
+      "title": "Pre-Test Recall FDE 1",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Wajib: Recall FDE 1 (Discovery, Integrasi Data & Hybrid RAG)",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": true,
+          "passingScore": 75,
+          "reviewCourseSlug": "fde-dasar-field-dan-ai",
+          "durationMin": 6,
+          "dueDate": "2027-01-13",
+          "file": "quizzes/0.1-pretest-recall-fde-1.json"
+        }
+      ]
+    },
+    {
       "id": "track-1",
       "title": "Proving Value: Evals & Observability",
       "items": [
@@ -40,15 +58,40 @@
           "diagram": {
             "title": "Alur Eval Pipeline Sebelum Rilis ke Klien",
             "nodes": [
-              { "id": "gold", "label": "Golden Dataset Klien", "tone": "info" },
-              { "id": "run", "label": "Jalankan Pipeline + Prompt", "tone": "primary" },
-              { "id": "score", "label": "Code + LLM Judge Score", "tone": "amber" },
-              { "id": "gate", "label": "Regression Gate (CI/CD)", "tone": "sage" }
+              {
+                "id": "gold",
+                "label": "Golden Dataset Klien",
+                "tone": "info"
+              },
+              {
+                "id": "run",
+                "label": "Jalankan Pipeline + Prompt",
+                "tone": "primary"
+              },
+              {
+                "id": "score",
+                "label": "Code + LLM Judge Score",
+                "tone": "amber"
+              },
+              {
+                "id": "gate",
+                "label": "Regression Gate (CI/CD)",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["gold", "run"],
-              ["run", "score"],
-              ["score", "gate"]
+              [
+                "gold",
+                "run"
+              ],
+              [
+                "run",
+                "score"
+              ],
+              [
+                "score",
+                "gate"
+              ]
             ]
           }
         },
@@ -140,15 +183,40 @@
           "diagram": {
             "title": "Siklus Prefill -> Decode & Titik Optimasi Inferensi",
             "nodes": [
-              { "id": "pre", "label": "Prefill (Compute-Bound)", "tone": "info" },
-              { "id": "kv", "label": "KV Cache + PagedAttention", "tone": "amber" },
-              { "id": "dec", "label": "Decode + Batching (Memory-Bound)", "tone": "primary" },
-              { "id": "out", "label": "Streaming TTFT Cepat", "tone": "sage" }
+              {
+                "id": "pre",
+                "label": "Prefill (Compute-Bound)",
+                "tone": "info"
+              },
+              {
+                "id": "kv",
+                "label": "KV Cache + PagedAttention",
+                "tone": "amber"
+              },
+              {
+                "id": "dec",
+                "label": "Decode + Batching (Memory-Bound)",
+                "tone": "primary"
+              },
+              {
+                "id": "out",
+                "label": "Streaming TTFT Cepat",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["pre", "kv"],
-              ["kv", "dec"],
-              ["dec", "out"]
+              [
+                "pre",
+                "kv"
+              ],
+              [
+                "kv",
+                "dec"
+              ],
+              [
+                "dec",
+                "out"
+              ]
             ]
           }
         },
@@ -273,15 +341,40 @@
           "diagram": {
             "title": "Pipeline Cascaded Voice AI Agent (<800ms Voice-to-Voice Budget)",
             "nodes": [
-              { "id": "aud", "label": "WebRTC / SIP + VAD", "tone": "info" },
-              { "id": "asr", "label": "Streaming ASR", "tone": "primary" },
-              { "id": "llm", "label": "LLM + Speculative Gen", "tone": "amber" },
-              { "id": "tts", "label": "Chunked Streaming TTS", "tone": "sage" }
+              {
+                "id": "aud",
+                "label": "WebRTC / SIP + VAD",
+                "tone": "info"
+              },
+              {
+                "id": "asr",
+                "label": "Streaming ASR",
+                "tone": "primary"
+              },
+              {
+                "id": "llm",
+                "label": "LLM + Speculative Gen",
+                "tone": "amber"
+              },
+              {
+                "id": "tts",
+                "label": "Chunked Streaming TTS",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["aud", "asr"],
-              ["asr", "llm"],
-              ["llm", "tts"]
+              [
+                "aud",
+                "asr"
+              ],
+              [
+                "asr",
+                "llm"
+              ],
+              [
+                "llm",
+                "tts"
+              ]
             ]
           }
         }
@@ -309,5 +402,16 @@
         }
       ]
     }
-  ]
+  ],
+  "prerequisite": {
+    "courseSlug": "fde-dasar-field-dan-ai",
+    "mode": "hard",
+    "requiredQuizIds": [
+      "3.4"
+    ],
+    "minQuizScore": 75,
+    "minCompletedPct": 70,
+    "fastTrackQuizScore": 85,
+    "summary": "Evals, guardrails, dan production scaling FDE 2 langsung melanjutkan konsep Scoping (DoD), System of Record, dan Hybrid RAG dari FDE 1."
+  }
 }

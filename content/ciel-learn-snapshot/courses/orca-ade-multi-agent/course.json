@@ -5,6 +5,24 @@
   "voiceDrillNextPhase": false,
   "tracks": [
     {
+      "id": "track-0",
+      "title": "Pre-Test Kesiapan",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Kesiapan: Dasar Git Paralel, CLI & Fondasi Agent",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": false,
+          "passingScore": 60,
+          "reviewCourseSlug": "ai-mastery-nol-ke-mahir",
+          "durationMin": 5,
+          "dueDate": "2026-12-15",
+          "file": "quizzes/0.1-pretest-kesiapan-orca.json"
+        }
+      ]
+    },
+    {
       "id": "track-1",
       "title": "Fondasi Orca & Paradigma Multi-Agent",
       "items": [
@@ -53,13 +71,31 @@
           "diagram": {
             "title": "Arsitektur Orkestrasi Orca ADE",
             "nodes": [
-              { "id": "sub", "label": "BYOS (Claude · Codex · Gemini)", "tone": "info" },
-              { "id": "orca", "label": "Orca ADE (Kokpit Utama)", "tone": "primary" },
-              { "id": "wt", "label": "Git Worktrees Terisolasi", "tone": "sage" }
+              {
+                "id": "sub",
+                "label": "BYOS (Claude · Codex · Gemini)",
+                "tone": "info"
+              },
+              {
+                "id": "orca",
+                "label": "Orca ADE (Kokpit Utama)",
+                "tone": "primary"
+              },
+              {
+                "id": "wt",
+                "label": "Git Worktrees Terisolasi",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["sub", "orca"],
-              ["orca", "wt"]
+              [
+                "sub",
+                "orca"
+              ],
+              [
+                "orca",
+                "wt"
+              ]
             ]
           }
         },
@@ -103,15 +139,40 @@
           "diagram": {
             "title": "Hierarki Kerja & Isolasi Worktree Orca",
             "nodes": [
-              { "id": "proj", "label": "Project (1 Repo Git)", "tone": "info" },
-              { "id": "ws", "label": "Workspaces (Fitur A / B)", "tone": "primary" },
-              { "id": "wt", "label": "Isolated Worktrees", "tone": "amber" },
-              { "id": "merge", "label": "Review & Merge ke Main", "tone": "sage" }
+              {
+                "id": "proj",
+                "label": "Project (1 Repo Git)",
+                "tone": "info"
+              },
+              {
+                "id": "ws",
+                "label": "Workspaces (Fitur A / B)",
+                "tone": "primary"
+              },
+              {
+                "id": "wt",
+                "label": "Isolated Worktrees",
+                "tone": "amber"
+              },
+              {
+                "id": "merge",
+                "label": "Review & Merge ke Main",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["proj", "ws"],
-              ["ws", "wt"],
-              ["wt", "merge"]
+              [
+                "proj",
+                "ws"
+              ],
+              [
+                "ws",
+                "wt"
+              ],
+              [
+                "wt",
+                "merge"
+              ]
             ]
           }
         }
@@ -166,15 +227,40 @@
           "diagram": {
             "title": "Alur Instalasi & Verifikasi Orca",
             "nodes": [
-              { "id": "dl", "label": "Install App (Brew/Winget/AppImage)", "tone": "info" },
-              { "id": "cli", "label": "Register Orca CLI", "tone": "primary" },
-              { "id": "wsl", "label": "WSL2 via Remote SSH (Windows)", "tone": "amber" },
-              { "id": "ok", "label": "orca status --json", "tone": "sage" }
+              {
+                "id": "dl",
+                "label": "Install App (Brew/Winget/AppImage)",
+                "tone": "info"
+              },
+              {
+                "id": "cli",
+                "label": "Register Orca CLI",
+                "tone": "primary"
+              },
+              {
+                "id": "wsl",
+                "label": "WSL2 via Remote SSH (Windows)",
+                "tone": "amber"
+              },
+              {
+                "id": "ok",
+                "label": "orca status --json",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["dl", "cli"],
-              ["cli", "wsl"],
-              ["wsl", "ok"]
+              [
+                "dl",
+                "cli"
+              ],
+              [
+                "cli",
+                "wsl"
+              ],
+              [
+                "wsl",
+                "ok"
+              ]
             ]
           }
         },
@@ -223,15 +309,40 @@
           "diagram": {
             "title": "Checklist Wajib Setelah First Launch",
             "nodes": [
-              { "id": "acc", "label": "Provider Accounts (Multi-Akun)", "tone": "info" },
-              { "id": "skill", "label": "Install Orca Skill", "tone": "primary" },
-              { "id": "feat", "label": "Aktifkan Automations & Chat UI", "tone": "amber" },
-              { "id": "perm", "label": "Izin OS & YOLO Policy", "tone": "sage" }
+              {
+                "id": "acc",
+                "label": "Provider Accounts (Multi-Akun)",
+                "tone": "info"
+              },
+              {
+                "id": "skill",
+                "label": "Install Orca Skill",
+                "tone": "primary"
+              },
+              {
+                "id": "feat",
+                "label": "Aktifkan Automations & Chat UI",
+                "tone": "amber"
+              },
+              {
+                "id": "perm",
+                "label": "Izin OS & YOLO Policy",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["acc", "skill"],
-              ["skill", "feat"],
-              ["feat", "perm"]
+              [
+                "acc",
+                "skill"
+              ],
+              [
+                "skill",
+                "feat"
+              ],
+              [
+                "feat",
+                "perm"
+              ]
             ]
           }
         },
@@ -294,15 +405,40 @@
           "diagram": {
             "title": "Pola Orkestrasi Lead Agent + Parallel Workers",
             "nodes": [
-              { "id": "lead", "label": "Lead Agent (Model Terpintar)", "tone": "primary" },
-              { "id": "w1", "label": "Workers Grid 2x2 (Worktrees)", "tone": "info" },
-              { "id": "res", "label": "Resource & Port Monitor", "tone": "amber" },
-              { "id": "hand", "label": "Focused Handoff / Merge", "tone": "sage" }
+              {
+                "id": "lead",
+                "label": "Lead Agent (Model Terpintar)",
+                "tone": "primary"
+              },
+              {
+                "id": "w1",
+                "label": "Workers Grid 2x2 (Worktrees)",
+                "tone": "info"
+              },
+              {
+                "id": "res",
+                "label": "Resource & Port Monitor",
+                "tone": "amber"
+              },
+              {
+                "id": "hand",
+                "label": "Focused Handoff / Merge",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["lead", "w1"],
-              ["w1", "res"],
-              ["res", "hand"]
+              [
+                "lead",
+                "w1"
+              ],
+              [
+                "w1",
+                "res"
+              ],
+              [
+                "res",
+                "hand"
+              ]
             ]
           }
         },
@@ -351,15 +487,40 @@
           "diagram": {
             "title": "Loop Feedback Visual Tanpa Ganti Aplikasi",
             "nodes": [
-              { "id": "brw", "label": "Orca Browser + Import Cookies", "tone": "info" },
-              { "id": "ann", "label": "Klik & Anotasi Elemen UI", "tone": "amber" },
-              { "id": "wrk", "label": "Kirim Langsung ke Worker", "tone": "primary" },
-              { "id": "fix", "label": "Revisi Kode Otomatis", "tone": "sage" }
+              {
+                "id": "brw",
+                "label": "Orca Browser + Import Cookies",
+                "tone": "info"
+              },
+              {
+                "id": "ann",
+                "label": "Klik & Anotasi Elemen UI",
+                "tone": "amber"
+              },
+              {
+                "id": "wrk",
+                "label": "Kirim Langsung ke Worker",
+                "tone": "primary"
+              },
+              {
+                "id": "fix",
+                "label": "Revisi Kode Otomatis",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["brw", "ann"],
-              ["ann", "wrk"],
-              ["wrk", "fix"]
+              [
+                "brw",
+                "ann"
+              ],
+              [
+                "ann",
+                "wrk"
+              ],
+              [
+                "wrk",
+                "fix"
+              ]
             ]
           }
         }
@@ -409,15 +570,40 @@
           "diagram": {
             "title": "Topologi Remote Orca: HP -> Relay/Tailscale -> Host",
             "nodes": [
-              { "id": "hp", "label": "Orca Mobile (QR Pair + Voice)", "tone": "info" },
-              { "id": "net", "label": "LAN / Tailscale atau Orca Relay", "tone": "amber" },
-              { "id": "host", "label": "Desktop / Mac Mini / VPS SSH", "tone": "primary" },
-              { "id": "act", "label": "Approve Izin & Pantau Kuota", "tone": "sage" }
+              {
+                "id": "hp",
+                "label": "Orca Mobile (QR Pair + Voice)",
+                "tone": "info"
+              },
+              {
+                "id": "net",
+                "label": "LAN / Tailscale atau Orca Relay",
+                "tone": "amber"
+              },
+              {
+                "id": "host",
+                "label": "Desktop / Mac Mini / VPS SSH",
+                "tone": "primary"
+              },
+              {
+                "id": "act",
+                "label": "Approve Izin & Pantau Kuota",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["hp", "net"],
-              ["net", "host"],
-              ["host", "act"]
+              [
+                "hp",
+                "net"
+              ],
+              [
+                "net",
+                "host"
+              ],
+              [
+                "host",
+                "act"
+              ]
             ]
           }
         },
@@ -471,15 +657,40 @@
           "diagram": {
             "title": "Alur Eksekusi Orca Bot (Always-On Lokal)",
             "nodes": [
-              { "id": "trig", "label": "Slack / Linear / Cron Jadwal", "tone": "info" },
-              { "id": "bot", "label": "Bot (SOUL.md + MEMORY.md)", "tone": "primary" },
-              { "id": "wrk", "label": "Spawn Worker di Worktree Baru", "tone": "amber" },
-              { "id": "pr", "label": "Buka Pull Request di GitHub", "tone": "sage" }
+              {
+                "id": "trig",
+                "label": "Slack / Linear / Cron Jadwal",
+                "tone": "info"
+              },
+              {
+                "id": "bot",
+                "label": "Bot (SOUL.md + MEMORY.md)",
+                "tone": "primary"
+              },
+              {
+                "id": "wrk",
+                "label": "Spawn Worker di Worktree Baru",
+                "tone": "amber"
+              },
+              {
+                "id": "pr",
+                "label": "Buka Pull Request di GitHub",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["trig", "bot"],
-              ["bot", "wrk"],
-              ["wrk", "pr"]
+              [
+                "trig",
+                "bot"
+              ],
+              [
+                "bot",
+                "wrk"
+              ],
+              [
+                "wrk",
+                "pr"
+              ]
             ]
           }
         },
@@ -567,14 +778,36 @@
           "diagram": {
             "title": "Matriks Keputusan Memilih Workspace AI Coding",
             "nodes": [
-              { "id": "need", "label": "Butuh Multi-Model & BYOS?", "tone": "info" },
-              { "id": "orca", "label": "Pilih Orca ADE + Bots", "tone": "primary" },
-              { "id": "voice", "label": "Butuh Voice/Feature Native 1 Lab?", "tone": "amber" },
-              { "id": "nat", "label": "Pakai Harness Resmi Vendor", "tone": "sage" }
+              {
+                "id": "need",
+                "label": "Butuh Multi-Model & BYOS?",
+                "tone": "info"
+              },
+              {
+                "id": "orca",
+                "label": "Pilih Orca ADE + Bots",
+                "tone": "primary"
+              },
+              {
+                "id": "voice",
+                "label": "Butuh Voice/Feature Native 1 Lab?",
+                "tone": "amber"
+              },
+              {
+                "id": "nat",
+                "label": "Pakai Harness Resmi Vendor",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["need", "orca"],
-              ["voice", "nat"]
+              [
+                "need",
+                "orca"
+              ],
+              [
+                "voice",
+                "nat"
+              ]
             ]
           }
         },
@@ -588,5 +821,14 @@
         }
       ]
     }
-  ]
+  ],
+  "prerequisite": {
+    "courseSlug": "ai-mastery-nol-ke-mahir",
+    "mode": "soft",
+    "requiredQuizIds": [
+      "3.5"
+    ],
+    "minQuizScore": 75,
+    "summary": "Disarankan menuntaskan AI Mastery 1 lebih dulu agar konsep LLM vs Harness dan manajemen konteks makin kuat sebelum orkestrasi multi-agent."
+  }
 }

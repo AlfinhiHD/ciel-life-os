@@ -19,6 +19,18 @@ import {
   type LearnLabData,
 } from "../lib/learn-lab.ts";
 import {
+  deleteLearnFolder,
+  evaluateCourseItemGates,
+  evaluateCoursePrerequisite,
+  getDefaultLearnFolders,
+  getFoldersForCourse,
+  getUnassignedCourseSlugs,
+  pickInitialCourseItem,
+  sanitizeLearnFolders,
+  toggleCourseInFolder,
+  upsertLearnFolder,
+} from "../lib/learn-progress.ts";
+import {
   CHESS_SCENARIOS,
   evaluateUserMoveOpening,
   lookupBookReplies,
@@ -36,6 +48,7 @@ test("db/schema.sql defines health.* and life.* schemas without modifying public
   assert.match(sql, /CREATE SCHEMA IF NOT EXISTS health;/);
   assert.match(sql, /CREATE SCHEMA IF NOT EXISTS life;/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS life\.learning_notes/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS life\.learning_folders/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS life\.chat_messages/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS health\.food_logs/);
   assert.doesNotMatch(sql, /ALTER TABLE public\./i);
@@ -129,14 +142,14 @@ test("getCourseBundleWithContents preloads course detail and all item contents",
   }
 
   for (const [slug, expectedCount] of [
-    ["ai-mastery-nol-ke-mahir", 12],
-    ["ai-mastery-agent-dan-mcp", 12],
-    ["investasi-saham-etf-fundamental", 9],
-    ["trading-teknikal-dan-risiko", 13],
-    ["orca-ade-multi-agent", 13],
-    ["fde-dasar-field-dan-ai", 11],
-    ["fde-menengah-eval-dan-production", 11],
-    ["chess-opening-road-to-1200", 13],
+    ["ai-mastery-nol-ke-mahir", 13],
+    ["ai-mastery-agent-dan-mcp", 13],
+    ["investasi-saham-etf-fundamental", 10],
+    ["trading-teknikal-dan-risiko", 14],
+    ["orca-ade-multi-agent", 14],
+    ["fde-dasar-field-dan-ai", 12],
+    ["fde-menengah-eval-dan-production", 12],
+    ["chess-opening-road-to-1200", 14],
   ] as const) {
     const richCourse = await getCourseBundleWithContents(slug);
     assert.equal(richCourse.course.slug, slug);
@@ -563,4 +576,289 @@ test("sortCatalogCourses sorts by due date, alphabet, progress, and hours determ
     sortCatalogCourses(sample, "hours_asc", completed).map((c) => c.slug),
     ["a-course", "z-course", "b-course"]
   );
+});
+
+test("all 11 courses include 0.1 pretest, hard prerequisite gating, and synced snapshot", async () => {
+  const catalog = await getLearnCatalog();
+  assert.equal(catalog.length, 11);
+
+  const hardPart2Slugs = new Set([
+    "ai-mastery-agent-dan-mcp",
+    "trading-teknikal-dan-risiko",
+    "fde-menengah-eval-dan-production",
+  ]);
+
+  for (const entry of catalog) {
+    const bundle = await getCourseBundleWithContents(entry.slug);
+    const flat = bundle.course.tracks.flatMap((t) => t.items);
+    const first = flat[0];
+    assert.ok(first, `${entry.slug} must have first item`);
+    assert.equal(first.id, "0.1", `${entry.slug} must start with 0.1 pretest`);
+    assert.equal(first.type, "quiz", `${entry.slug}/0.1 must be quiz`);
+    assert.equal(first.quizRole, "pretest", `${entry.slug}/0.1 must declare quizRole pretest`);
+
+    const quizJson = JSON.parse(bundle.itemsContent[first.file]) as {
+      quizRole?: string;
+      questions: Array<{ options: string[]; correctIndex: number }>;
+    };
+    assert.equal(quizJson.quizRole, "pretest");
+    assert.ok(quizJson.questions.length >= 4, `${entry.slug}/0.1 must have >= 4 questions`);
+
+    if (hardPart2Slugs.has(entry.slug)) {
+      assert.equal(entry.prerequisite?.mode, "hard", `${entry.slug} must require hard prerequisite`);
+      assert.equal(bundle.course.prerequisite?.mode, "hard");
+      assert.equal(first.gatesFollowing, true, `${entry.slug}/0.1 must gate following lessons`);
+      assert.equal(
+        first.reviewCourseSlug,
+        entry.prerequisite?.courseSlug,
+        `${entry.slug}/0.1 reviewCourseSlug must match prerequisite`
+      );
+    } else {
+      assert.equal(first.gatesFollowing, false, `${entry.slug}/0.1 must be non-blocking diagnostic`);
+    }
+  }
+
+  // Snapshot catalog matches ../ciel-learn/catalog.json counts & prerequisites
+  const snapshotRaw = fs.readFileSync(
+    path.join(process.cwd(), "content", "ciel-learn-snapshot", "catalog.json"),
+    "utf8"
+  );
+  const localRaw = fs.readFileSync(
+    path.resolve(process.cwd(), "../ciel-learn/catalog.json"),
+    "utf8"
+  );
+  const snapshotCatalog = JSON.parse(snapshotRaw) as {
+    courses: Array<{ slug: string; modulesCount: number; tracksCount: number; prerequisite?: unknown }>;
+  };
+  const localCatalog = JSON.parse(localRaw) as typeof snapshotCatalog;
+  assert.equal(snapshotCatalog.courses.length, localCatalog.courses.length);
+  for (const lc of localCatalog.courses) {
+    const sc = snapshotCatalog.courses.find((c) => c.slug === lc.slug);
+    assert.ok(sc, `Snapshot missing ${lc.slug}`);
+    assert.equal(sc!.modulesCount, lc.modulesCount);
+    assert.equal(sc!.tracksCount, lc.tracksCount);
+    assert.deepEqual(sc!.prerequisite, lc.prerequisite);
+  }
+});
+
+test("evaluateCoursePrerequisite handles hard, fast-track, and soft prerequisites", () => {
+  const catalogBySlug = new Map([
+    [
+      "ai-1",
+      {
+        slug: "ai-1",
+        title: "AI Mastery 1",
+        modulesCount: 10,
+        reportedTotalModules: 10,
+      },
+    ],
+  ]);
+
+  // Hard prerequisite unmet (no exam, low progress)
+  const locked = evaluateCoursePrerequisite({
+    course: {
+      slug: "ai-2",
+      prerequisite: {
+        courseSlug: "ai-1",
+        mode: "hard",
+        requiredQuizIds: ["3.5"],
+        minQuizScore: 75,
+        minCompletedPct: 70,
+        fastTrackQuizScore: 85,
+      },
+    },
+    catalogBySlug,
+    completedByCourse: { "ai-1": ["0.1", "1.1"] },
+    bestQuizScoresByCourse: { "ai-1": { "3.5": 60 } },
+  });
+  assert.equal(locked.locked, true);
+  assert.equal(locked.satisfied, false);
+  assert.equal(locked.primaryQuizId, "3.5");
+
+  // Hard prerequisite met via quiz >= 75 AND progress >= 70
+  const unlockedRegular = evaluateCoursePrerequisite({
+    course: {
+      slug: "ai-2",
+      prerequisite: {
+        courseSlug: "ai-1",
+        mode: "hard",
+        requiredQuizIds: ["3.5"],
+        minQuizScore: 75,
+        minCompletedPct: 70,
+        fastTrackQuizScore: 85,
+      },
+    },
+    catalogBySlug,
+    completedByCourse: { "ai-1": ["1", "2", "3", "4", "5", "6", "7"] },
+    bestQuizScoresByCourse: { "ai-1": { "3.5": 75 } },
+  });
+  assert.equal(unlockedRegular.locked, false);
+  assert.equal(unlockedRegular.satisfied, true);
+  assert.equal(unlockedRegular.unlockedByFastTrack, false);
+
+  // Hard prerequisite met via Fast-Track (>= 85) despite low progress
+  const unlockedFast = evaluateCoursePrerequisite({
+    course: {
+      slug: "ai-2",
+      prerequisite: {
+        courseSlug: "ai-1",
+        mode: "hard",
+        requiredQuizIds: ["3.5"],
+        minQuizScore: 75,
+        minCompletedPct: 70,
+        fastTrackQuizScore: 85,
+      },
+    },
+    catalogBySlug,
+    completedByCourse: { "ai-1": ["1"] },
+    bestQuizScoresByCourse: { "ai-1": { "3.5": 90 } },
+  });
+  assert.equal(unlockedFast.locked, false);
+  assert.equal(unlockedFast.satisfied, true);
+  assert.equal(unlockedFast.unlockedByFastTrack, true);
+
+  // Soft prerequisite never locks
+  const softUnmet = evaluateCoursePrerequisite({
+    course: {
+      slug: "orca",
+      prerequisite: {
+        courseSlug: "ai-1",
+        mode: "soft",
+        requiredQuizIds: ["3.5"],
+        minQuizScore: 75,
+      },
+    },
+    catalogBySlug,
+    completedByCourse: {},
+    bestQuizScoresByCourse: {},
+  });
+  assert.equal(softUnmet.mode, "soft");
+  assert.equal(softUnmet.satisfied, false);
+  assert.equal(softUnmet.locked, false);
+});
+
+test("evaluateCourseItemGates and pickInitialCourseItem enforce gating pre-test flow", () => {
+  const gatingTracks = [
+    {
+      id: "track-0",
+      title: "Pre-Test",
+      items: [
+        {
+          id: "0.1",
+          title: "Pre-Test Wajib",
+          type: "quiz",
+          quizRole: "pretest" as const,
+          gatesFollowing: true,
+          passingScore: 75,
+          file: "quizzes/0.1.json",
+        },
+      ],
+    },
+    {
+      id: "track-1",
+      title: "Materi",
+      items: [
+        { id: "1.1", title: "Bab 1", type: "article", file: "modules/1.1.md" },
+        { id: "1.2", title: "Bab 2", type: "article", file: "modules/1.2.md" },
+      ],
+    },
+  ];
+
+  const gatesBefore = evaluateCourseItemGates(gatingTracks, [
+    { quizId: "0.1", scorePct: 50, passed: false },
+  ]);
+  assert.equal(gatesBefore["0.1"].locked, false);
+  assert.equal(gatesBefore["1.1"].locked, true);
+  assert.equal(gatesBefore["1.1"].blockedByItemId, "0.1");
+  assert.equal(gatesBefore["1.2"].locked, true);
+  assert.equal(pickInitialCourseItem(gatingTracks, ["1.1"], [], gatesBefore)?.id, "0.1");
+
+  const gatesAfter = evaluateCourseItemGates(gatingTracks, [
+    { quizId: "0.1", scorePct: 83, passed: true },
+  ]);
+  assert.equal(gatesAfter["1.1"].locked, false);
+  assert.equal(gatesAfter["1.2"].locked, false);
+  assert.equal(pickInitialCourseItem(gatingTracks, ["0.1"], [{ quizId: "0.1", scorePct: 83, passed: true }], gatesAfter)?.id, "1.1");
+
+  // Non-blocking diagnostic pretest leaves downstream unlocked
+  const diagTracks = [
+    {
+      id: "track-0",
+      title: "Pre-Test Diagnostik",
+      items: [
+        {
+          id: "0.1",
+          title: "Diagnostik",
+          type: "quiz",
+          quizRole: "pretest" as const,
+          gatesFollowing: false,
+          passingScore: 60,
+          file: "quizzes/0.1.json",
+        },
+      ],
+    },
+    {
+      id: "track-1",
+      title: "Materi",
+      items: [{ id: "1.1", title: "Bab 1", type: "article", file: "modules/1.1.md" }],
+    },
+  ];
+  const diagGates = evaluateCourseItemGates(diagTracks, []);
+  assert.equal(diagGates["1.1"].locked, false);
+  assert.equal(pickInitialCourseItem(diagTracks, [], [], diagGates)?.id, "0.1");
+  assert.equal(pickInitialCourseItem(diagTracks, ["1.1"], [], diagGates)?.id, "0.1");
+  assert.equal(pickInitialCourseItem(diagTracks, [], [{ quizId: "0.1", scorePct: 50, passed: false }], diagGates)?.id, "1.1");
+});
+
+test("learn folder CRUD helpers sanitize, deduplicate, toggle, and preserve empty state", () => {
+  const defaults = getDefaultLearnFolders();
+  assert.equal(defaults.length, 3);
+  assert.equal(defaults[0].name, "AI Mastery");
+  assert.ok(defaults[0].courseSlugs.includes("ai-mastery-nol-ke-mahir"));
+
+  const created = upsertLearnFolder(defaults, {
+    name: "  Riset Baru  ",
+    color: "sage",
+    courseSlugs: ["react-web-apps", "react-web-apps", "postgres-neon-sql"],
+  });
+  assert.equal(created.length, 4);
+  const newest = created[3];
+  assert.equal(newest.name, "Riset Baru");
+  assert.deepEqual(newest.courseSlugs, ["react-web-apps", "postgres-neon-sql"]);
+
+  const updated = upsertLearnFolder(created, {
+    id: newest.id,
+    name: "Fullstack Core",
+    color: "coral",
+    courseSlugs: ["react-web-apps"],
+  });
+  assert.equal(updated.length, 4);
+  assert.equal(updated[3].name, "Fullstack Core");
+  assert.equal(updated[3].color, "coral");
+
+  const toggledOn = toggleCourseInFolder(updated, newest.id, "english-speaking");
+  assert.ok(toggledOn[3].courseSlugs.includes("english-speaking"));
+  const toggledOff = toggleCourseInFolder(toggledOn, newest.id, "react-web-apps");
+  assert.ok(!toggledOff[3].courseSlugs.includes("react-web-apps"));
+
+  assert.equal(getFoldersForCourse(toggledOff, "english-speaking").length, 1);
+  assert.deepEqual(
+    getUnassignedCourseSlugs(["react-web-apps", "english-speaking"], toggledOff),
+    ["react-web-apps"]
+  );
+
+  const deleted = deleteLearnFolder(toggledOff, newest.id);
+  assert.equal(deleted.length, 3);
+
+  assert.deepEqual(sanitizeLearnFolders([]), []);
+  const sanitized = sanitizeLearnFolders([
+    { id: "dup", name: "  A  ", color: "invalid", courseSlugs: ["x", "x", ""] },
+    { id: "dup", name: "B", color: "sage", courseSlugs: ["y"] },
+    { id: "empty", name: "   ", color: "amber", courseSlugs: ["z"] },
+  ]);
+  assert.equal(sanitized.length, 2);
+  assert.equal(sanitized[0].name, "A");
+  assert.equal(sanitized[0].color, "amber");
+  assert.deepEqual(sanitized[0].courseSlugs, ["x"]);
+  assert.notEqual(sanitized[0].id, sanitized[1].id);
 });

@@ -192,6 +192,12 @@ CREATE TABLE IF NOT EXISTS life.quiz_attempts (
   PRIMARY KEY (user_id, id)
 );
 
+CREATE TABLE IF NOT EXISTS life.learning_folders (
+  user_id TEXT PRIMARY KEY,
+  folders JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ============================================================================
 -- SCHEMA: health (Anthropometry, Nutrition, Habits, Smoking, Sleep, Workouts)
 -- ============================================================================

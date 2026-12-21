@@ -5,6 +5,23 @@
   "voiceDrillNextPhase": false,
   "tracks": [
     {
+      "id": "track-0",
+      "title": "Pre-Test Diagnostik Awal",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Diagnostik: Cek Awal Saham AS, ETF & Fundamental",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": false,
+          "passingScore": 60,
+          "durationMin": 5,
+          "dueDate": "2026-12-20",
+          "file": "quizzes/0.1-pretest-diagnostik-saham.json"
+        }
+      ]
+    },
+    {
       "id": "track-1",
       "title": "Pengenalan Pasar Saham AS & ETF Gotrade",
       "items": [
@@ -53,15 +70,40 @@
           "diagram": {
             "title": "Arsitektur Portofolio Core-Satellite untuk Pemula",
             "nodes": [
-              { "id": "dca", "label": "Gaji / Dana Bulanan", "tone": "info" },
-              { "id": "core", "label": "Core 80-90% (ETF VOO/QQQM)", "tone": "sage" },
-              { "id": "sat", "label": "Satellite 10-20% (Saham Satuan)", "tone": "amber" },
-              { "id": "risk", "label": "Aturan Stop-Loss & Jurnal", "tone": "primary" }
+              {
+                "id": "dca",
+                "label": "Gaji / Dana Bulanan",
+                "tone": "info"
+              },
+              {
+                "id": "core",
+                "label": "Core 80-90% (ETF VOO/QQQM)",
+                "tone": "sage"
+              },
+              {
+                "id": "sat",
+                "label": "Satellite 10-20% (Saham Satuan)",
+                "tone": "amber"
+              },
+              {
+                "id": "risk",
+                "label": "Aturan Stop-Loss & Jurnal",
+                "tone": "primary"
+              }
             ],
             "edges": [
-              ["dca", "core"],
-              ["dca", "sat"],
-              ["sat", "risk"]
+              [
+                "dca",
+                "core"
+              ],
+              [
+                "dca",
+                "sat"
+              ],
+              [
+                "sat",
+                "risk"
+              ]
             ]
           }
         },
@@ -125,15 +167,40 @@
           "diagram": {
             "title": "Alur Eksekusi Order Saham AS",
             "nodes": [
-              { "id": "plan", "label": "Tentukan Harga & Batas Rugi", "tone": "info" },
-              { "id": "order", "label": "Pilih Limit / Market Order", "tone": "primary" },
-              { "id": "spread", "label": "Cek Bid-Ask Spread & Jam Bursa", "tone": "amber" },
-              { "id": "fill", "label": "Order Tereksekusi (Fill)", "tone": "sage" }
+              {
+                "id": "plan",
+                "label": "Tentukan Harga & Batas Rugi",
+                "tone": "info"
+              },
+              {
+                "id": "order",
+                "label": "Pilih Limit / Market Order",
+                "tone": "primary"
+              },
+              {
+                "id": "spread",
+                "label": "Cek Bid-Ask Spread & Jam Bursa",
+                "tone": "amber"
+              },
+              {
+                "id": "fill",
+                "label": "Order Tereksekusi (Fill)",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["plan", "order"],
-              ["order", "spread"],
-              ["spread", "fill"]
+              [
+                "plan",
+                "order"
+              ],
+              [
+                "order",
+                "spread"
+              ],
+              [
+                "spread",
+                "fill"
+              ]
             ]
           }
         },
@@ -178,15 +245,40 @@
           "diagram": {
             "title": "Alur Laba Perusahaan dari Atas ke Bawah (Income Statement)",
             "nodes": [
-              { "id": "rev", "label": "Revenue (Omzet)", "tone": "info" },
-              { "id": "gp", "label": "Gross Profit (HPP)", "tone": "amber" },
-              { "id": "op", "label": "Operating Income (R&D/OpEx)", "tone": "primary" },
-              { "id": "ni", "label": "Net Income & Diluted EPS", "tone": "sage" }
+              {
+                "id": "rev",
+                "label": "Revenue (Omzet)",
+                "tone": "info"
+              },
+              {
+                "id": "gp",
+                "label": "Gross Profit (HPP)",
+                "tone": "amber"
+              },
+              {
+                "id": "op",
+                "label": "Operating Income (R&D/OpEx)",
+                "tone": "primary"
+              },
+              {
+                "id": "ni",
+                "label": "Net Income & Diluted EPS",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["rev", "gp"],
-              ["gp", "op"],
-              ["op", "ni"]
+              [
+                "rev",
+                "gp"
+              ],
+              [
+                "gp",
+                "op"
+              ],
+              [
+                "op",
+                "ni"
+              ]
             ]
           }
         },
@@ -258,15 +350,40 @@
           "diagram": {
             "title": "Jalur 5 Menit Menentukan Layak Watchlist",
             "nodes": [
-              { "id": "biz", "label": "1. Paham Bisnis & Overlap ETF", "tone": "info" },
-              { "id": "sec", "label": "2. Cek Rev, Margin & EPS (SEC)", "tone": "sage" },
-              { "id": "val", "label": "3. Cek Valuasi P/E & Earnings", "tone": "amber" },
-              { "id": "next", "label": "4. Lolos -> Cek Chart di Course 2", "tone": "primary" }
+              {
+                "id": "biz",
+                "label": "1. Paham Bisnis & Overlap ETF",
+                "tone": "info"
+              },
+              {
+                "id": "sec",
+                "label": "2. Cek Rev, Margin & EPS (SEC)",
+                "tone": "sage"
+              },
+              {
+                "id": "val",
+                "label": "3. Cek Valuasi P/E & Earnings",
+                "tone": "amber"
+              },
+              {
+                "id": "next",
+                "label": "4. Lolos -> Cek Chart di Course 2",
+                "tone": "primary"
+              }
             ],
             "edges": [
-              ["biz", "sec"],
-              ["sec", "val"],
-              ["val", "next"]
+              [
+                "biz",
+                "sec"
+              ],
+              [
+                "sec",
+                "val"
+              ],
+              [
+                "val",
+                "next"
+              ]
             ]
           }
         },

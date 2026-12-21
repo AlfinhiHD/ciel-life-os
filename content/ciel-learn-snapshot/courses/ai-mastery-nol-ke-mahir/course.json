@@ -5,6 +5,23 @@
   "voiceDrillNextPhase": false,
   "tracks": [
     {
+      "id": "track-0",
+      "title": "Pre-Test Diagnostik Awal",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Diagnostik: Pemahaman Awal AI & Prompting",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": false,
+          "passingScore": 60,
+          "durationMin": 5,
+          "dueDate": "2026-12-17",
+          "file": "quizzes/0.1-pretest-diagnostik-ai-1.json"
+        }
+      ]
+    },
+    {
       "id": "track-1",
       "title": "Persiapan & Model Mental",
       "items": [
@@ -43,15 +60,40 @@
           "diagram": {
             "title": "4 Tangga Kemahiran AI (Course 1 -> Course 2)",
             "nodes": [
-              { "id": "fund", "label": "1. AI Fundamentals", "tone": "info" },
-              { "id": "tools", "label": "2. Prompt & Tools", "tone": "primary" },
-              { "id": "builder", "label": "3. AI Builder + MCP", "tone": "amber" },
-              { "id": "orch", "label": "4. 4-Organ Orchestrator", "tone": "sage" }
+              {
+                "id": "fund",
+                "label": "1. AI Fundamentals",
+                "tone": "info"
+              },
+              {
+                "id": "tools",
+                "label": "2. Prompt & Tools",
+                "tone": "primary"
+              },
+              {
+                "id": "builder",
+                "label": "3. AI Builder + MCP",
+                "tone": "amber"
+              },
+              {
+                "id": "orch",
+                "label": "4. 4-Organ Orchestrator",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["fund", "tools"],
-              ["tools", "builder"],
-              ["builder", "orch"]
+              [
+                "fund",
+                "tools"
+              ],
+              [
+                "tools",
+                "builder"
+              ],
+              [
+                "builder",
+                "orch"
+              ]
             ]
           }
         },
@@ -139,13 +181,31 @@
           "diagram": {
             "title": "Anatomi AI Agent",
             "nodes": [
-              { "id": "llm", "label": "LLM (Otak Model)", "tone": "info" },
-              { "id": "harness", "label": "Harness (Tools + SOP)", "tone": "primary" },
-              { "id": "agent", "label": "AI Agent Eksekusi", "tone": "sage" }
+              {
+                "id": "llm",
+                "label": "LLM (Otak Model)",
+                "tone": "info"
+              },
+              {
+                "id": "harness",
+                "label": "Harness (Tools + SOP)",
+                "tone": "primary"
+              },
+              {
+                "id": "agent",
+                "label": "AI Agent Eksekusi",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["llm", "harness"],
-              ["harness", "agent"]
+              [
+                "llm",
+                "harness"
+              ],
+              [
+                "harness",
+                "agent"
+              ]
             ]
           }
         },
@@ -184,13 +244,31 @@
           "diagram": {
             "title": "4 Layer Industri AI (Garry Audie)",
             "nodes": [
-              { "id": "l01", "label": "Layer 0-1: GPU & Model", "tone": "info" },
-              { "id": "l2", "label": "Layer 2: Antigravity / Claude / GPT", "tone": "primary" },
-              { "id": "l3", "label": "Layer 3: AI Solutions & SaaS", "tone": "sage" }
+              {
+                "id": "l01",
+                "label": "Layer 0-1: GPU & Model",
+                "tone": "info"
+              },
+              {
+                "id": "l2",
+                "label": "Layer 2: Antigravity / Claude / GPT",
+                "tone": "primary"
+              },
+              {
+                "id": "l3",
+                "label": "Layer 3: AI Solutions & SaaS",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["l01", "l2"],
-              ["l2", "l3"]
+              [
+                "l01",
+                "l2"
+              ],
+              [
+                "l2",
+                "l3"
+              ]
             ]
           }
         },
@@ -319,13 +397,31 @@
           "diagram": {
             "title": "Anatomi Kualitas Output AI",
             "nodes": [
-              { "id": "task", "label": "Instruksi Tugas Jelas", "tone": "info" },
-              { "id": "ctx", "label": "Konteks & Contoh .md", "tone": "primary" },
-              { "id": "out", "label": "Output Akurat & Sesuai Gaya", "tone": "sage" }
+              {
+                "id": "task",
+                "label": "Instruksi Tugas Jelas",
+                "tone": "info"
+              },
+              {
+                "id": "ctx",
+                "label": "Konteks & Contoh .md",
+                "tone": "primary"
+              },
+              {
+                "id": "out",
+                "label": "Output Akurat & Sesuai Gaya",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["task", "ctx"],
-              ["ctx", "out"]
+              [
+                "task",
+                "ctx"
+              ],
+              [
+                "ctx",
+                "out"
+              ]
             ]
           }
         },

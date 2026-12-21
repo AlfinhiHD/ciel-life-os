@@ -29,6 +29,11 @@ import {
 } from "./finance.ts";
 import { getLearnCatalog } from "./learn.ts";
 import {
+  getDefaultLearnFolders,
+  sanitizeLearnFolders,
+  type LearnFolder,
+} from "./learn-progress.ts";
+import {
   buildDateRangeDesc,
   buildDefaultPrayers,
   buildDemoHealthHistory,
@@ -3561,6 +3566,81 @@ export async function insertWorkoutLog(params: {
     ]
   );
   return { id, duplicate: false };
+}
+
+let learningFoldersTableReady = false;
+
+async function ensureLearningFoldersTable(): Promise<void> {
+  if (learningFoldersTableReady) return;
+  await queryRows(
+    `CREATE TABLE IF NOT EXISTS life.learning_folders (
+       user_id TEXT PRIMARY KEY,
+       folders JSONB NOT NULL DEFAULT '[]'::jsonb,
+       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+     )`
+  );
+  learningFoldersTableReady = true;
+}
+
+export async function listLearnFolders(
+  userId: string,
+  isDemo: boolean
+): Promise<LearnFolder[]> {
+  if (isDemo || !isNeonConfigured()) {
+    return getDefaultLearnFolders();
+  }
+  await ensureLearningFoldersTable();
+  const rows = await queryRows<{ folders: unknown }>(
+    `SELECT folders FROM life.learning_folders WHERE user_id = $1 LIMIT 1`,
+    [userId]
+  );
+  if (!rows || rows.length === 0) {
+    return getDefaultLearnFolders();
+  }
+  return sanitizeLearnFolders(rows[0].folders);
+}
+
+export async function saveLearnFolders(
+  userId: string,
+  folders: LearnFolder[]
+): Promise<LearnFolder[]> {
+  const clean = sanitizeLearnFolders(folders);
+  await ensureLearningFoldersTable();
+  await queryRows(
+    `INSERT INTO life.learning_folders (user_id, folders, updated_at)
+     VALUES ($1, $2::jsonb, NOW())
+     ON CONFLICT (user_id) DO UPDATE
+     SET folders = EXCLUDED.folders,
+         updated_at = NOW()`,
+    [userId, JSON.stringify(clean)]
+  );
+  return clean;
+}
+
+export async function listBestQuizScoresByCourse(
+  userId: string,
+  isDemo: boolean
+): Promise<Record<string, Record<string, number>>> {
+  if (isDemo || !isNeonConfigured()) {
+    return { "react-web-apps": { "2.6": 100 } };
+  }
+  const rows = await queryRows<{
+    course_slug: string;
+    quiz_id: string;
+    best_score: number;
+  }>(
+    `SELECT course_slug, quiz_id, MAX(score_pct)::int AS best_score
+     FROM life.quiz_attempts
+     WHERE user_id = $1
+     GROUP BY course_slug, quiz_id`,
+    [userId]
+  );
+  const grouped: Record<string, Record<string, number>> = {};
+  for (const r of rows || []) {
+    if (!grouped[r.course_slug]) grouped[r.course_slug] = {};
+    grouped[r.course_slug][r.quiz_id] = Number(r.best_score || 0);
+  }
+  return grouped;
 }
 
 export async function listCompletedModules(

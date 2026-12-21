@@ -5,6 +5,24 @@
   "voiceDrillNextPhase": false,
   "tracks": [
     {
+      "id": "track-0",
+      "title": "Pre-Test Recall AI Mastery 1",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Wajib: Recall AI Mastery 1 (Fondasi LLM, Context & Prompting)",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": true,
+          "passingScore": 75,
+          "reviewCourseSlug": "ai-mastery-nol-ke-mahir",
+          "durationMin": 6,
+          "dueDate": "2026-12-19",
+          "file": "quizzes/0.1-pretest-recall-ai-mastery-1.json"
+        }
+      ]
+    },
+    {
       "id": "track-1",
       "title": "Ekosistem Fitur Produktivitas AI",
       "items": [
@@ -91,13 +109,31 @@
           "diagram": {
             "title": "Pipeline Artifacts dari Data ke Hasil Siap Presentasi",
             "nodes": [
-              { "id": "in", "label": "Prompt + File CSV", "tone": "info" },
-              { "id": "art", "label": "Artifacts Engine", "tone": "primary" },
-              { "id": "out", "label": "Docs · Slides · Mini App", "tone": "sage" }
+              {
+                "id": "in",
+                "label": "Prompt + File CSV",
+                "tone": "info"
+              },
+              {
+                "id": "art",
+                "label": "Artifacts Engine",
+                "tone": "primary"
+              },
+              {
+                "id": "out",
+                "label": "Docs · Slides · Mini App",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["in", "art"],
-              ["art", "out"]
+              [
+                "in",
+                "art"
+              ],
+              [
+                "art",
+                "out"
+              ]
             ]
           }
         },
@@ -180,13 +216,31 @@
           "diagram": {
             "title": "Hierarki Penyimpanan Konteks & Memori Agent",
             "nodes": [
-              { "id": "skills", "label": "Skills (SKILL.md SOP)", "tone": "info" },
-              { "id": "proj", "label": "Projects (Konteks Terisolasi)", "tone": "primary" },
-              { "id": "mem", "label": "Outcome-Weighted Memory", "tone": "sage" }
+              {
+                "id": "skills",
+                "label": "Skills (SKILL.md SOP)",
+                "tone": "info"
+              },
+              {
+                "id": "proj",
+                "label": "Projects (Konteks Terisolasi)",
+                "tone": "primary"
+              },
+              {
+                "id": "mem",
+                "label": "Outcome-Weighted Memory",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["skills", "proj"],
-              ["proj", "mem"]
+              [
+                "skills",
+                "proj"
+              ],
+              [
+                "proj",
+                "mem"
+              ]
             ]
           }
         },
@@ -240,13 +294,31 @@
           "diagram": {
             "title": "Arsitektur Jembatan Dua Arah MCP di Antigravity",
             "nodes": [
-              { "id": "ai", "label": "Google Antigravity / IDE", "tone": "info" },
-              { "id": "mcp", "label": "MCP (HTTP OAuth 2.1 / Stdio)", "tone": "primary" },
-              { "id": "ext", "label": "TradingView · Gmail · DB", "tone": "sage" }
+              {
+                "id": "ai",
+                "label": "Google Antigravity / IDE",
+                "tone": "info"
+              },
+              {
+                "id": "mcp",
+                "label": "MCP (HTTP OAuth 2.1 / Stdio)",
+                "tone": "primary"
+              },
+              {
+                "id": "ext",
+                "label": "TradingView · Gmail · DB",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["ai", "mcp"],
-              ["mcp", "ext"]
+              [
+                "ai",
+                "mcp"
+              ],
+              [
+                "mcp",
+                "ext"
+              ]
             ]
           }
         },
@@ -324,15 +396,40 @@
           "diagram": {
             "title": "Anatomi AI Agent 4 Organ",
             "nodes": [
-              { "id": "eyes", "label": "1. Eyes (MCP/Data)", "tone": "info" },
-              { "id": "brains", "label": "2. Brains (Debat + Risk)", "tone": "amber" },
-              { "id": "hands", "label": "3. Hands (3-Gate Aman)", "tone": "coral" },
-              { "id": "mem", "label": "4. Memory (Audit #1)", "tone": "sage" }
+              {
+                "id": "eyes",
+                "label": "1. Eyes (MCP/Data)",
+                "tone": "info"
+              },
+              {
+                "id": "brains",
+                "label": "2. Brains (Debat + Risk)",
+                "tone": "amber"
+              },
+              {
+                "id": "hands",
+                "label": "3. Hands (3-Gate Aman)",
+                "tone": "coral"
+              },
+              {
+                "id": "mem",
+                "label": "4. Memory (Audit #1)",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["eyes", "brains"],
-              ["brains", "hands"],
-              ["hands", "mem"]
+              [
+                "eyes",
+                "brains"
+              ],
+              [
+                "brains",
+                "hands"
+              ],
+              [
+                "hands",
+                "mem"
+              ]
             ]
           }
         },
@@ -353,15 +450,40 @@
           "diagram": {
             "title": "Pipeline Keamanan High-Stakes Agent Skill",
             "nodes": [
-              { "id": "det", "label": "Deterministic Script", "tone": "info" },
-              { "id": "g1", "label": "Gate 1: Rule + SHA-256", "tone": "amber" },
-              { "id": "g2", "label": "Gate 2: Explicit yes", "tone": "coral" },
-              { "id": "g3", "label": "Gate 3: Allow Once", "tone": "sage" }
+              {
+                "id": "det",
+                "label": "Deterministic Script",
+                "tone": "info"
+              },
+              {
+                "id": "g1",
+                "label": "Gate 1: Rule + SHA-256",
+                "tone": "amber"
+              },
+              {
+                "id": "g2",
+                "label": "Gate 2: Explicit yes",
+                "tone": "coral"
+              },
+              {
+                "id": "g3",
+                "label": "Gate 3: Allow Once",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["det", "g1"],
-              ["g1", "g2"],
-              ["g2", "g3"]
+              [
+                "det",
+                "g1"
+              ],
+              [
+                "g1",
+                "g2"
+              ],
+              [
+                "g2",
+                "g3"
+              ]
             ]
           }
         },
@@ -415,13 +537,31 @@
           "diagram": {
             "title": "1 Otak (DeepSeek V4.1 Flash) -> 2 Karakter Harness",
             "nodes": [
-              { "id": "hermes", "label": "Hermes Agent (24/7 VPS · Telegram)", "tone": "info" },
-              { "id": "brain", "label": "DeepSeek V4.1 Flash (Max)", "tone": "primary" },
-              { "id": "opencode", "label": "OpenCode (IDE · E2E Test)", "tone": "sage" }
+              {
+                "id": "hermes",
+                "label": "Hermes Agent (24/7 VPS · Telegram)",
+                "tone": "info"
+              },
+              {
+                "id": "brain",
+                "label": "DeepSeek V4.1 Flash (Max)",
+                "tone": "primary"
+              },
+              {
+                "id": "opencode",
+                "label": "OpenCode (IDE · E2E Test)",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["brain", "hermes"],
-              ["brain", "opencode"]
+              [
+                "brain",
+                "hermes"
+              ],
+              [
+                "brain",
+                "opencode"
+              ]
             ]
           }
         }
@@ -484,5 +624,16 @@
         }
       ]
     }
-  ]
+  ],
+  "prerequisite": {
+    "courseSlug": "ai-mastery-nol-ke-mahir",
+    "mode": "hard",
+    "requiredQuizIds": [
+      "3.5"
+    ],
+    "minQuizScore": 75,
+    "minCompletedPct": 70,
+    "fastTrackQuizScore": 85,
+    "summary": "AI Mastery 2 membangun MCP dan Arsitektur Agent langsung di atas fondasi LLM, Context Management, dan Prompting dari AI Mastery 1."
+  }
 }

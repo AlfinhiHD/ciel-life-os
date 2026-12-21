@@ -1,0 +1,70 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Diagnostik: Pemahaman Awal AI & Prompting",
+  "quizRole": "pretest",
+  "passingScore": 60,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Apa perbedaan paling mendasar antara sebuah model LLM murni dan sebuah AI Agent yang dipakai di editor kode?",
+      "options": [
+        "LLM hanya berupa mesin prediksi teks/token, sedangkan AI Agent membungkusnya dengan instruksi, akses file, dan tool eksekusi nyata",
+        "LLM membutuhkan koneksi internet untuk bekerja, sedangkan AI Agent selalu berjalan tanpa jaringan maupun perangkat penyimpanan",
+        "LLM khusus dibuat untuk membuat gambar dan video, sedangkan AI Agent hanya memproses formula matematika sederhana",
+        "Keduanya adalah istilah pemasaran yang sama persis tanpa perbedaan kemampuan maupun arsitektur komponen di belakangnya"
+      ],
+      "correctIndex": 0,
+      "explanation": "LLM bertugas memprediksi token jawaban; yang membuatnya bisa bertindak sebagai AI Agent adalah Harness (prompt sistem, tools, terminal, dan akses file)."
+    },
+    {
+      "id": "q2",
+      "prompt": "Saat jawaban AI terasa terlalu umum dan tidak sesuai gaya tulisan yang kamu mau, perbaikan pertama mana yang biasanya paling berdampak?",
+      "options": [
+        "Menulis ulang permintaan yang sama memakai huruf kapital penuh agar model lebih fokus memprioritaskan kata kunci penting",
+        "Memberikan konteks spesifik, contoh hasil yang diinginkan, serta batasan format output yang jelas di dalam prompt",
+        "Meminta AI mengulang jawaban lima kali berurutan di satu sesi panjang sampai muncul kalimat yang dirasa paling menarik",
+        "Mengganti bahasa pertanyaan secara acak di tengah kalimat agar model mengakses lebih banyak sumber pelatihan global"
+      ],
+      "correctIndex": 1,
+      "explanation": "Kualitas output AI sangat ditentukan oleh kejelasan konteks, contoh nyata (few-shot), dan format output yang kamu berikan."
+    },
+    {
+      "id": "q3",
+      "prompt": "Mengapa data sensitif seperti nomor KTP, password, atau laporan gaji karyawan tidak boleh langsung ditempelkan ke chatbot cloud publik?",
+      "options": [
+        "Karena chatbot cloud akan otomatis menolak membaca angka lebih dari sepuluh digit demi alasan performa pemrosesan server",
+        "Karena teks angka akan selalu diubah menjadi gambar terenkripsi yang sulit disalin balik ke dokumen laporan lokal",
+        "Karena data yang dikirim keluar ke server pihak ketiga membawa risiko privasi, log penyimpanan, atau terpakai ulang untuk pelatihan",
+        "Karena format file pribadi otomatis memperlambat kecepatan respons jaringan kantor hingga melebihi batas waktu sesi"
+      ],
+      "correctIndex": 2,
+      "explanation": "Selalu anonimkan PII dan hindari mengirim kredensial ke cloud publik; gunakan model lokal atau pengaturan privasi/opt-out training bila diperlukan."
+    },
+    {
+      "id": "q4",
+      "prompt": "Jika kamu perlu menghitung total pajak progresif dan laba bersih dari 500 baris transaksi penjualan, pembagian peran paling aman adalah:",
+      "options": [
+        "Membiarkan chatbot menghitung seluruh baris di dalam paragraf teks agar penjelasan hasil akhirnya terasa lebih alami dibaca",
+        "Menyalin seluruh baris dua kali di pesan terpisah lalu merata-ratakan dua hasil perhitungan teks yang dikembalikan model",
+        "Meminta model memilih angka perkiraan terdekat tanpa menulis rumus karena model bahasa jarang keliru pada operasi aritmetika",
+        "Menjalankan perhitungan eksak memakai kode Python, SQL, atau Excel, lalu memakai LLM untuk merangkum dan menjelaskan hasilnya"
+      ],
+      "correctIndex": 3,
+      "explanation": "LLM bersifat probabilistik, bukan kalkulator deterministik. Angka kritis wajib dihitung lewat skrip/spreadsheet."
+    },
+    {
+      "id": "q5",
+      "prompt": "Apa yang dimaksud dengan 'halusinasi' saat menggunakan AI generatif?",
+      "options": [
+        "Kondisi ketika antarmuka web chatbot tidak dapat dibuka karena kuota paket internet pengguna sudah melampaui batas harian",
+        "Kondisi ketika AI menyajikan fakta, nomor regulasi, atau tautan yang tidak benar dengan nada kalimat yang sangat meyakinkan",
+        "Kondisi ketika dua pengguna menerima warna tema layar berbeda saat membuka percakapan yang sama di perangkat ponsel",
+        "Kondisi ketika model memerlukan waktu berpikir tambahan beberapa detik sebelum mulai menampilkan huruf pertama di layar"
+      ],
+      "correctIndex": 1,
+      "explanation": "Halusinasi terjadi karena model memprediksi pola teks yang tampak masuk akal, bukan selalu memeriksa kebenaran sumber primer."
+    }
+  ]
+}

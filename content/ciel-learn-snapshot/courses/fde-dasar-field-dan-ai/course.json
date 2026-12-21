@@ -5,6 +5,23 @@
   "voiceDrillNextPhase": false,
   "tracks": [
     {
+      "id": "track-0",
+      "title": "Pre-Test Diagnostik Awal",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Diagnostik: Kesiapan Dasar Forward Deployed Engineer",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": false,
+          "passingScore": 60,
+          "durationMin": 5,
+          "dueDate": "2027-01-06",
+          "file": "quizzes/0.1-pretest-diagnostik-fde-1.json"
+        }
+      ]
+    },
+    {
       "id": "track-1",
       "title": "Fondasi Peran & Field Discovery",
       "items": [
@@ -35,15 +52,40 @@
           "diagram": {
             "title": "FDE Engagement Lifecycle (Discover hingga Ship)",
             "nodes": [
-              { "id": "disc", "label": "1. Discover", "tone": "info" },
-              { "id": "prot", "label": "2. Prototype", "tone": "primary" },
-              { "id": "eval", "label": "3. Prove Value", "tone": "amber" },
-              { "id": "hard", "label": "4. Harden & Deploy", "tone": "sage" }
+              {
+                "id": "disc",
+                "label": "1. Discover",
+                "tone": "info"
+              },
+              {
+                "id": "prot",
+                "label": "2. Prototype",
+                "tone": "primary"
+              },
+              {
+                "id": "eval",
+                "label": "3. Prove Value",
+                "tone": "amber"
+              },
+              {
+                "id": "hard",
+                "label": "4. Harden & Deploy",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["disc", "prot"],
-              ["prot", "eval"],
-              ["eval", "hard"]
+              [
+                "disc",
+                "prot"
+              ],
+              [
+                "prot",
+                "eval"
+              ],
+              [
+                "eval",
+                "hard"
+              ]
             ]
           }
         },
@@ -74,13 +116,31 @@
           "diagram": {
             "title": "Dari Permintaan Kabur ke Definition of Done (DoD)",
             "nodes": [
-              { "id": "obs", "label": "Observasi Lapangan", "tone": "info" },
-              { "id": "seq", "label": "Scoping & Sequencing", "tone": "primary" },
-              { "id": "dod", "label": "Definition of Done", "tone": "sage" }
+              {
+                "id": "obs",
+                "label": "Observasi Lapangan",
+                "tone": "info"
+              },
+              {
+                "id": "seq",
+                "label": "Scoping & Sequencing",
+                "tone": "primary"
+              },
+              {
+                "id": "dod",
+                "label": "Definition of Done",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["obs", "seq"],
-              ["seq", "dod"]
+              [
+                "obs",
+                "seq"
+              ],
+              [
+                "seq",
+                "dod"
+              ]
             ]
           }
         },
@@ -147,13 +207,31 @@
           "diagram": {
             "title": "Strangler / API Wrapper di Atas Legacy System",
             "nodes": [
-              { "id": "sor", "label": "System of Record (ERP/CRM)", "tone": "info" },
-              { "id": "wrap", "label": "API Wrapper + Auth", "tone": "amber" },
-              { "id": "ai", "label": "AI & Workflow Baru", "tone": "sage" }
+              {
+                "id": "sor",
+                "label": "System of Record (ERP/CRM)",
+                "tone": "info"
+              },
+              {
+                "id": "wrap",
+                "label": "API Wrapper + Auth",
+                "tone": "amber"
+              },
+              {
+                "id": "ai",
+                "label": "AI & Workflow Baru",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["sor", "wrap"],
-              ["wrap", "ai"]
+              [
+                "sor",
+                "wrap"
+              ],
+              [
+                "wrap",
+                "ai"
+              ]
             ]
           }
         },
@@ -278,15 +356,40 @@
           "diagram": {
             "title": "Pipeline Hybrid RAG Kelas Produksi untuk Dokumen Klien",
             "nodes": [
-              { "id": "ing", "label": "Parse + Chunking", "tone": "info" },
-              { "id": "hyb", "label": "Hybrid (BM25 + Dense)", "tone": "primary" },
-              { "id": "rer", "label": "Cross-Encoder Rerank", "tone": "amber" },
-              { "id": "ans", "label": "LLM + Sitasi Sumber", "tone": "sage" }
+              {
+                "id": "ing",
+                "label": "Parse + Chunking",
+                "tone": "info"
+              },
+              {
+                "id": "hyb",
+                "label": "Hybrid (BM25 + Dense)",
+                "tone": "primary"
+              },
+              {
+                "id": "rer",
+                "label": "Cross-Encoder Rerank",
+                "tone": "amber"
+              },
+              {
+                "id": "ans",
+                "label": "LLM + Sitasi Sumber",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["ing", "hyb"],
-              ["hyb", "rer"],
-              ["rer", "ans"]
+              [
+                "ing",
+                "hyb"
+              ],
+              [
+                "hyb",
+                "rer"
+              ],
+              [
+                "rer",
+                "ans"
+              ]
             ]
           }
         },

@@ -1,0 +1,82 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Wajib: Recall Pondasi Saham AS & Fundamental SEC",
+  "quizRole": "pretest",
+  "passingScore": 75,
+  "durationSeconds": 360,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Sebelum mulai membaca grafik TradingView untuk saham satuan, seorang investor berencana membagi dana rutinnya menjadi 50% VOO dan 50% QQQM lalu menganggap keduanya sudah bebas tumpang tindih sektor, sambil menyisakan 0% cadangan untuk manajemen risiko. Koreksi fundamental yang paling tepat adalah:",
+      "options": [
+        "Gabungan VOO dan QQQM sudah memisahkan risiko ke 600 perusahaan tanpa satu pun saham Big Tech yang sama di kedua ETF",
+        "Mayoritas bobot atas QQQM bertumpuk dengan VOO sehingga memperbesar tilt teknologi; terapkan Core-Satellite 80-90% inti dan 10-20% satelit",
+        "Sebaiknya memindahkan 100% dana dari ETF langsung ke satu saham AI bervolatilitas tinggi agar potensi kenaikan tahunan makin cepat",
+        "Menukar porsi VOO dengan ETF SPY wajib dilakukan untuk memangkas Expense Ratio tahunan portofolio jangka panjang hingga mendekati nol"
+      ],
+      "correctIndex": 1,
+      "explanation": "VOO dan QQQM memiliki fund overlap tinggi di saham teknologi besar. Core-Satellite menjaga fondasi 80-90% di ETF indeks luas berbiaya rendah (VOO 0.03%) dan membatasi saham satuan di 10-20%."
+    },
+    {
+      "id": "q2",
+      "prompt": "Kamu membeli saham AS fractional di akun cash Gotrade (spot 1:1) menggunakan strategi jangka panjang dan rutin menerima dividen kuartalan. Manakah pernyataan tentang mekanisme akun dan efisiensi biaya yang benar?",
+      "options": [
+        "Pembelian fractional memakai leverage wajib 1:50 sehingga koreksi 2% saja otomatis memicu peringatan Margin Call dari broker",
+        "Setiap pembelian saham AS wajib dalam satuan lot minimal 100 lembar seperti aturan transaksi saham di bursa domestik",
+        "Akun spot 1:1 tidak memakai hitung lot/pips/margin call Forex, dan formulir W-8BEN memangkas pajak dividen AS dari 30% menjadi 15%",
+        "Mengisi formulir W-8BEN otomatis menghapus kewajiban pelaporan aset saham luar negeri di SPT Tahunan investor Indonesia"
+      ],
+      "correctIndex": 2,
+      "explanation": "Konsep chart dan R:R dari trading tetap bisa dipakai, tetapi akun cash spot 1:1 tidak mengenal lot atau margin call Forex. Treaty W-8BEN menurunkan withholding tax dividen dari 30% menjadi 15%."
+    },
+    {
+      "id": "q3",
+      "prompt": "Pukul 13.30 WIB ketika bursa AS masih berada pada sesi Overnight dengan likuiditas tipis, Bid sebuah saham tercatat $200.10 dan Ask tercatat $201.00. Mengapa langsung menekan Market Buy saat itu kurang bijak dibanding menunggu Regular Session (21:30 WIB)?",
+      "options": [
+        "Karena spread lebar $0.90 langsung merugikan harga fill rata-rata; memakai Limit Order di jam likuid jauh lebih mengontrol harga masuk",
+        "Karena seluruh order Market Buy di sesi Overnight otomatis berubah menjadi kontrak opsi mingguan dengan tanggal kedaluwarsa hari itu",
+        "Karena regulator SEC menaikkan biaya pajak capital gain dua kali lipat bagi investor ritel yang bertransaksi sebelum jam buka New York",
+        "Karena grafik candlestick harian di TradingView hanya bisa menyimpan data transaksi yang dieksekusi menggunakan Market Sell"
+      ],
+      "correctIndex": 0,
+      "explanation": "Likuiditas tipis di luar jam bursa reguler melebarkan bid-ask spread. Menunggu Regular Session dan memakai Limit Order mencegah harga eksekusi melompat jauh dari rencana."
+    },
+    {
+      "id": "q4",
+      "prompt": "Saat mengaudit laporan kuartalan Form 10-Q sebuah emiten konsumer, kamu melihat dua hal: omzet Q2 lebih rendah daripada Q1 liburan akhir tahun (padahal naik +14% dibanding Q2 tahun lalu), dan Net Income tercatat lebih besar daripada Operating Income. Interpretasi awal paling akurat adalah:",
+      "options": [
+        "Perusahaan pasti mengalami resesi karena turun dibanding Q1, dan Net Income lebih tinggi berarti pabrik bebas seluruh beban pajak",
+        "Evaluasi pertumbuhan harus memakai perbandingan YoY (+14% masih tumbuh), dan Net > Operating Income wajib dicek karena indikasi gain non-operasional satu kali",
+        "Laporan 10-Q tidak pernah valid untuk menilai pertumbuhan kuartalan sehingga seluruh keputusan harus menunggu siaran pers media sosial",
+        "Selisih Net Income di atas Operating Income menandakan perusahaan baru saja melakukan pemecahan saham sehingga margin otomatis membengkak"
+      ],
+      "correctIndex": 1,
+      "explanation": "Bandingkan kuartal yang sama tahun lalu (YoY) untuk menghindari bias musiman Q1. Jika Net Income > Operating Income, curigai pemasukan one-off atau keuntungan investasi non-operasional di catatan kaki 10-Q."
+    },
+    {
+      "id": "q5",
+      "prompt": "Saham X dijual $40 per lembar dengan omzet menyusut 3 tahun beruntun dan P/E Ratio 5.5x, sedangkan Saham Y dijual $320 per lembar dengan ekspansi Gross Margin stabil dan arus kas kuat pasca stock split. Pernyataan valuasi yang paling sehat adalah:",
+      "options": [
+        "Saham X pasti jauh lebih aman karena harga per lembarnya hanya seperdelapan harga Saham Y di layar aplikasi broker",
+        "P/E 5.5x pada Saham X menjamin modal kembali dalam waktu lima setengah tahun meskipun laba perusahaan terus mengecil tiap tahun",
+        "Rasio P/E hanya relevan untuk perusahaan energi dan tidak dapat dibandingkan bersama tren omzet, margin, atau kondisi neraca",
+        "Harga per lembar bukan ukuran murah-mahalnya bisnis; Saham X berpotensi value trap karena fundamental menyusut walau P/E tampak rendah"
+      ],
+      "correctIndex": 3,
+      "explanation": "Valuasi dilihat dari Market Cap, P/E, kualitas arus kas, dan tren bisnis, bukan nominal harga per lembar. P/E rendah pada bisnis yang menyusut sering kali menjadi value trap."
+    },
+    {
+      "id": "q6",
+      "prompt": "Sebuah perusahaan merilis Earnings yang tipis melampaui ekspektasi, tetapi langsung memangkas guidance kuartal depan disertai Form 8-K Item 5.02 (pengunduran diri mendadak CFO). Bila terjadi gap down melewati harga Stop-Loss kamu saat pasar buka, apa yang terjadi?",
+      "options": [
+        "Bursa AS menahan perdagangan otomatis sampai harga memantul kembali tepat menyentuh angka Stop-Loss awal milik investor",
+        "Stop Order tidak pernah bisa dieksekusi setelah pengumuman Form 8-K sehingga posisi terpaksa dipegang terus sampai laporan berikutnya",
+        "Eksekusi Stop-Loss terjadi di harga pasar terbaik yang tersedia saat pembukaan (slippage di bawah harga stop), bukan dijamin tepat di level stop",
+        "Harga saham hampir pasti melesat naik tajam karena pasar hanya menilai angka beat kuartal sebelumnya tanpa memedulikan guidance"
+      ],
+      "correctIndex": 2,
+      "explanation": "Pasar bersifat forward-looking terhadap guidance dan kejadian material 8-K (Item 5.02). Saat overnight gap down melompati level stop, Stop Order terisi di harga pembukaan pasar yang tersedia."
+    }
+  ]
+}

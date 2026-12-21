@@ -15,14 +15,18 @@ import {
 import {
   getCustomCourseBundle,
   getLearningNote,
+  listBestQuizScoresByCourse,
   listCompletedModules,
   listCompletedModulesByCourse,
   listCustomCourseBundles,
+  listLearnFolders,
   listQuizAttempts,
   saveCustomCourseBundle,
+  saveLearnFolders,
   saveLearningNote,
   setModuleCompleted,
 } from "@/lib/store";
+import { sanitizeLearnFolders, type LearnFolder } from "@/lib/learn-progress";
 import { getTopicThreadMap, sendTelegramMessage } from "@/lib/telegram";
 
 export async function GET(req: NextRequest) {
@@ -43,8 +47,17 @@ export async function GET(req: NextRequest) {
     customBundles.map((b) => b.catalog)
   );
   if (!slug) {
-    const completedByCourse = await listCompletedModulesByCourse(userId, isDemo);
-    return NextResponse.json({ catalog, completedByCourse });
+    const [completedByCourse, bestQuizScoresByCourse, folders] = await Promise.all([
+      listCompletedModulesByCourse(userId, isDemo),
+      listBestQuizScoresByCourse(userId, isDemo),
+      listLearnFolders(userId, isDemo),
+    ]);
+    return NextResponse.json({
+      catalog,
+      completedByCourse,
+      bestQuizScoresByCourse,
+      folders,
+    });
   }
 
   const customBundle = await getCustomCourseBundle(userId, slug, isDemo);
@@ -57,16 +70,19 @@ export async function GET(req: NextRequest) {
     itemFile || course.tracks[0]?.items[0]?.file || "modules/2.4-react-ecosystem.md";
   const content = itemsContent[resolvedFile] ?? "";
 
-  const [note, attempts, completedModuleIds] = await Promise.all([
-    isDemo
-      ? Promise.resolve({
-          contentMd: `# Catatan ${slug} (${moduleId})\n\n- Ringkas inti materi di sini.\n- Export ke .md kapan saja tanpa Notion.`,
-          panelMode: "right" as const,
-        })
-      : getLearningNote({ userId, courseSlug: slug, moduleId }),
-    listQuizAttempts(userId, slug, isDemo),
-    listCompletedModules(userId, slug, isDemo),
-  ]);
+  const [note, attempts, completedModuleIds, completedByCourse, bestQuizScoresByCourse] =
+    await Promise.all([
+      isDemo
+        ? Promise.resolve({
+            contentMd: `# Catatan ${slug} (${moduleId})\n\n- Ringkas inti materi di sini.\n- Export ke .md kapan saja tanpa Notion.`,
+            panelMode: "right" as const,
+          })
+        : getLearningNote({ userId, courseSlug: slug, moduleId }),
+      listQuizAttempts(userId, slug, isDemo),
+      listCompletedModules(userId, slug, isDemo),
+      listCompletedModulesByCourse(userId, isDemo),
+      listBestQuizScoresByCourse(userId, isDemo),
+    ]);
 
   return NextResponse.json({
     catalog,
@@ -77,6 +93,8 @@ export async function GET(req: NextRequest) {
     note,
     attempts,
     completedModuleIds,
+    completedByCourse,
+    bestQuizScoresByCourse,
   });
 }
 
@@ -86,7 +104,14 @@ export async function POST(req: NextRequest) {
   const isDemo = !session || session.isDemo || !isNeonConfigured();
 
   const body = (await req.json().catch(() => ({}))) as {
-    action?: "save_note" | "submit_quiz" | "complete_module" | "generate_course" | "evaluate_lab";
+    action?:
+      | "save_note"
+      | "submit_quiz"
+      | "complete_module"
+      | "generate_course"
+      | "evaluate_lab"
+      | "save_folders";
+    folders?: LearnFolder[];
     courseSlug?: string;
     moduleId?: string;
     completed?: boolean;
@@ -159,6 +184,14 @@ export async function POST(req: NextRequest) {
       writtenLocal,
       bundle,
     });
+  }
+
+  if (body.action === "save_folders") {
+    const cleanFolders = sanitizeLearnFolders(body.folders);
+    const saved = isDemo
+      ? cleanFolders
+      : await saveLearnFolders(userId, cleanFolders);
+    return NextResponse.json({ ok: true, isDemo, folders: saved });
   }
 
   if (!body.courseSlug) {

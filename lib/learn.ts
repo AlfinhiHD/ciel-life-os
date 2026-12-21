@@ -7,6 +7,10 @@ import {
   type LearnLabCheck,
   type LearnLabData,
 } from "./learn-lab.ts";
+import type {
+  LearnCoursePrerequisite,
+  LearnQuizRole,
+} from "./learn-progress.ts";
 
 export { evaluateLabChecksDeterministic };
 export type {
@@ -16,6 +20,7 @@ export type {
   LearnLabCheck,
   LearnLabData,
 } from "./learn-lab.ts";
+export type { LearnCoursePrerequisite, LearnQuizRole } from "./learn-progress.ts";
 
 export interface LearnSourceRef {
   title: string;
@@ -35,6 +40,7 @@ export interface LearnCatalogEntry {
   tracksCount: number;
   modulesCount: number;
   reportedTotalModules?: number;
+  prerequisite?: LearnCoursePrerequisite;
 }
 
 export interface LearnDiagramSpec {
@@ -50,6 +56,10 @@ export interface LearnTrackItem {
   durationMin: number;
   dueDate?: string;
   file: string;
+  quizRole?: LearnQuizRole;
+  gatesFollowing?: boolean;
+  passingScore?: number;
+  reviewCourseSlug?: string;
   videoUrl?: string;
   timestamps?: Array<{ time: string; label: string; videoUrl?: string }>;
   sources?: LearnSourceRef[];
@@ -61,6 +71,7 @@ export interface LearnCourseDetail {
   title: string;
   dueDate: string;
   voiceDrillNextPhase: boolean;
+  prerequisite?: LearnCoursePrerequisite;
   tracks: Array<{
     id: string;
     title: string;
@@ -71,6 +82,7 @@ export interface LearnCourseDetail {
 export interface LearnQuizData {
   id: string;
   title: string;
+  quizRole?: LearnQuizRole;
   passingScore: number;
   durationSeconds: number;
   cooldownSeconds: number;

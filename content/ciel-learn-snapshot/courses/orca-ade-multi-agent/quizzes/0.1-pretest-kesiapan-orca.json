@@ -1,0 +1,70 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Kesiapan: Dasar Git Paralel, CLI & Fondasi Agent",
+  "quizRole": "pretest",
+  "passingScore": 60,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Jika dua agen AI mengedit branch dan folder kerja Git yang sama secara bersamaan tanpa isolasi, masalah apa yang paling sering muncul?",
+      "options": [
+        "Kecepatan internet laptop langsung melambat karena kedua agen mengunduh salinan repositori yang berbeda terus-menerus",
+        "Perubahan file saling menimpa, diff menjadi bercampur, dan perintah build atau test gagal akibat kondisi kode tidak stabil",
+        "Server GitHub otomatis mengunci akun pengguna selama 24 jam karena mendeteksi lebih dari satu proses penulisan file",
+        "Tidak ada risiko konflik selama kedua agen menggunakan nama model penyedia AI yang sama persis di sesi terminal"
+      ],
+      "correctIndex": 1,
+      "explanation": "Kerja paralel di satu working directory memicu race condition dan konflik file. Git Worktree memisahkan folder kerja dan branch tiap agen."
+    },
+    {
+      "id": "q2",
+      "prompt": "Mengingat kembali fondasi LLM vs Harness di AI Mastery 1, peran sebuah workspace multi-agent seperti Orca ADE adalah:",
+      "options": [
+        "Melatih model AI baru dari nol di kartu grafis laptop agar tidak perlu lagi membayar langganan layanan penyedia model",
+        "Menyediakan kokpit harness yang mengelola terminal, CLI agen terautentikasi milikmu, worktree, dan alur orkestrasi",
+        "Menghapus kebutuhan menulis pengujian otomatis karena beberapa model AI selalu menghasilkan kode tanpa kesalahan",
+        "Menggantikan seluruh fungsi server produksi agar aplikasi web dapat dijalankan langsung dari riwayat chat lokal"
+      ],
+      "correctIndex": 1,
+      "explanation": "Orca adalah harness/kokpit open-source dengan pendekatan BYOS (Bring Your Own Subscription) yang mengatur CLI agen terautentikasi milikmu."
+    },
+    {
+      "id": "q3",
+      "prompt": "Mengapa seorang engineer sebaiknya tidak mengaktifkan izin Full Access otomatis di channel chat publik yang diakses banyak orang?",
+      "options": [
+        "Karena ukuran huruf pada tampilan log terminal akan mengecil sehingga sulit dibaca di layar laptop berukuran standar",
+        "Karena pesan biasa dari pengguna lain atau prompt injection dapat memicu perintah shell dan akses file sensitif tanpa pengawasan",
+        "Karena fitur tersebut hanya berfungsi pada komputer desktop berbasis Linux dan langsung memutus koneksi pada macOS",
+        "Karena aktivasi Full Access otomatis menghapus seluruh riwayat branch lokal pada repositori proyek utama"
+      ],
+      "correctIndex": 1,
+      "explanation": "Least privilege & Needs approval wajib diterapkan pada tool berisiko tinggi agar bot tidak menjalankan perintah destruktif dari input tak tepercaya."
+    },
+    {
+      "id": "q4",
+      "prompt": "Saat bekerja dengan agen AI di satu proyek besar, kebiasaan apa yang membantu menjaga kuota token sekaligus akurasi tugas berikutnya?",
+      "options": [
+        "Memasukkan seluruh histori diskusi proyek minggu lalu ke setiap pertanyaan baru agar konteksnya terasa lebih panjang",
+        "Memakai model tier termahal untuk semua tugas sepele termasuk mengganti satu kata typo di file dokumentasi",
+        "Melakukan handoff ringkas fokus ke task baru serta menyesuaikan tier model dengan kompleksitas pekerjaan",
+        "Membiarkan puluhan sesi worktree lama menumpuk beserta folder node_modules agar tidak perlu diinstal ulang nanti"
+      ],
+      "correctIndex": 2,
+      "explanation": "Focused handoff mencegah context bloat, pemilihan tier model menghemat kuota, dan cleanup worktree lama menjaga ruang penyimpanan disk."
+    },
+    {
+      "id": "q5",
+      "prompt": "Apa kegunaan utama Pull Request (PR) saat bot atau worker AI selesai memperbaiki bug di cabang kerja terpisah?",
+      "options": [
+        "Menjadi gerbang peninjauan manusia dan cek otomatis sebelum perubahan benar-benar digabung ke branch utama (main)",
+        "Mengubah bahasa pemrograman seluruh proyek secara otomatis agar seragam dengan gaya penulisan bot pembuat kode",
+        "Mempercepat waktu unduh paket npm pada server produksi dengan menghapus file pengujian yang sudah lulus",
+        "Menggantikan file konfigurasi environment sehingga kunci rahasia proyek dapat disimpan terbuka di dalam kode sumber"
+      ],
+      "correctIndex": 0,
+      "explanation": "Memaksa bot membuka PR alih-alih push langsung ke main memberi ruang review manusia dan verifikasi test."
+    }
+  ]
+}

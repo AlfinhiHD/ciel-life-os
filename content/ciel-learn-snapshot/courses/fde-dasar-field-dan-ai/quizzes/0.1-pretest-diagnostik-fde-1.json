@@ -1,0 +1,70 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Diagnostik: Kesiapan Dasar Forward Deployed Engineer",
+  "quizRole": "pretest",
+  "passingScore": 60,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Dalam pengembangan solusi AI di perusahaan klien, apa fokus terpenting seorang Forward Deployed Engineer (FDE) pada minggu pertama?",
+      "options": [
+        "Memahami alur kerja nyata pengguna di lapangan, mengunci target bisnis terukur, dan menyepakati batasan pilot awal",
+        "Menulis ulang seluruh database lama klien agar sesuai dengan teknologi framework favorit tim engineering internal",
+        "Memilih model AI dengan jumlah parameter terbesar tanpa menanyakan anggaran maupun batasan keamanan jaringan klien",
+        "Membuat rancangan presentasi produk umum sepanjang 60 halaman sebelum pernah berbicara langsung dengan operator sistem"
+      ],
+      "correctIndex": 0,
+      "explanation": "FDE dimulai dari discovery di lapangan dan scoping yang realistis agar pilot awal cepat memberi dampak nyata."
+    },
+    {
+      "id": "q2",
+      "prompt": "Mengapa dokumen PDF lama dan database warisan (legacy) klien sering menjadi hambatan terbesar dalam proyek RAG?",
+      "options": [
+        "Karena bahasa pemrograman modern sudah tidak mendukung pembacaan file digital yang berukuran lebih dari dua megabyte",
+        "Karena aplikasi AI hanya boleh memakai sumber data berupa halaman blog publik dan tidak bisa membaca file internal",
+        "Karena data nyata sering berupa hasil scan kotor, versi ganda yang saling bertentangan, dan memiliki aturan izin akses berbeda",
+        "Karena database relasional lama selalu menolak koneksi jaringan apabila query dilakukan oleh aplikasi berbasis web"
+      ],
+      "correctIndex": 2,
+      "explanation": "Prinsip garbage in, garbage out: kualitas OCR, deduplikasi versi, dan kontrol akses ACL menentukan akurasi dan keamanan RAG."
+    },
+    {
+      "id": "q3",
+      "prompt": "Saat sistem internal diminta menghitung total penjualan eksak cabang tertentu bulan lalu, mengapa pencarian potongan teks di Vector DB saja berisiko salah?",
+      "options": [
+        "Karena Vector DB hanya mampu menyimpan maksimal seratus dokumen sehingga sisa transaksi bulan lalu otomatis terhapus",
+        "Karena pengambilan top-k potongan teks tidak menjamin seluruh baris transaksi ikut terambil untuk dijumlahkan secara eksak",
+        "Karena fungsi pencarian semantik otomatis menukar mata uang transaksi dari rupiah menjadi dolar pada saat proses indexing",
+        "Karena seluruh model bahasa dilarang membaca nilai angka desimal yang diambil dari penyimpanan berbasis indeks vektor"
+      ],
+      "correctIndex": 1,
+      "explanation": "Agregasi angka akurat membutuhkan query database terstruktur (SQL/API Read-Only), bukan menebak dari beberapa chunk RAG."
+    },
+    {
+      "id": "q4",
+      "prompt": "Apa langkah keamanan dasar yang wajib ada pada API multi-perusahaan (multi-tenant) sebelum data klien masuk ke aplikasi?",
+      "options": [
+        "Mengandalkan kalimat larangan di dalam system prompt supaya AI tidak membocorkan dokumen milik perusahaan lain",
+        "Menyembunyikan alamat halaman login aplikasi di subfolder acak sehingga tidak mudah ditemukan pengguna di internet",
+        "Menonaktifkan autentikasi token sementara pada fase uji coba agar demonstrasi kepada stakeholder berjalan lebih lancar",
+        "Memverifikasi di sisi server bahwa pengguna yang login benar-benar berhak mengakses ID dokumen atau tenant yang diminta"
+      ],
+      "correctIndex": 3,
+      "explanation": "Otorisasi tingkat objek (mencegah BOLA) wajib ditegakkan secara deterministik di server/database, bukan mengandalkan prompt."
+    },
+    {
+      "id": "q5",
+      "prompt": "Jika sebuah aplikasi klien meminta fitur otomatisasi pembatalan pembayaran pelanggan, desain rilis awal yang paling bertanggung jawab adalah:",
+      "options": [
+        "Mengaktifkan eksekusi otomatis penuh sejak hari pertama agar efisiensi biaya operasional segera terlihat maksimal",
+        "Menambahkan persetujuan manusia (Human-in-the-Loop) dan pengaman transaksi ganda sebelum mempertimbangkan otomasi lebih jauh",
+        "Menjalankan perubahan transaksi secara diam-diam di database utama tanpa mencatat log siapa yang memicu perintahnya",
+        "Menghapus mekanisme konfirmasi pengguna karena kegagalan teknis dapat diatasi belakangan dengan permintaan maaf"
+      ],
+      "correctIndex": 1,
+      "explanation": "Aksi write-back berdampak finansial wajib melewati gerbang review manusia dan Idempotency Key sejak awal."
+    }
+  ]
+}

@@ -5,6 +5,23 @@
   "voiceDrillNextPhase": true,
   "tracks": [
     {
+      "id": "track-0",
+      "title": "Pre-Test Diagnostik Awal",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Diagnostik: Framing Daily Standup & Tech Interview",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": false,
+          "passingScore": 60,
+          "durationMin": 4,
+          "dueDate": "2026-12-16",
+          "file": "quizzes/0.1-pretest-diagnostik-speaking.json"
+        }
+      ]
+    },
+    {
       "id": "track-1",
       "title": "Daily Standup & System Walkthrough",
       "items": [

@@ -1,0 +1,58 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Diagnostik: Dasar SQL & Multi-Schema Postgres",
+  "quizRole": "pretest",
+  "passingScore": 60,
+  "durationSeconds": 240,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Apa manfaat utama memisahkan tabel menjadi beberapa schema (misal public, health, life) di dalam satu database PostgreSQL?",
+      "options": [
+        "Mengisolasi domain data secara rapi sambil tetap berbagi satu instance dan satu connection pool hemat sumber daya",
+        "Membuat query SELECT tidak lagi memerlukan klausa WHERE saat memfilter data pengguna yang sedang aktif",
+        "Menghapus kebutuhan membuat index pada kolom waktu maupun foreign key di tabel dengan jutaan baris",
+        "Menyalin seluruh tabel otomatis ke penyimpanan browser sehingga aplikasi dapat bekerja tanpa koneksi server"
+      ],
+      "correctIndex": 0,
+      "explanation": "Schema namespace memisahkan ruang lingkup modul tanpa biaya operasional mengelola beberapa cluster database terpisah."
+    },
+    {
+      "id": "q2",
+      "prompt": "Mengapa query raw SQL wajib memakai parameter binding ($1, $2) alih-alih menggabungkan input pengguna lewat template string?",
+      "options": [
+        "Karena sintaks template string JavaScript tidak mendukung penulisan huruf kapital pada kata kunci SELECT dan FROM",
+        "Karena parameter binding menutup celah SQL Injection dan memungkinkan query plan di-cache dengan aman oleh Postgres",
+        "Karena menggabungkan string langsung akan otomatis mengubah seluruh angka bulat menjadi nilai teks null di database",
+        "Karena driver PostgreSQL hanya dapat membaca satu baris hasil query apabila tidak memakai tanda dolar pada parameter"
+      ],
+      "correctIndex": 1,
+      "explanation": "Parameterized queries memisahkan perintah SQL dari nilai data sehingga mencegah injeksi SQL."
+    },
+    {
+      "id": "q3",
+      "prompt": "Saat menjumlahkan kolom kalori harian dengan SUM(calories) dan belum ada satu pun data makanan hari ini, fungsi apa yang mencegah hasil NULL?",
+      "options": [
+        "Membungkus SUM(calories) memakai COALESCE(SUM(calories), 0) agar selalu mengembalikan angka nol yang aman",
+        "Menambahkan kata kunci DISTINCT tepat di depan nama kolom calories pada bagian akhir perintah ORDER BY",
+        "Mengganti fungsi SUM menjadi COUNT(*) supaya database selalu mengembalikan nilai kalori rata-rata harian",
+        "Menghapus filter tanggal pada klausa WHERE agar seluruh kalori dari hari kemarin ikut masuk ke hitungan hari ini"
+      ],
+      "correctIndex": 0,
+      "explanation": "COALESCE(SUM(calories), 0) memastikan agregasi kosong tetap mengembalikan 0 bertipe numerik, bukan NULL."
+    },
+    {
+      "id": "q4",
+      "prompt": "Untuk aplikasi pengguna di Indonesia Barat (WIB), mengapa perbandingan tanggal 'hari ini' perlu mempertimbangkan zona waktu Asia/Jakarta?",
+      "options": [
+        "Karena server database cloud umumnya berjalan di UTC, sehingga pukul 00:00-06:59 WIB masih terbaca tanggal kemarin di UTC",
+        "Karena PostgreSQL hanya menyimpan jam dalam format 12 jam tanpa penanda pagi atau malam secara default",
+        "Karena kolom TIMESTAMPTZ secara otomatis menghapus selisih hari pada setiap pergantian bulan di kalender",
+        "Karena fungsi CURRENT_DATE tidak dapat digunakan bersama filter kolom user_id di dalam satu query agregasi"
+      ],
+      "correctIndex": 0,
+      "explanation": "UTC tertinggal 7 jam dari WIB; konversi AT TIME ZONE 'Asia/Jakarta' mencegah log pagi WIB nyasar ke tanggal kemarin."
+    }
+  ]
+}

@@ -5,6 +5,23 @@
   "voiceDrillNextPhase": false,
   "tracks": [
     {
+      "id": "track-0",
+      "title": "Pre-Test Diagnostik Awal",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Diagnostik: Prinsip Awal Opening Catur",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": false,
+          "passingScore": 60,
+          "durationMin": 5,
+          "dueDate": "2027-01-21",
+          "file": "quizzes/0.1-pretest-diagnostik-opening.json"
+        }
+      ]
+    },
+    {
       "id": "track-1",
       "title": "Fondasi Mental Model Opening Road to 1200",
       "items": [
@@ -30,15 +47,40 @@
           "diagram": {
             "title": "Alur Berpikir Saat Lawan Keluar dari Hafalan",
             "nodes": [
-              { "id": "cek", "label": "Cek Ancaman Lawan", "tone": "coral" },
-              { "id": "pusat", "label": "Klaim Pusat (e4/d4)", "tone": "amber" },
-              { "id": "dev", "label": "Keluarkan Kuda & Gajah", "tone": "sage" },
-              { "id": "rokade", "label": "Rokade & Aktifkan Benteng", "tone": "primary" }
+              {
+                "id": "cek",
+                "label": "Cek Ancaman Lawan",
+                "tone": "coral"
+              },
+              {
+                "id": "pusat",
+                "label": "Klaim Pusat (e4/d4)",
+                "tone": "amber"
+              },
+              {
+                "id": "dev",
+                "label": "Keluarkan Kuda & Gajah",
+                "tone": "sage"
+              },
+              {
+                "id": "rokade",
+                "label": "Rokade & Aktifkan Benteng",
+                "tone": "primary"
+              }
             ],
             "edges": [
-              ["cek", "pusat"],
-              ["pusat", "dev"],
-              ["dev", "rokade"]
+              [
+                "cek",
+                "pusat"
+              ],
+              [
+                "pusat",
+                "dev"
+              ],
+              [
+                "dev",
+                "rokade"
+              ]
             ]
           }
         },
@@ -64,13 +106,31 @@
           "diagram": {
             "title": "Spektrum Risiko Repertoar Putih Menuju 1200+",
             "nodes": [
-              { "id": "full", "label": "Full Danish (-2 Pion, All-In)", "tone": "coral" },
-              { "id": "half", "label": "Half-Danish 4. Nxc3 (-1 Pion)", "tone": "amber" },
-              { "id": "scotch", "label": "Scotch Gambit (Cepat & Sehat)", "tone": "sage" }
+              {
+                "id": "full",
+                "label": "Full Danish (-2 Pion, All-In)",
+                "tone": "coral"
+              },
+              {
+                "id": "half",
+                "label": "Half-Danish 4. Nxc3 (-1 Pion)",
+                "tone": "amber"
+              },
+              {
+                "id": "scotch",
+                "label": "Scotch Gambit (Cepat & Sehat)",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["full", "half"],
-              ["half", "scotch"]
+              [
+                "full",
+                "half"
+              ],
+              [
+                "half",
+                "scotch"
+              ]
             ]
           }
         },
@@ -110,15 +170,40 @@
           "diagram": {
             "title": "Urutan Tujuan Danish Gambit (1. e4 e5 2. d4 exd4 3. c3)",
             "nodes": [
-              { "id": "umpan", "label": "3. c3 Umpan Diagonal", "tone": "amber" },
-              { "id": "gajah", "label": "4. Bc4 + 5. Bxb2", "tone": "primary" },
-              { "id": "tekan", "label": "Baterai Qb3 ke f7/b7", "tone": "coral" },
-              { "id": "rokade", "label": "Nf3 + O-O + Re1", "tone": "sage" }
+              {
+                "id": "umpan",
+                "label": "3. c3 Umpan Diagonal",
+                "tone": "amber"
+              },
+              {
+                "id": "gajah",
+                "label": "4. Bc4 + 5. Bxb2",
+                "tone": "primary"
+              },
+              {
+                "id": "tekan",
+                "label": "Baterai Qb3 ke f7/b7",
+                "tone": "coral"
+              },
+              {
+                "id": "rokade",
+                "label": "Nf3 + O-O + Re1",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["umpan", "gajah"],
-              ["gajah", "tekan"],
-              ["tekan", "rokade"]
+              [
+                "umpan",
+                "gajah"
+              ],
+              [
+                "gajah",
+                "tekan"
+              ],
+              [
+                "tekan",
+                "rokade"
+              ]
             ]
           }
         },
@@ -198,15 +283,40 @@
           "diagram": {
             "title": "Urutan Emas Caro-Kann (1. e4 c6 2. d4 d5)",
             "nodes": [
-              { "id": "c6", "label": "1...c6 Siapkan d5", "tone": "info" },
-              { "id": "d5", "label": "2...d5 Tantang e4", "tone": "amber" },
-              { "id": "bf5", "label": "3...Bf5 Keluarkan Gajah", "tone": "sage" },
-              { "id": "c5", "label": "Tutup e6 + Break c5", "tone": "primary" }
+              {
+                "id": "c6",
+                "label": "1...c6 Siapkan d5",
+                "tone": "info"
+              },
+              {
+                "id": "d5",
+                "label": "2...d5 Tantang e4",
+                "tone": "amber"
+              },
+              {
+                "id": "bf5",
+                "label": "3...Bf5 Keluarkan Gajah",
+                "tone": "sage"
+              },
+              {
+                "id": "c5",
+                "label": "Tutup e6 + Break c5",
+                "tone": "primary"
+              }
             ],
             "edges": [
-              ["c6", "d5"],
-              ["d5", "bf5"],
-              ["bf5", "c5"]
+              [
+                "c6",
+                "d5"
+              ],
+              [
+                "d5",
+                "bf5"
+              ],
+              [
+                "bf5",
+                "c5"
+              ]
             ]
           }
         },

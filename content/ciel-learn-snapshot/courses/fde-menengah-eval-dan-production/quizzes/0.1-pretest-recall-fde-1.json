@@ -1,0 +1,82 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Wajib: Recall FDE 1 (Discovery, Integrasi Data & Hybrid RAG)",
+  "quizRole": "pretest",
+  "passingScore": 75,
+  "durationSeconds": 360,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Sebelum membangun pipeline evaluasi dan production scaling di FDE 2, seorang klien manufaktur berkata: 'Tolong buatkan AI supaya seluruh masalah gudang beres.' Hasil observasi menunjukkan operator masih menginput ulang surat jalan kertas ke ERP. Pendekatan FDE 1 yang tepat adalah:",
+      "options": [
+        "Langsung menulis ulang seluruh sistem ERP gudang menjadi microservices cloud selama dua kuartal sebelum demo pertama",
+        "Mencari 'The Delta' lewat Discovery, mengunci Fase 1 pada pilot tersempit bernilai cepat, lalu menuliskan DoD serta daftar Out-of-Scope",
+        "Menyusun daftar 15 fitur AI masa depan di kontrak awal supaya seluruh ekspektasi manajer gudang masuk dalam satu sprint rilis",
+        "Memilih vendor model LLM terbesar lebih dulu tanpa mengamati alur kerja manual harian operator gudang di lapangan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Peran FDE adalah menutup 'The Delta' secara bertahap (Sequencing): amati realitas lapangan, kerjakan pilot ber-TTV cepat, dan sepakati Definition of Done plus Out-of-Scope secara tertulis."
+    },
+    {
+      "id": "q2",
+      "prompt": "Tiga klien berbeda dari tim FDE membutuhkan modul yang sama: mengekstrak tabel dari dokumen PDF tagihan berformat rumit. Sambil melaporkan progres ke sponsor eksekutif klien, praktik Business Acumen dan Product Feedback Loop yang tepat adalah:",
+      "options": [
+        "Membuka laporan eksekutif dengan metrik ROI/penghematan waktu + blocker jelas, dan memisahkan parser reusable untuk dikembalikan ke core product",
+        "Memulai laporan eksekutif dengan daftar jumlah commit Git dan menggandakan kode parser secara terpisah di tiap repo klien tanpa dokumentasi",
+        "Menahan seluruh umpan balik pola berulang dari lapangan agar tiap tim FDE bisa menjual jam konsultasi kustom selama mungkin",
+        "Menjanjikan kepada sponsor bahwa model AI akan bekerja tanpa satu pun kesalahan selama dokumen PDF tetap memiliki kop surat resmi"
+      ],
+      "correctIndex": 0,
+      "explanation": "Sponsor eksekutif peduli pada dampak bisnis (ROI/TTV) dan keputusan blocker, sedangkan productized consulting mengembalikan komponen berulang ke tim produk inti."
+    },
+    {
+      "id": "q3",
+      "prompt": "Klien bank daerah melarang modifikasi pada aplikasi core banking on-prem yang sudah berusia 15 tahun, tetapi membutuhkan asisten AI pengecek status pengajuan terbaru. Pola integrasi aman sesuai prinsip System of Record adalah:",
+      "options": [
+        "Memakai file spreadsheet ekspor bulanan di komputer staf sebagai sumber utama agar tidak perlu meminta akses jaringan",
+        "Memberikan hak akses SQL tulis langsung ke prompt LLM agar agen dapat memperbarui status pengajuan secara mandiri",
+        "Memasang API Wrapper / Read-Only Adapter terisolasi di atas System of Record dengan akun SELECT terbatas dan rate limit",
+        "Menunda seluruh proyek AI selama satu tahun sampai bank selesai memigrasikan core banking mereka ke arsitektur serverless"
+      ],
+      "correctIndex": 2,
+      "explanation": "System of Record harus tetap menjadi sumber kebenaran tunggal. Bungkus sistem legacy dengan Read-Only API Adapter yang aman tanpa merusak kode inti ERP/core banking."
+    },
+    {
+      "id": "q4",
+      "prompt": "Saat mengaudit 12.000 dokumen SOP klien untuk pipeline RAG, kamu menemukan PDF hasil scan miring, file ganda (v1, v2, FINAL_REVISI), dan aturan sensitif khusus manajer. Selain itu, biaya embedding harian membengkak karena semua file diproses ulang tiap malam. Solusi lengkapnya adalah:",
+      "options": [
+        "Menyatukan seluruh versi PDF ke satu koleksi global lalu memberi instruksi di system prompt agar staf biasa dilarang membaca data manajer",
+        "Memperkecil ukuran chunk menjadi 40 karakter lalu mengganti script cron Python ke C++ supaya seluruh 12.000 file selesai diproses tiap malam",
+        "Menghapus dokumen lama secara acak berdasarkan ukuran file terkecil dan menyimpan hak akses pengguna di dalam localStorage browser",
+        "Terapkan OCR untuk scan, deduplikasi versi aktif, Incremental Sync berbasis hash/updated_at, dan filter metadata ACL/RBAC deterministik"
+      ],
+      "correctIndex": 3,
+      "explanation": "Audit data FDE mencakup OCR dokumen kotor, pembersihan duplikat versi, sinkronisasi inkremental untuk menekan biaya, serta pre-filtering izin akses ACL/RBAC secara deterministik (bukan janji prompt)."
+    },
+    {
+      "id": "q5",
+      "prompt": "Di lingkungan multi-tenant klien, hasil tes keamanan menunjukkan akun Tenant A dapat menarik dokumen Tenant B hanya dengan mengganti nilai ?doc_id= pada URL API, padahal token loginnya sah. Ditambah lagi, klien ingin aksi refund otomatis tanpa persetujuan. Apa diagnosis dan mitigasi yang tepat?",
+      "options": [
+        "Kerentanan tersebut adalah XSS akibat rendering Markdown; cukup bersihkan tag HTML dan nyalakan auto-refund saat confidence > 80%",
+        "Kerentanan tersebut adalah model drift embedding; cukup latih ulang model vektor di Private VPC lalu kirim refund tanpa logging",
+        "Kerentanan tersebut adalah BOLA (kurang cek kepemilikan tenant_id); wajib validasi object-level auth serta Human-in-the-Loop + Idempotency Key untuk refund",
+        "Kerentanan tersebut hanya terjadi jika TLS tidak aktif; memperbarui sertifikat SSL otomatis mencegah kebocoran dokumen antar tenant"
+      ],
+      "correctIndex": 2,
+      "explanation": "Login sah tidak otomatis berarti berhak mengakses objek tenant lain (OWASP BOLA). Aksi finansial seperti refund wajib dimulai dengan Human-in-the-Loop dan Idempotency Key."
+    },
+    {
+      "id": "q6",
+      "prompt": "Asisten enterprise milikmu menangani dua jenis pertanyaan: (1) mencari klausul garansi spesifik kode suku cadang HX-904-B di manual PDF, dan (2) menghitung total nilai invoice yang terlambat bayar bulan lalu. Pasangan arsitektur retrieval dan pemilihan model yang paling tepat adalah:",
+      "options": [
+        "Hybrid Search (BM25 + Dense Vector) + Reranker untuk manual kode HX-904-B, serta Text-to-SQL / Read-Only API untuk agregasi total invoice",
+        "Dense Vector RAG tunggal untuk kedua jenis pertanyaan agar cukup mengelola satu indeks penyimpanan dan satu template prompt",
+        "Memasukkan seluruh PDF manual dan tabel invoice ke jendela konteks Large Reasoning Model (LRM) pada setiap pertanyaan pengguna",
+        "Memakai Small Language Model (SLM) tanpa retrieval maupun akses database agar latensi kedua jenis pertanyaan selalu di bawah 200ms"
+      ],
+      "correctIndex": 0,
+      "explanation": "Hybrid Search (BM25 + Dense) + Reranker menjaga akurasi kode SKU eksak sekaligus semantik, sementara agregasi kuantitatif eksak harus memakai Text-to-SQL / API Read-Only ke System of Record."
+    }
+  ]
+}

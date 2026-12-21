@@ -10,8 +10,8 @@
       "dueDate": "2026-12-11",
       "estimatedHours": 14,
       "voiceDrillNextPhase": false,
-      "tracksCount": 5,
-      "modulesCount": 4,
+      "tracksCount": 3,
+      "modulesCount": 5,
       "reportedTotalModules": 56
     },
     {
@@ -23,8 +23,8 @@
       "dueDate": "2026-12-14",
       "estimatedHours": 8,
       "voiceDrillNextPhase": false,
-      "tracksCount": 1,
-      "modulesCount": 2,
+      "tracksCount": 2,
+      "modulesCount": 3,
       "reportedTotalModules": 18
     },
     {
@@ -36,8 +36,8 @@
       "dueDate": "2026-12-16",
       "estimatedHours": 6,
       "voiceDrillNextPhase": true,
-      "tracksCount": 1,
-      "modulesCount": 1,
+      "tracksCount": 2,
+      "modulesCount": 2,
       "reportedTotalModules": 24
     },
     {
@@ -49,9 +49,9 @@
       "dueDate": "2026-12-18",
       "estimatedHours": 5,
       "voiceDrillNextPhase": false,
-      "tracksCount": 3,
-      "modulesCount": 12,
-      "reportedTotalModules": 12
+      "tracksCount": 4,
+      "modulesCount": 13,
+      "reportedTotalModules": 13
     },
     {
       "slug": "orca-ade-multi-agent",
@@ -62,9 +62,18 @@
       "dueDate": "2026-12-20",
       "estimatedHours": 6,
       "voiceDrillNextPhase": false,
-      "tracksCount": 5,
-      "modulesCount": 13,
-      "reportedTotalModules": 13
+      "tracksCount": 6,
+      "modulesCount": 14,
+      "reportedTotalModules": 14,
+      "prerequisite": {
+        "courseSlug": "ai-mastery-nol-ke-mahir",
+        "mode": "soft",
+        "requiredQuizIds": [
+          "3.5"
+        ],
+        "minQuizScore": 75,
+        "summary": "Disarankan menuntaskan AI Mastery 1 lebih dulu agar konsep LLM vs Harness dan manajemen konteks makin kuat sebelum orkestrasi multi-agent."
+      }
     },
     {
       "slug": "ai-mastery-agent-dan-mcp",
@@ -75,9 +84,20 @@
       "dueDate": "2026-12-22",
       "estimatedHours": 6,
       "voiceDrillNextPhase": false,
-      "tracksCount": 4,
-      "modulesCount": 12,
-      "reportedTotalModules": 12
+      "tracksCount": 5,
+      "modulesCount": 13,
+      "reportedTotalModules": 13,
+      "prerequisite": {
+        "courseSlug": "ai-mastery-nol-ke-mahir",
+        "mode": "hard",
+        "requiredQuizIds": [
+          "3.5"
+        ],
+        "minQuizScore": 75,
+        "minCompletedPct": 70,
+        "fastTrackQuizScore": 85,
+        "summary": "AI Mastery 2 membangun MCP dan Arsitektur Agent langsung di atas fondasi LLM, Context Management, dan Prompting dari AI Mastery 1."
+      }
     },
     {
       "slug": "investasi-saham-etf-fundamental",
@@ -88,9 +108,9 @@
       "dueDate": "2026-12-26",
       "estimatedHours": 6,
       "voiceDrillNextPhase": false,
-      "tracksCount": 3,
-      "modulesCount": 9,
-      "reportedTotalModules": 9
+      "tracksCount": 4,
+      "modulesCount": 10,
+      "reportedTotalModules": 10
     },
     {
       "slug": "trading-teknikal-dan-risiko",
@@ -101,9 +121,20 @@
       "dueDate": "2027-01-05",
       "estimatedHours": 8,
       "voiceDrillNextPhase": false,
-      "tracksCount": 4,
-      "modulesCount": 13,
-      "reportedTotalModules": 13
+      "tracksCount": 5,
+      "modulesCount": 14,
+      "reportedTotalModules": 14,
+      "prerequisite": {
+        "courseSlug": "investasi-saham-etf-fundamental",
+        "mode": "hard",
+        "requiredQuizIds": [
+          "3.2"
+        ],
+        "minQuizScore": 75,
+        "minCompletedPct": 70,
+        "fastTrackQuizScore": 85,
+        "summary": "Teknikal chart dan sizing risiko langsung melanjutkan pemilihan bisnis berkualitas, mekanisme order, dan audit SEC dari Course 1."
+      }
     },
     {
       "slug": "fde-dasar-field-dan-ai",
@@ -114,9 +145,9 @@
       "dueDate": "2027-01-12",
       "estimatedHours": 6,
       "voiceDrillNextPhase": false,
-      "tracksCount": 3,
-      "modulesCount": 11,
-      "reportedTotalModules": 11
+      "tracksCount": 4,
+      "modulesCount": 12,
+      "reportedTotalModules": 12
     },
     {
       "slug": "fde-menengah-eval-dan-production",
@@ -127,9 +158,20 @@
       "dueDate": "2027-01-20",
       "estimatedHours": 7,
       "voiceDrillNextPhase": false,
-      "tracksCount": 4,
-      "modulesCount": 11,
-      "reportedTotalModules": 11
+      "tracksCount": 5,
+      "modulesCount": 12,
+      "reportedTotalModules": 12,
+      "prerequisite": {
+        "courseSlug": "fde-dasar-field-dan-ai",
+        "mode": "hard",
+        "requiredQuizIds": [
+          "3.4"
+        ],
+        "minQuizScore": 75,
+        "minCompletedPct": 70,
+        "fastTrackQuizScore": 85,
+        "summary": "Evals, guardrails, dan production scaling FDE 2 langsung melanjutkan konsep Scoping (DoD), System of Record, dan Hybrid RAG dari FDE 1."
+      }
     },
     {
       "slug": "chess-opening-road-to-1200",
@@ -140,9 +182,9 @@
       "dueDate": "2027-01-25",
       "estimatedHours": 6,
       "voiceDrillNextPhase": false,
-      "tracksCount": 4,
-      "modulesCount": 13,
-      "reportedTotalModules": 13
+      "tracksCount": 5,
+      "modulesCount": 14,
+      "reportedTotalModules": 14
     }
   ]
 }

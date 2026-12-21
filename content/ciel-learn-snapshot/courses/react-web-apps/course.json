@@ -5,6 +5,23 @@
   "voiceDrillNextPhase": false,
   "tracks": [
     {
+      "id": "track-0",
+      "title": "Pre-Test Diagnostik Awal",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Diagnostik: Cek Awal React & UI Deklaratif",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": false,
+          "passingScore": 60,
+          "durationMin": 4,
+          "dueDate": "2026-12-11",
+          "file": "quizzes/0.1-pretest-diagnostik-react.json"
+        }
+      ]
+    },
+    {
       "id": "track-1",
       "title": "Persiapan Belajar",
       "items": [
@@ -58,13 +75,31 @@
           "diagram": {
             "title": "The React Ecosystem",
             "nodes": [
-              { "id": "components", "label": "Components", "tone": "info" },
-              { "id": "core", "label": "React Core", "tone": "primary" },
-              { "id": "rsc", "label": "Next.js RSC", "tone": "sage" }
+              {
+                "id": "components",
+                "label": "Components",
+                "tone": "info"
+              },
+              {
+                "id": "core",
+                "label": "React Core",
+                "tone": "primary"
+              },
+              {
+                "id": "rsc",
+                "label": "Next.js RSC",
+                "tone": "sage"
+              }
             ],
             "edges": [
-              ["components", "core"],
-              ["core", "rsc"]
+              [
+                "components",
+                "core"
+              ],
+              [
+                "core",
+                "rsc"
+              ]
             ]
           }
         },

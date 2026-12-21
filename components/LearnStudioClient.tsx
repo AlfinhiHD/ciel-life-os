@@ -18,20 +18,25 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Folder,
+  FolderPlus,
   Images,
   Layers,
   LayoutGrid,
   List,
   ListTree,
   Loader2,
+  Lock,
   Mic,
   PanelLeftClose,
   PanelLeftOpen,
+  Pencil,
   Play,
   Plus,
   Search,
   Sparkles,
   Square,
+  Trash2,
   Volume2,
   X,
   Youtube,
@@ -88,10 +93,36 @@ import {
   type ExternalCourseEntry,
   type ExternalCoursePlatform,
 } from "@/lib/learn-external";
+import {
+  LEARN_FOLDERS_STORAGE_KEY,
+  LEARN_QUIZ_SCORES_STORAGE_KEY,
+  deleteLearnFolder,
+  evaluateCourseItemGates,
+  evaluateCoursePrerequisite,
+  getDefaultLearnFolders,
+  getFoldersForCourse,
+  getUnassignedCourseSlugs,
+  pickInitialCourseItem,
+  sanitizeLearnFolders,
+  toggleCourseInFolder,
+  upsertLearnFolder,
+  type LearnFolder,
+  type LearnFolderColor,
+  type PrerequisiteEvaluation,
+} from "@/lib/learn-progress";
+import {
+  FolderEditorModal,
+  PrerequisiteGateView,
+  QuickAssignFolderModal,
+  getFolderColorStyle,
+} from "./LearnOrgModals";
 
 interface LearnStudioClientProps {
   initialCatalog: LearnCatalogEntry[];
   initialCompletedByCourse?: Record<string, string[]>;
+  initialBestQuizScoresByCourse?: Record<string, Record<string, number>>;
+  initialFolders?: LearnFolder[];
+  isDemo?: boolean;
   initialSlug?: string;
 }
 
@@ -1302,6 +1333,9 @@ function VoiceShadowingCard() {
 export function LearnStudioClient({
   initialCatalog,
   initialCompletedByCourse = {},
+  initialBestQuizScoresByCourse = {},
+  initialFolders,
+  isDemo = false,
   initialSlug,
 }: LearnStudioClientProps) {
   const [catalogItems, setCatalogItems] = useState<LearnCatalogEntry[]>(initialCatalog);
@@ -1310,6 +1344,22 @@ export function LearnStudioClient({
   );
   const completedByCourseRef = useRef<Record<string, string[]>>(initialCompletedByCourse);
   completedByCourseRef.current = completedByCourse;
+  const [bestQuizScoresByCourse, setBestQuizScoresByCourse] = useState<
+    Record<string, Record<string, number>>
+  >(initialBestQuizScoresByCourse);
+  const [folders, setFolders] = useState<LearnFolder[]>(() =>
+    initialFolders !== undefined ? initialFolders : getDefaultLearnFolders()
+  );
+  const [activeFolderId, setActiveFolderId] = useState<string>("all");
+  const [boardGroupBy, setBoardGroupBy] = useState<"folder" | "category">("folder");
+  const [folderModalState, setFolderModalState] = useState<{
+    open: boolean;
+    editing: LearnFolder | null;
+  }>({ open: false, editing: null });
+  const [assignCourseSlug, setAssignCourseSlug] = useState<string | null>(null);
+  const [lockedGateCourse, setLockedGateCourse] = useState<LearnCatalogEntry | null>(null);
+  const [softPrereqDismissed, setSoftPrereqDismissed] = useState<Record<string, boolean>>({});
+  const pendingJumpModuleRef = useRef<{ slug: string; moduleId: string } | null>(null);
   const [customBundles, setCustomBundles] = useState<Record<string, GeneratedCourseBundle>>({});
   const customBundlesRef = useRef<Record<string, GeneratedCourseBundle>>({});
   customBundlesRef.current = customBundles;
@@ -1323,7 +1373,7 @@ export function LearnStudioClient({
   const [completedModuleIds, setCompletedModuleIds] = useState<string[]>([]);
   const [togglingComplete, setTogglingComplete] = useState(false);
   const demoModuleOverridesRef = useRef<Record<string, Record<string, boolean>>>({});
-  const isDemoModeRef = useRef(false);
+  const isDemoModeRef = useRef(Boolean(isDemo));
 
   // External Course Directory (Dicoding, Udemy, AWS/Gratis)
   const [externalCourses, setExternalCourses] = useState<ExternalCourseEntry[]>(
@@ -1549,7 +1599,7 @@ export function LearnStudioClient({
         }
       }
       const savedCompleted = window.localStorage.getItem("ciel_learn_completed_v1");
-      if (savedCompleted) {
+      if (savedCompleted && isDemoModeRef.current) {
         const parsedDone = JSON.parse(savedCompleted) as Record<string, string[]>;
         if (parsedDone && typeof parsedDone === "object") {
           setCompletedByCourse((prev) => {
@@ -1561,6 +1611,33 @@ export function LearnStudioClient({
             }
             return merged;
           });
+        }
+      }
+      if (isDemoModeRef.current) {
+        const savedFolders = window.localStorage.getItem(LEARN_FOLDERS_STORAGE_KEY);
+        if (savedFolders) {
+          const parsedFolders = sanitizeLearnFolders(JSON.parse(savedFolders));
+          setFolders(parsedFolders);
+        }
+        const savedScores = window.localStorage.getItem(LEARN_QUIZ_SCORES_STORAGE_KEY);
+        if (savedScores) {
+          const parsedScores = JSON.parse(savedScores) as Record<string, Record<string, number>>;
+          if (parsedScores && typeof parsedScores === "object") {
+            setBestQuizScoresByCourse((prev) => {
+              const merged = { ...prev };
+              for (const [slugKey, qMap] of Object.entries(parsedScores)) {
+                if (qMap && typeof qMap === "object") {
+                  merged[slugKey] = { ...(merged[slugKey] || {}) };
+                  for (const [qid, score] of Object.entries(qMap)) {
+                    if (typeof score === "number") {
+                      merged[slugKey][qid] = Math.max(merged[slugKey][qid] ?? 0, score);
+                    }
+                  }
+                }
+              }
+              return merged;
+            });
+          }
         }
       }
       const savedExternal = window.localStorage.getItem("ciel_external_courses_v1");
@@ -1647,12 +1724,55 @@ export function LearnStudioClient({
       file?: string,
       moduleId?: string
     ) => {
+      const overrides = demoModuleOverridesRef.current[slug] || {};
+      const persistedIds = completedByCourseRef.current[slug] || [];
+      const mergedCompleted = new Set(
+        bundle.completedModuleIds.length > 0 ? bundle.completedModuleIds : persistedIds
+      );
+      for (const [mId, val] of Object.entries(overrides)) {
+        if (val) mergedCompleted.add(mId);
+        else mergedCompleted.delete(mId);
+      }
+      const mergedList = Array.from(mergedCompleted);
+      setCompletedModuleIds(mergedList);
+      setCompletedByCourse((prev) => {
+        const cur = prev[slug] || [];
+        if (cur.length === mergedList.length && cur.every((x, i) => x === mergedList[i])) {
+          return prev;
+        }
+        return { ...prev, [slug]: mergedList };
+      });
+
+      const gates = evaluateCourseItemGates(bundle.course.tracks, bundle.attempts);
+      const pendingJump =
+        pendingJumpModuleRef.current && pendingJumpModuleRef.current.slug === slug
+          ? pendingJumpModuleRef.current.moduleId
+          : undefined;
+      if (pendingJump) {
+        pendingJumpModuleRef.current = null;
+      }
+
       const flat = bundle.course.tracks.flatMap((t) => t.items);
-      const found =
+      const requestedModuleId = moduleId || pendingJump;
+      let found =
         (file ? flat.find((i) => i.file === file) : null) ||
-        (moduleId ? flat.find((i) => i.id === moduleId) : null) ||
+        (requestedModuleId ? flat.find((i) => i.id === requestedModuleId) : null) ||
+        pickInitialCourseItem(bundle.course.tracks, mergedList, bundle.attempts, gates) ||
         flat[0] ||
         null;
+
+      if (found && gates[found.id]?.locked && gates[found.id].blockedByItemId) {
+        const blockerId = gates[found.id].blockedByItemId!;
+        const blocker = flat.find((i) => i.id === blockerId);
+        if (blocker) {
+          found = blocker;
+          showCielToast({
+            message: `Luluskan "${blocker.title}" terlebih dulu untuk membuka materi berikutnya.`,
+            tone: "amber",
+          });
+        }
+      }
+
       const content = (found && bundle.itemsContent[found.file]) || "";
 
       setCourse(bundle.course);
@@ -1680,25 +1800,6 @@ export function LearnStudioClient({
           window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
         }
       }
-
-      const overrides = demoModuleOverridesRef.current[slug] || {};
-      const persistedIds = completedByCourseRef.current[slug] || [];
-      const mergedCompleted = new Set(
-        bundle.completedModuleIds.length > 0 ? bundle.completedModuleIds : persistedIds
-      );
-      for (const [mId, val] of Object.entries(overrides)) {
-        if (val) mergedCompleted.add(mId);
-        else mergedCompleted.delete(mId);
-      }
-      const mergedList = Array.from(mergedCompleted);
-      setCompletedModuleIds(mergedList);
-      setCompletedByCourse((prev) => {
-        const cur = prev[slug] || [];
-        if (cur.length === mergedList.length && cur.every((x, i) => x === mergedList[i])) {
-          return prev;
-        }
-        return { ...prev, [slug]: mergedList };
-      });
 
       if (found?.type === "quiz" && content.trim().startsWith("{")) {
         try {
@@ -1772,12 +1873,21 @@ export function LearnStudioClient({
           note: { contentMd: string; panelMode: "right" | "bottom" };
           attempts?: QuizAttemptRow[];
           completedModuleIds?: string[];
+          completedByCourse?: Record<string, string[]>;
+          bestQuizScoresByCourse?: Record<string, Record<string, number>>;
         };
 
         if (seq !== loadSeqRef.current) return;
 
         if ((json.attempts || []).some((a) => a.id.startsWith("demo_"))) {
           isDemoModeRef.current = true;
+        }
+
+        if (json.completedByCourse && !isDemoModeRef.current) {
+          setCompletedByCourse(json.completedByCourse);
+        }
+        if (json.bestQuizScoresByCourse && !isDemoModeRef.current) {
+          setBestQuizScoresByCourse(json.bestQuizScoresByCourse);
         }
 
         const bundle = {
@@ -1794,7 +1904,7 @@ export function LearnStudioClient({
           setNotesMode(json.note.panelMode);
         }
 
-        applyCourseItem(slug, bundle, file || json.itemFile, moduleId);
+        applyCourseItem(slug, bundle, file, moduleId);
       } catch (err) {
         if (seq === loadSeqRef.current) {
           setCourseError(
@@ -1822,6 +1932,18 @@ export function LearnStudioClient({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        if (folderModalState.open) {
+          setFolderModalState({ open: false, editing: null });
+          return;
+        }
+        if (assignCourseSlug) {
+          setAssignCourseSlug(null);
+          return;
+        }
+        if (lockedGateCourse) {
+          setLockedGateCourse(null);
+          return;
+        }
         if (videoModalOpen) {
           setVideoModalOpen(false);
           return;
@@ -1847,7 +1969,17 @@ export function LearnStudioClient({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [course, genModalOpen, miniOpen, selectedAttempt, toggleSyllabusOpen, videoModalOpen]);
+  }, [
+    assignCourseSlug,
+    course,
+    folderModalState.open,
+    genModalOpen,
+    lockedGateCourse,
+    miniOpen,
+    selectedAttempt,
+    toggleSyllabusOpen,
+    videoModalOpen,
+  ]);
 
   const activeNote: NotePage = useMemo(() => {
     const found = notes.find((n) => n.id === activeNoteId) || notes[0];
@@ -2106,9 +2238,110 @@ export function LearnStudioClient({
     });
   }
 
+  const persistFolders = useCallback(async (nextFolders: LearnFolder[], toastMsg?: string) => {
+    setFolders(nextFolders);
+    if (isDemoModeRef.current) {
+      try {
+        window.localStorage.setItem(LEARN_FOLDERS_STORAGE_KEY, JSON.stringify(nextFolders));
+      } catch {
+        // ignore storage error
+      }
+    }
+    try {
+      const res = await fetch("/api/learn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save_folders", folders: nextFolders }),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { folders?: LearnFolder[] };
+        if (Array.isArray(json.folders) && !isDemoModeRef.current) {
+          setFolders(json.folders);
+        }
+      }
+      if (toastMsg) showCielToast(toastMsg);
+    } catch {
+      if (toastMsg) {
+        showCielToast({
+          message: "Folder diperbarui lokal; sinkronisasi server gagal.",
+          tone: "amber",
+        });
+      }
+    }
+  }, []);
+
+  const catalogBySlug = useMemo(
+    () => new Map(catalogItems.map((c) => [c.slug, c])),
+    [catalogItems]
+  );
+
+  const prereqBySlug = useMemo(() => {
+    const out: Record<string, PrerequisiteEvaluation> = {};
+    for (const c of catalogItems) {
+      out[c.slug] = evaluateCoursePrerequisite({
+        course: c,
+        catalogBySlug,
+        completedByCourse,
+        bestQuizScoresByCourse,
+      });
+    }
+    return out;
+  }, [catalogItems, catalogBySlug, completedByCourse, bestQuizScoresByCourse]);
+
+  const unassignedSlugs = useMemo(
+    () =>
+      getUnassignedCourseSlugs(
+        catalogItems.map((c) => c.slug),
+        folders
+      ),
+    [catalogItems, folders]
+  );
+
+  const activeFolder = useMemo(
+    () =>
+      activeFolderId !== "all" && activeFolderId !== "unassigned"
+        ? folders.find((f) => f.id === activeFolderId) || null
+        : null,
+    [folders, activeFolderId]
+  );
+
+  const handleOpenCourse = useCallback(
+    (entry: LearnCatalogEntry) => {
+      const ev = prereqBySlug[entry.slug];
+      if (ev?.locked) {
+        setLockedGateCourse(entry);
+        return;
+      }
+      setActiveSlug(entry.slug);
+    },
+    [prereqBySlug]
+  );
+
+  const handleJumpToCourse = useCallback(
+    (targetSlug: string, targetModuleId?: string) => {
+      setLockedGateCourse(null);
+      if (targetModuleId) {
+        pendingJumpModuleRef.current = { slug: targetSlug, moduleId: targetModuleId };
+      } else {
+        pendingJumpModuleRef.current = null;
+      }
+      if (activeSlug === targetSlug) {
+        loadCourse(targetSlug, undefined, targetModuleId);
+      } else {
+        setActiveSlug(targetSlug);
+      }
+    },
+    [activeSlug, loadCourse]
+  );
+
   const filteredCatalog = useMemo(() => {
     const q = catalogSearch.trim().toLowerCase();
     const matched = catalogItems.filter((c) => {
+      if (activeFolderId === "unassigned") {
+        if (!unassignedSlugs.includes(c.slug)) return false;
+      } else if (activeFolder && !activeFolder.courseSlugs.includes(c.slug)) {
+        return false;
+      }
       if (!matchesCategoryFilter(c.category, activeCategory)) return false;
       if (!q) return true;
       return (
@@ -2120,7 +2353,43 @@ export function LearnStudioClient({
       );
     });
     return sortCatalogCourses(matched, catalogSort, completedByCourse);
-  }, [catalogItems, catalogSearch, activeCategory, catalogSort, completedByCourse]);
+  }, [
+    catalogItems,
+    catalogSearch,
+    activeCategory,
+    activeFolderId,
+    activeFolder,
+    unassignedSlugs,
+    catalogSort,
+    completedByCourse,
+  ]);
+
+  const itemGates = useMemo(
+    () => (course ? evaluateCourseItemGates(course.tracks, attempts) : {}),
+    [course, attempts]
+  );
+
+  const activeCatalogEntry = activeSlug ? catalogBySlug.get(activeSlug) || null : null;
+  const activePrereq: PrerequisiteEvaluation | null = useMemo(() => {
+    if (!activeSlug) return null;
+    if (prereqBySlug[activeSlug]) return prereqBySlug[activeSlug];
+    if (course?.prerequisite) {
+      return evaluateCoursePrerequisite({
+        course,
+        catalogBySlug,
+        completedByCourse,
+        bestQuizScoresByCourse,
+      });
+    }
+    return null;
+  }, [
+    activeSlug,
+    prereqBySlug,
+    course,
+    catalogBySlug,
+    completedByCourse,
+    bestQuizScoresByCourse,
+  ]);
 
   const flatItems = useMemo(
     () => (course ? course.tracks.flatMap((t) => t.items) : []),
@@ -2226,6 +2495,26 @@ export function LearnStudioClient({
         passingScore: number;
       };
       setQuizResult(json);
+      setBestQuizScoresByCourse((prev) => {
+        const curMap = prev[course.slug] || {};
+        const prevBest = curMap[parsedQuiz!.id] ?? -1;
+        if (json.scorePct <= prevBest) return prev;
+        const next = {
+          ...prev,
+          [course.slug]: {
+            ...curMap,
+            [parsedQuiz!.id]: json.scorePct,
+          },
+        };
+        if (isDemoModeRef.current) {
+          try {
+            window.localStorage.setItem(LEARN_QUIZ_SCORES_STORAGE_KEY, JSON.stringify(next));
+          } catch {
+            // ignore storage error
+          }
+        }
+        return next;
+      });
       if (json.passed && activeItem) {
         if (isDemoModeRef.current) {
           if (!demoModuleOverridesRef.current[course.slug]) {
@@ -2266,7 +2555,7 @@ export function LearnStudioClient({
       });
       showCielToast({
         message: json.passed
-          ? `Lulus kuis! Skor kamu ${json.scorePct}%`
+          ? `Lulus! Skor kamu ${json.scorePct}%`
           : `Skor ${json.scorePct}%. Review sebentar lalu coba lagi!`,
         tone: json.passed ? "sage" : "amber",
       });
@@ -2658,6 +2947,170 @@ export function LearnStudioClient({
 
         {libraryTab === "courses" ? (
           <>
+            {/* Folder Shelf Strip */}
+            <ScrollTabs
+              role="tablist"
+              ariaLabel="Folder belajar"
+              fadeColor="var(--canvas)"
+              wrapperClassName="mb-2.5"
+              className="gap-1.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeFolderId === "all"}
+                onClick={() => setActiveFolderId("all")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer border transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                  activeFolderId === "all"
+                    ? "bg-[var(--elevated)] border-[var(--amber-border)] text-[var(--amber)] font-bold"
+                    : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)] font-medium"
+                }`}
+              >
+                <Folder className="w-3.5 h-3.5 shrink-0" />
+                <span>Semua Kelas</span>
+                <span className="text-[10px] font-mono tabular-nums opacity-80">
+                  ({catalogItems.length})
+                </span>
+              </button>
+
+              {folders.map((f) => {
+                const active = activeFolderId === f.id;
+                const colorStyle = getFolderColorStyle(f.color);
+                const validCount = f.courseSlugs.filter((s) => catalogBySlug.has(s)).length;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveFolderId(f.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer border transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                      active
+                        ? `${colorStyle.chipActive} font-bold`
+                        : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-default)] font-medium"
+                    }`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: colorStyle.dot }}
+                    />
+                    <span className="truncate max-w-[160px]">{f.name}</span>
+                    <span className="text-[10px] font-mono tabular-nums opacity-80">
+                      ({validCount})
+                    </span>
+                  </button>
+                );
+              })}
+
+              {folders.length > 0 && unassignedSlugs.length > 0 ? (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeFolderId === "unassigned"}
+                  onClick={() => setActiveFolderId("unassigned")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer border transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                    activeFolderId === "unassigned"
+                      ? "bg-[var(--elevated)] border-[var(--border-default)] text-[var(--text-primary)] font-bold"
+                      : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium"
+                  }`}
+                >
+                  <span>Tanpa Folder</span>
+                  <span className="text-[10px] font-mono tabular-nums opacity-80">
+                    ({unassignedSlugs.length})
+                  </span>
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => setFolderModalState({ open: true, editing: null })}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer border border-dashed border-[var(--border-default)] hover:border-[var(--amber)] text-[var(--text-secondary)] hover:text-[var(--amber)] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+              >
+                <FolderPlus className="w-3.5 h-3.5" />
+                <span>Folder Baru</span>
+              </button>
+            </ScrollTabs>
+
+            {/* Active Folder Summary Banner */}
+            {activeFolder ? (() => {
+              const fColor = getFolderColorStyle(activeFolder.color);
+              const folderCourses = activeFolder.courseSlugs
+                .map((s) => catalogBySlug.get(s))
+                .filter((x): x is LearnCatalogEntry => Boolean(x));
+              const totalDone = folderCourses.reduce(
+                (acc, c) => acc + getCourseProgress(c, completedByCourse).done,
+                0
+              );
+              const totalItems = folderCourses.reduce(
+                (acc, c) => acc + getCourseProgress(c, completedByCourse).total,
+                0
+              );
+              const folderPct =
+                totalItems > 0 ? Math.min(100, Math.round((totalDone / totalItems) * 100)) : 0;
+              const lockedCount = folderCourses.filter(
+                (c) => prereqBySlug[c.slug]?.locked
+              ).length;
+
+              return (
+                <section
+                  className={`rounded-2xl bg-[var(--surface)] border ${fColor.border} px-4 py-3 mb-3.5 flex flex-wrap items-center justify-between gap-3`}
+                >
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: fColor.dot }}
+                      />
+                      <h2 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                        {activeFolder.name}
+                      </h2>
+                      <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                        {folderCourses.length} kelas · {totalDone}/{totalItems} materi ({folderPct}%)
+                      </span>
+                      {lockedCount > 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-semibold text-[var(--amber)]">
+                          <Lock className="w-2.5 h-2.5" />
+                          <span>{lockedCount} menunggu prasyarat</span>
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="w-full max-w-sm h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{ width: `${folderPct}%`, backgroundColor: fColor.dot }}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFolderModalState({ open: true, editing: activeFolder })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3 text-[var(--amber)]" />
+                      <span>Edit / Pilih Kelas</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = deleteLearnFolder(folders, activeFolder.id);
+                        setActiveFolderId("all");
+                        void persistFolders(next, `Folder "${activeFolder.name}" dihapus.`);
+                      }}
+                      title="Hapus folder (kelas tidak ikut terhapus)"
+                      aria-label={`Hapus folder ${activeFolder.name}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[var(--coral-tint)] border border-[var(--coral-border)] text-[11px] font-semibold text-[var(--coral)] cursor-pointer hover:opacity-90"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span className="hidden sm:inline">Hapus</span>
+                    </button>
+                  </div>
+                </section>
+              );
+            })() : null}
+
             {/* Category Filter Pills + View Switcher (Card / List / Gallery / Grup) */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
               <ScrollTabs
@@ -2753,28 +3206,43 @@ export function LearnStudioClient({
                 title={
                   catalogItems.length === 0
                     ? "Belum ada kursus di ciel-learn"
-                    : "Tidak ada kelas yang cocok"
+                    : activeFolder && activeFolder.courseSlugs.length === 0
+                      ? `Folder "${activeFolder.name}" masih kosong`
+                      : "Tidak ada kelas yang cocok"
                 }
                 description={
                   catalogItems.length === 0
                     ? "Tambahkan manifest kursus di D:\\PERSONAL PROJECT\\ciel-learn atau klik + Generate Kursus AI."
-                    : "Coba ubah kata kunci pencarian atau pilih filter kategori Semua."
+                    : activeFolder && activeFolder.courseSlugs.length === 0
+                      ? "Tambahkan beberapa kelas ke folder ini supaya mudah dipantau bersama."
+                      : "Coba ubah kata kunci pencarian, folder, atau pilih filter kategori Semua."
                 }
-                actionLabel={catalogItems.length === 0 ? "+ Generate Kursus AI" : "Reset Filter"}
+                actionLabel={
+                  catalogItems.length === 0
+                    ? "+ Generate Kursus AI"
+                    : activeFolder && activeFolder.courseSlugs.length === 0
+                      ? "+ Pilih Kelas untuk Folder Ini"
+                      : "Reset Filter"
+                }
                 onAction={() => {
                   if (catalogItems.length === 0) {
                     setGenModalOpen(true);
+                  } else if (activeFolder && activeFolder.courseSlugs.length === 0) {
+                    setFolderModalState({ open: true, editing: activeFolder });
                   } else {
                     setCatalogSearch("");
                     setActiveCategory("Semua");
+                    setActiveFolderId("all");
                   }
                 }}
               />
             ) : (
               <>
                 {/* Hero Featured Course Card (compact strip in List mode, full hero in Card/Gallery/Grup) */}
-                {featured && featuredProg ? (
-                  catalogView === "list" ? (
+                {featured && featuredProg ? (() => {
+                  const featuredPrereq = prereqBySlug[featured.slug];
+                  const featuredLocked = Boolean(featuredPrereq?.locked);
+                  return catalogView === "list" ? (
                     <section className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] px-3.5 py-2.5 mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <span className="px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-mono font-bold text-[var(--amber)] shrink-0">
@@ -2783,17 +3251,25 @@ export function LearnStudioClient({
                         <span className="text-xs font-bold text-[var(--text-primary)] truncate">
                           {featured.title}
                         </span>
-                        <span className="hidden sm:inline text-[11px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
-                          ({featuredProg.done}/{featuredProg.total} · {featuredProg.pct}%)
-                        </span>
+                        {featuredLocked ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--amber-border)] text-[10px] font-semibold text-[var(--amber)] shrink-0">
+                            <Lock className="w-2.5 h-2.5" />
+                            <span>Terkunci</span>
+                          </span>
+                        ) : (
+                          <span className="hidden sm:inline text-[11px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
+                            ({featuredProg.done}/{featuredProg.total} · {featuredProg.pct}%)
+                          </span>
+                        )}
                       </div>
                       <button
                         type="button"
-                        onClick={() => setActiveSlug(featured.slug)}
+                        onClick={() => handleOpenCourse(featured)}
                         className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[11px] font-bold cursor-pointer hover:opacity-95 active:scale-[0.97] shrink-0"
                       >
-                        <span>Lanjut</span>
-                        <ArrowRight className="w-3 h-3" />
+                        {featuredLocked ? <Lock className="w-3 h-3" /> : null}
+                        <span>{featuredLocked ? "Prasyarat" : "Lanjut"}</span>
+                        {!featuredLocked ? <ArrowRight className="w-3 h-3" /> : null}
                       </button>
                     </section>
                   ) : (
@@ -2803,10 +3279,18 @@ export function LearnStudioClient({
                       </div>
 
                       <div className="flex-1 min-w-0 w-full space-y-1.5">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
-                          <span>DUE TERDEKAT · {featured.dueDate}</span>
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--amber)]" />
+                            <span>DUE TERDEKAT · {featured.dueDate}</span>
+                          </span>
+                          {featuredLocked ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-semibold text-[var(--amber)]">
+                              <Lock className="w-2.5 h-2.5" />
+                              <span>Prasyarat Wajib</span>
+                            </span>
+                          ) : null}
+                        </div>
 
                         <h2 className="text-base font-bold text-[var(--text-primary)] truncate">
                           {featured.title}
@@ -2831,15 +3315,16 @@ export function LearnStudioClient({
 
                       <button
                         type="button"
-                        onClick={() => setActiveSlug(featured.slug)}
+                        onClick={() => handleOpenCourse(featured)}
                         className="shrink-0 w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 active:scale-[0.98] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)]"
                       >
-                        <span>Lanjut Baca</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        {featuredLocked ? <Lock className="w-3.5 h-3.5" /> : null}
+                        <span>{featuredLocked ? "Lihat Prasyarat" : "Lanjut Baca"}</span>
+                        {!featuredLocked ? <ArrowRight className="w-3.5 h-3.5" /> : null}
                       </button>
                     </section>
-                  )
-                ) : null}
+                  );
+                })() : null}
 
                 {catalogView === "list" ? (
                   /* LIST VIEW: Compact high-density scannable rows */
@@ -2847,16 +3332,33 @@ export function LearnStudioClient({
                     {filteredCatalog.map((c) => {
                       const prog = getCourseProgress(c, completedByCourse);
                       const catLabel = formatCategoryLabel(c.category);
+                      const prereq = prereqBySlug[c.slug];
+                      const isLocked = Boolean(prereq?.locked);
+                      const cFolders = getFoldersForCourse(folders, c.slug);
                       return (
-                        <button
+                        <div
                           key={c.slug}
-                          type="button"
-                          onClick={() => setActiveSlug(c.slug)}
-                          className="w-full px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left hover:bg-[var(--inset)]/70 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--amber)]"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleOpenCourse(c)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleOpenCourse(c);
+                            }
+                          }}
+                          className={`w-full px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left hover:bg-[var(--inset)]/70 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--amber)] ${
+                            isLocked ? "opacity-85" : ""
+                          }`}
                         >
                           <div className="flex items-center gap-3 min-w-0 flex-1">
                             <div className="hidden sm:block w-14 h-10 rounded-lg relative bg-[var(--inset)] border border-[var(--border-subtle)] overflow-hidden shrink-0">
                               <CourseCoverVisual course={c} />
+                              {isLocked ? (
+                                <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
+                                  <Lock className="w-3.5 h-3.5 text-[var(--amber)]" />
+                                </div>
+                              ) : null}
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-1.5">
@@ -2866,6 +3368,34 @@ export function LearnStudioClient({
                                 <span className="px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-secondary)] shrink-0">
                                   {catLabel}
                                 </span>
+                                {isLocked ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-semibold text-[var(--amber)] shrink-0">
+                                    <Lock className="w-2.5 h-2.5" />
+                                    <span>Terkunci</span>
+                                  </span>
+                                ) : prereq?.mode === "soft" && !prereq.satisfied ? (
+                                  <span className="px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[10px] text-[var(--text-muted)] shrink-0">
+                                    Disarankan urut
+                                  </span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAssignCourseSlug(c.slug);
+                                  }}
+                                  title="Atur folder kelas ini"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] hover:border-[var(--amber-border)] text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
+                                >
+                                  <Folder className="w-2.5 h-2.5" />
+                                  <span>
+                                    {cFolders.length === 0
+                                      ? "+ Folder"
+                                      : cFolders.length === 1
+                                        ? cFolders[0].name
+                                        : `${cFolders[0].name} +${cFolders.length - 1}`}
+                                  </span>
+                                </button>
                               </div>
                               <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
                                 {c.subtitle}
@@ -2911,7 +3441,7 @@ export function LearnStudioClient({
                               aria-hidden="true"
                             />
                           </div>
-                        </button>
+                        </div>
                       );
                     })}
                   </div>
@@ -2921,12 +3451,24 @@ export function LearnStudioClient({
                     {filteredCatalog.map((c) => {
                       const prog = getCourseProgress(c, completedByCourse);
                       const catLabel = formatCategoryLabel(c.category);
+                      const prereq = prereqBySlug[c.slug];
+                      const isLocked = Boolean(prereq?.locked);
+                      const cFolders = getFoldersForCourse(folders, c.slug);
                       return (
-                        <button
+                        <div
                           key={c.slug}
-                          type="button"
-                          onClick={() => setActiveSlug(c.slug)}
-                          className="group rounded-[1.5rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] overflow-hidden text-left cursor-pointer transition-colors active:scale-[0.99] shadow-[var(--shadow-card)] flex flex-col focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleOpenCourse(c)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleOpenCourse(c);
+                            }
+                          }}
+                          className={`group rounded-[1.5rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] overflow-hidden text-left cursor-pointer transition-colors active:scale-[0.99] shadow-[var(--shadow-card)] flex flex-col focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                            isLocked ? "opacity-90" : ""
+                          }`}
                         >
                           <div className="h-44 w-full relative bg-[var(--inset)] border-b border-[var(--border-subtle)] overflow-hidden">
                             <CourseCoverVisual course={c} />
@@ -2936,12 +3478,23 @@ export function LearnStudioClient({
                             </span>
                             <span
                               className={`absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[var(--surface)]/90 backdrop-blur-xs border text-[10.5px] font-mono ${
-                                c.voiceDrillNextPhase
-                                  ? "border-[var(--border-default)] text-[var(--text-secondary)]"
-                                  : "border-[var(--amber-border)] text-[var(--amber)]"
+                                isLocked
+                                  ? "border-[var(--amber)] text-[var(--amber)] inline-flex items-center gap-1"
+                                  : c.voiceDrillNextPhase
+                                    ? "border-[var(--border-default)] text-[var(--text-secondary)]"
+                                    : "border-[var(--amber-border)] text-[var(--amber)]"
                               }`}
                             >
-                              {c.voiceDrillNextPhase ? "Next Phase" : `Due: ${c.dueDate}`}
+                              {isLocked ? (
+                                <>
+                                  <Lock className="w-2.5 h-2.5" />
+                                  <span>Terkunci</span>
+                                </>
+                              ) : c.voiceDrillNextPhase ? (
+                                "Next Phase"
+                              ) : (
+                                `Due: ${c.dueDate}`
+                              )}
                             </span>
                             <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-[10.5px] font-mono text-white/95">
                               <span className="px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-xs">
@@ -2961,6 +3514,30 @@ export function LearnStudioClient({
                               <p className="text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
                                 {c.subtitle}
                               </p>
+                              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAssignCourseSlug(c.slug);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] hover:border-[var(--amber-border)] text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                                >
+                                  <Folder className="w-2.5 h-2.5" />
+                                  <span>
+                                    {cFolders.length === 0
+                                      ? "+ Folder"
+                                      : cFolders.length === 1
+                                        ? cFolders[0].name
+                                        : `${cFolders[0].name} +${cFolders.length - 1}`}
+                                  </span>
+                                </button>
+                                {prereq?.mode === "soft" && !prereq.satisfied ? (
+                                  <span className="px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[10px] text-[var(--text-muted)]">
+                                    Disarankan urut
+                                  </span>
+                                ) : null}
+                              </div>
                             </div>
 
                             <div className="space-y-1.5 pt-1 border-t border-[var(--border-subtle)]">
@@ -2979,85 +3556,178 @@ export function LearnStudioClient({
                               </div>
                             </div>
                           </div>
-                        </button>
+                        </div>
                       );
                     })}
                   </div>
                 ) : catalogView === "board" ? (
-                  /* GROUPED VIEW: Organized by category */
+                  /* GROUPED VIEW: By Folder or By Category */
                   <div className="space-y-5">
-                    {(["Tech", "Finance", "Language", "Custom"] as const)
-                      .map((groupName) => ({
-                        groupName,
-                        items: filteredCatalog.filter(
-                          (c) => formatCategoryLabel(c.category) === groupName
-                        ),
-                      }))
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[var(--text-muted)]">
+                        Pengelompokan tampilan grup:
+                      </span>
+                      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-[11px]">
+                        {(
+                          [
+                            { id: "folder", label: "Folder" },
+                            { id: "category", label: "Kategori" },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setBoardGroupBy(opt.id)}
+                            className={`px-2.5 py-1 rounded-full cursor-pointer transition-colors ${
+                              boardGroupBy === opt.id
+                                ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
+                                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {(boardGroupBy === "folder"
+                      ? [
+                          ...folders.map((f) => ({
+                            key: f.id,
+                            groupName: f.name,
+                            folder: f,
+                            items: filteredCatalog.filter((c) => f.courseSlugs.includes(c.slug)),
+                          })),
+                          {
+                            key: "unassigned",
+                            groupName: "Tanpa Folder",
+                            folder: null as LearnFolder | null,
+                            items: filteredCatalog.filter((c) => unassignedSlugs.includes(c.slug)),
+                          },
+                        ]
+                      : (["Tech", "Finance", "Language", "Custom"] as const).map((groupName) => ({
+                          key: groupName,
+                          groupName,
+                          folder: null as LearnFolder | null,
+                          items: filteredCatalog.filter(
+                            (c) => formatCategoryLabel(c.category) === groupName
+                          ),
+                        }))
+                    )
                       .filter((g) => g.items.length > 0)
-                      .map((group) => (
-                        <section key={group.groupName} className="space-y-2.5">
-                          <div className="flex items-center justify-between gap-2 px-1">
-                            <div className="flex items-center gap-2">
-                              <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                                {group.groupName}
-                              </h3>
-                              <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-[10.5px] font-mono tabular-nums text-[var(--text-muted)]">
-                                {group.items.length} kursus
-                              </span>
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                            {group.items.map((c) => {
-                              const prog = getCourseProgress(c, completedByCourse);
-                              return (
+                      .map((group) => {
+                        const fColor = group.folder ? getFolderColorStyle(group.folder.color) : null;
+                        return (
+                          <section key={group.key} className="space-y-2.5">
+                            <div className="flex items-center justify-between gap-2 px-1">
+                              <div className="flex items-center gap-2 min-w-0">
+                                {fColor ? (
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                                    style={{ backgroundColor: fColor.dot }}
+                                  />
+                                ) : null}
+                                <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                                  {group.groupName}
+                                </h3>
+                                <span className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-[10.5px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
+                                  {group.items.length} kursus
+                                </span>
+                              </div>
+                              {group.folder ? (
                                 <button
-                                  key={c.slug}
                                   type="button"
-                                  onClick={() => setActiveSlug(c.slug)}
-                                  className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] p-3.5 text-left cursor-pointer transition-colors active:scale-[0.99] flex flex-col justify-between gap-3 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                                  onClick={() =>
+                                    setFolderModalState({ open: true, editing: group.folder })
+                                  }
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber-border)] text-[10.5px] font-semibold text-[var(--text-secondary)] cursor-pointer shrink-0"
                                 >
-                                  <div className="space-y-1">
-                                    <div className="flex items-center justify-between gap-2">
-                                      <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                                        {c.level} · ~{c.estimatedHours}j
-                                      </span>
-                                      <span
-                                        className={`text-[10px] font-mono ${
-                                          c.voiceDrillNextPhase
-                                            ? "text-[var(--text-secondary)]"
-                                            : "text-[var(--amber)]"
-                                        }`}
-                                      >
-                                        {c.voiceDrillNextPhase ? "Next Phase" : c.dueDate}
-                                      </span>
-                                    </div>
-                                    <h4 className="text-sm font-bold text-[var(--text-primary)] line-clamp-1">
-                                      {c.title}
-                                    </h4>
-                                    <p className="text-[11px] text-[var(--text-muted)] line-clamp-1">
-                                      {c.subtitle}
-                                    </p>
-                                  </div>
-                                  <div className="space-y-1">
-                                    <div className="flex items-center justify-between text-[10.5px] font-mono tabular-nums text-[var(--text-muted)]">
-                                      <span>
-                                        {prog.done}/{prog.total} Materi
-                                      </span>
-                                      <span>{prog.pct}%</span>
-                                    </div>
-                                    <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                                      <div
-                                        className="h-full rounded-full bg-[var(--amber)]"
-                                        style={{ width: `${prog.pct}%` }}
-                                      />
-                                    </div>
-                                  </div>
+                                  <Pencil className="w-2.5 h-2.5" />
+                                  <span>Edit</span>
                                 </button>
-                              );
-                            })}
-                          </div>
-                        </section>
-                      ))}
+                              ) : null}
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                              {group.items.map((c) => {
+                                const prog = getCourseProgress(c, completedByCourse);
+                                const prereq = prereqBySlug[c.slug];
+                                const isLocked = Boolean(prereq?.locked);
+                                return (
+                                  <div
+                                    key={c.slug}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => handleOpenCourse(c)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        handleOpenCourse(c);
+                                      }
+                                    }}
+                                    className={`rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] p-3.5 text-left cursor-pointer transition-colors active:scale-[0.99] flex flex-col justify-between gap-3 focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                                      isLocked ? "opacity-85" : ""
+                                    }`}
+                                  >
+                                    <div className="space-y-1">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                                          {c.level} · ~{c.estimatedHours}j
+                                        </span>
+                                        {isLocked ? (
+                                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--amber)]">
+                                            <Lock className="w-2.5 h-2.5" />
+                                            <span>Terkunci</span>
+                                          </span>
+                                        ) : (
+                                          <span
+                                            className={`text-[10px] font-mono ${
+                                              c.voiceDrillNextPhase
+                                                ? "text-[var(--text-secondary)]"
+                                                : "text-[var(--amber)]"
+                                            }`}
+                                          >
+                                            {c.voiceDrillNextPhase ? "Next Phase" : c.dueDate}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <h4 className="text-sm font-bold text-[var(--text-primary)] line-clamp-1">
+                                        {c.title}
+                                      </h4>
+                                      <p className="text-[11px] text-[var(--text-muted)] line-clamp-1">
+                                        {c.subtitle}
+                                      </p>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                      <div className="flex items-center justify-between text-[10.5px] font-mono tabular-nums text-[var(--text-muted)]">
+                                        <span>
+                                          {prog.done}/{prog.total} Materi
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setAssignCourseSlug(c.slug);
+                                          }}
+                                          className="inline-flex items-center gap-1 text-[10px] text-[var(--text-muted)] hover:text-[var(--amber)] cursor-pointer"
+                                        >
+                                          <Folder className="w-2.5 h-2.5" />
+                                          <span>Atur</span>
+                                        </button>
+                                      </div>
+                                      <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
+                                        <div
+                                          className="h-full rounded-full bg-[var(--amber)]"
+                                          style={{ width: `${prog.pct}%` }}
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </section>
+                        );
+                      })}
                   </div>
                 ) : (
                   /* CARD VIEW (Default): Compact, text-first Notion-style cards without banner clutter */
@@ -3065,12 +3735,24 @@ export function LearnStudioClient({
                     {filteredCatalog.map((c) => {
                       const prog = getCourseProgress(c, completedByCourse);
                       const catLabel = formatCategoryLabel(c.category);
+                      const prereq = prereqBySlug[c.slug];
+                      const isLocked = Boolean(prereq?.locked);
+                      const cFolders = getFoldersForCourse(folders, c.slug);
                       return (
-                        <button
+                        <div
                           key={c.slug}
-                          type="button"
-                          onClick={() => setActiveSlug(c.slug)}
-                          className="group rounded-[1.25rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] p-4 sm:p-5 text-left cursor-pointer transition-colors shadow-[var(--shadow-card)] flex flex-col justify-between gap-3.5 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleOpenCourse(c)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleOpenCourse(c);
+                            }
+                          }}
+                          className={`group rounded-[1.25rem] bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--amber)] p-4 sm:p-5 text-left cursor-pointer transition-colors shadow-[var(--shadow-card)] flex flex-col justify-between gap-3.5 focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                            isLocked ? "opacity-90" : ""
+                          }`}
                         >
                           <div className="space-y-2.5 w-full">
                             <div className="flex items-center justify-between gap-2">
@@ -3090,12 +3772,23 @@ export function LearnStudioClient({
                               </span>
                               <span
                                 className={`px-2 py-0.5 rounded-full border text-[10px] font-mono ${
-                                  c.voiceDrillNextPhase
-                                    ? "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)]"
-                                    : "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)]"
+                                  isLocked
+                                    ? "bg-[var(--amber-tint)] border-[var(--amber)] text-[var(--amber)] inline-flex items-center gap-1 font-semibold"
+                                    : c.voiceDrillNextPhase
+                                      ? "bg-[var(--inset)] border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                                      : "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)]"
                                 }`}
                               >
-                                {c.voiceDrillNextPhase ? "Next Phase" : `Due: ${c.dueDate}`}
+                                {isLocked ? (
+                                  <>
+                                    <Lock className="w-2.5 h-2.5" />
+                                    <span>Terkunci</span>
+                                  </>
+                                ) : c.voiceDrillNextPhase ? (
+                                  "Next Phase"
+                                ) : (
+                                  `Due: ${c.dueDate}`
+                                )}
                               </span>
                             </div>
 
@@ -3106,6 +3799,32 @@ export function LearnStudioClient({
                               <p className="text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
                                 {c.subtitle}
                               </p>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setAssignCourseSlug(c.slug);
+                                }}
+                                title="Atur folder kelas ini"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] hover:border-[var(--amber-border)] text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+                              >
+                                <Folder className="w-2.5 h-2.5 shrink-0" />
+                                <span className="truncate max-w-[140px]">
+                                  {cFolders.length === 0
+                                    ? "+ Folder"
+                                    : cFolders.length === 1
+                                      ? cFolders[0].name
+                                      : `${cFolders[0].name} +${cFolders.length - 1}`}
+                                </span>
+                              </button>
+                              {prereq?.mode === "soft" && !prereq.satisfied ? (
+                                <span className="px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[10px] text-[var(--text-muted)]">
+                                  Disarankan urut
+                                </span>
+                              ) : null}
                             </div>
                           </div>
 
@@ -3125,7 +3844,7 @@ export function LearnStudioClient({
                               />
                             </div>
                           </div>
-                        </button>
+                        </div>
                       );
                     })}
                   </div>
@@ -3541,6 +4260,90 @@ export function LearnStudioClient({
             </div>
           </div>
         ) : null}
+        {/* Folder Editor Modal */}
+        {folderModalState.open ? (
+          <FolderEditorModal
+            folder={folderModalState.editing}
+            catalogItems={catalogItems}
+            onSave={(input: {
+              id?: string;
+              name: string;
+              color: LearnFolderColor;
+              courseSlugs: string[];
+            }) => {
+              const next = upsertLearnFolder(folders, input);
+              setFolderModalState({ open: false, editing: null });
+              void persistFolders(
+                next,
+                input.id
+                  ? `Folder "${input.name}" diperbarui.`
+                  : `Folder "${input.name}" dibuat.`
+              );
+            }}
+            onDelete={(folderId) => {
+              const target = folders.find((f) => f.id === folderId);
+              const next = deleteLearnFolder(folders, folderId);
+              if (activeFolderId === folderId) setActiveFolderId("all");
+              setFolderModalState({ open: false, editing: null });
+              void persistFolders(
+                next,
+                target ? `Folder "${target.name}" dihapus.` : "Folder dihapus."
+              );
+            }}
+            onClose={() => setFolderModalState({ open: false, editing: null })}
+          />
+        ) : null}
+
+        {/* Quick Assign Folder Modal */}
+        {assignCourseSlug && catalogBySlug.get(assignCourseSlug) ? (
+          <QuickAssignFolderModal
+            course={catalogBySlug.get(assignCourseSlug)!}
+            folders={folders}
+            onToggleFolder={(folderId, slug) => {
+              const next = toggleCourseInFolder(folders, folderId, slug);
+              void persistFolders(next);
+            }}
+            onQuickCreateFolder={(name, slug) => {
+              const next = upsertLearnFolder(folders, {
+                name,
+                color: "amber",
+                courseSlugs: [slug],
+              });
+              void persistFolders(next, `Folder "${name}" dibuat & kelas dimasukkan.`);
+            }}
+            onClose={() => setAssignCourseSlug(null)}
+          />
+        ) : null}
+
+        {/* Locked Prerequisite Modal (Catalog Click) */}
+        {lockedGateCourse && prereqBySlug[lockedGateCourse.slug] ? (
+          <PrerequisiteGateView
+            variant="modal"
+            courseTitle={lockedGateCourse.title}
+            evaluation={prereqBySlug[lockedGateCourse.slug]}
+            onJumpToCourse={handleJumpToCourse}
+            onClose={() => setLockedGateCourse(null)}
+          />
+        ) : null}
+      </CielShell>
+    );
+  }
+
+  // LEVEL 2: HARD PREREQUISITE LOCK (Direct Deep Link Protection)
+  if (activePrereq?.locked) {
+    return (
+      <CielShell>
+        <PrerequisiteGateView
+          variant="page"
+          courseTitle={activeCatalogEntry?.title || course?.title || activeSlug}
+          evaluation={activePrereq}
+          onJumpToCourse={handleJumpToCourse}
+          onClose={() => {
+            setActiveSlug("");
+            setCourse(null);
+            setCourseError("");
+          }}
+        />
       </CielShell>
     );
   }
@@ -3844,19 +4647,35 @@ export function LearnStudioClient({
                         {visibleItems.map((item) => {
                           const selected = activeItem?.id === item.id;
                           const isCompleted = completedSet.has(item.id);
+                          const isLockedItem = Boolean(itemGates[item.id]?.locked);
+                          const isPretestItem = item.quizRole === "pretest";
 
                           return (
                             <button
                               key={item.id}
                               type="button"
                               onClick={() => {
+                                if (isLockedItem && itemGates[item.id]?.blockedByItemId) {
+                                  const blockerId = itemGates[item.id].blockedByItemId!;
+                                  const blocker = flatItems.find((fi) => fi.id === blockerId);
+                                  showCielToast({
+                                    message: `Luluskan "${blocker?.title || `Pre-Test ${blockerId}`}" terlebih dulu.`,
+                                    tone: "amber",
+                                  });
+                                  if (blocker) {
+                                    loadCourse(course.slug, blocker.file, blocker.id);
+                                  }
+                                  return;
+                                }
                                 loadCourse(course.slug, item.file, item.id);
                                 setMobileSyllabusOpen(false);
                               }}
                               className={`w-full text-left rounded-xl px-3 py-2.5 text-xs cursor-pointer flex items-center gap-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
                                 selected
                                   ? "bg-[var(--amber)] text-[var(--amber-ink)] font-bold"
-                                  : "hover:bg-[var(--inset)] text-[var(--text-secondary)]"
+                                  : isLockedItem
+                                    ? "opacity-55 hover:bg-[var(--inset)]/60 text-[var(--text-muted)]"
+                                    : "hover:bg-[var(--inset)] text-[var(--text-secondary)]"
                               }`}
                             >
                               {isCompleted ? (
@@ -3866,6 +4685,11 @@ export function LearnStudioClient({
                                 >
                                   <Check className="w-2.5 h-2.5 stroke-[3]" />
                                 </span>
+                              ) : isLockedItem ? (
+                                <Lock
+                                  aria-label="Terkunci"
+                                  className="w-3.5 h-3.5 shrink-0 text-[var(--amber)]"
+                                />
                               ) : (
                                 <Circle
                                   className={`w-3.5 h-3.5 shrink-0 ${
@@ -3877,13 +4701,26 @@ export function LearnStudioClient({
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate">{item.title}</span>
                                 <span
-                                  className={`block text-[10px] font-mono ${
+                                  className={`flex items-center gap-1.5 text-[10px] font-mono ${
                                     selected
-                                      ? "opacity-80"
+                                      ? "opacity-85"
                                       : "text-[var(--text-muted)]"
                                   }`}
                                 >
-                                  {item.id} · {item.type}
+                                  <span>
+                                    {item.id} · {item.type}
+                                  </span>
+                                  {isPretestItem ? (
+                                    <span
+                                      className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold uppercase ${
+                                        selected
+                                          ? "bg-black/15 text-[var(--amber-ink)]"
+                                          : "bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)]"
+                                      }`}
+                                    >
+                                      {item.gatesFollowing ? "Pre-Test Wajib" : "Pre-Test"}
+                                    </span>
+                                  ) : null}
                                 </span>
                               </span>
                             </button>
@@ -3914,6 +4751,46 @@ export function LearnStudioClient({
 
         {/* Center Article + Optional Bottom Notes Drawer */}
         <div className={`${centerSpan} space-y-4`}>
+          {activePrereq?.mode === "soft" &&
+          !activePrereq.satisfied &&
+          !softPrereqDismissed[course.slug] ? (
+            <div className="rounded-2xl bg-[var(--amber-tint)]/60 border border-[var(--amber-border)] px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="space-y-0.5 min-w-0 flex-1">
+                <div className="text-xs font-bold text-[var(--amber)]">
+                  Rekomendasi Urutan Belajar
+                </div>
+                <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed">
+                  {activePrereq.summary ||
+                    `Disarankan menyelesaikan "${activePrereq.prereqCourseTitle}" terlebih dulu sebelum melanjutkan.`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {activePrereq.prereqCourseSlug ? (
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToCourse(activePrereq.prereqCourseSlug!)}
+                    className="px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--amber-border)] text-[11px] font-semibold text-[var(--amber)] hover:bg-[var(--amber-tint)] cursor-pointer"
+                  >
+                    Buka Prasyarat
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSoftPrereqDismissed((prev) => ({
+                      ...prev,
+                      [course.slug]: true,
+                    }))
+                  }
+                  aria-label="Tutup saran urutan"
+                  className="p-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           <article className="min-h-[380px] rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-5 sm:p-6 md:p-8 space-y-6 shadow-[var(--shadow-card)]">
             {loadingCourse ? (
               <div className="space-y-3 py-4">
@@ -3938,32 +4815,56 @@ export function LearnStudioClient({
                   Coba Lagi
                 </button>
               </div>
-            ) : parsedQuiz ? (
+            ) : parsedQuiz ? (() => {
+              const isPretest =
+                activeItem?.quizRole === "pretest" || parsedQuiz.quizRole === "pretest";
+              const isGatingPretest = Boolean(isPretest && activeItem?.gatesFollowing);
+              const reviewSlug = activeItem?.reviewCourseSlug;
+              const reviewTitle = reviewSlug
+                ? catalogBySlug.get(reviewSlug)?.title || reviewSlug
+                : null;
+              const canJumpNext = Boolean(
+                nextItem && !itemGates[nextItem.id]?.locked
+              );
+
+              return (
               /* QUIZ VIEW (22_Learn_Quiz_Aturan_Riwayat.png) */
               <div className="space-y-5">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h1 className="text-base md:text-lg font-bold text-[var(--text-primary)]">
-                      Aturan &amp; Simulasi Kuis
+                      {isGatingPretest
+                        ? "Pre-Test Wajib: Recall Materi Sebelumnya"
+                        : isPretest
+                          ? "Pre-Test Diagnostik Awal"
+                          : "Aturan & Simulasi Kuis"}
                     </h1>
                     <span className="px-2.5 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[10px] font-mono text-[var(--text-muted)]">
                       {parsedQuiz.title}
                     </span>
                   </div>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Syarat nilai kelulusan: {parsedQuiz.passingScore}% · Durasi ujian:{" "}
+                    Syarat nilai kelulusan: {parsedQuiz.passingScore}% · Durasi:{" "}
                     {Math.max(1, Math.round((parsedQuiz.durationSeconds || 300) / 60))} menit · Cooldown ulang:{" "}
                     {Math.max(1, Math.round((parsedQuiz.cooldownSeconds || 60) / 60))} menit.
                   </p>
                 </div>
 
-                {/* Rekomendasi Perangkat callout */}
+                {/* Rekomendasi / Tujuan callout */}
                 <div className="border-l-2 border-[var(--amber)] pl-3.5 pr-3 py-2 bg-[var(--amber-tint)]/35 rounded-r-xl space-y-0.5">
                   <div className="text-xs font-bold text-[var(--text-primary)]">
-                    Rekomendasi Perangkat:
+                    {isGatingPretest
+                      ? "Tujuan Recall Gate:"
+                      : isPretest
+                        ? "Tujuan Diagnostik Awal:"
+                        : "Rekomendasi Perangkat:"}
                   </div>
                   <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                    Semua soal interaktif dan cuplikan kode sudah dioptimalkan untuk layar desktop maupun Mobile PWA.
+                    {isGatingPretest
+                      ? `Materi 1.1 ke atas akan terbuka otomatis setelah kamu lulus Pre-Test ini minimal ${parsedQuiz.passingScore}% agar konsep fondasi tetap nempel.`
+                      : isPretest
+                        ? "Pre-Test ini bersifat non-blocking untuk memetakan pemahaman awalmu sebelum membaca modul. Kamu bebas mengerjakan sekarang atau melewati ke materi pertama."
+                        : "Semua soal interaktif dan cuplikan kode sudah dioptimalkan untuk layar desktop maupun Mobile PWA."}
                   </p>
                 </div>
 
@@ -3973,7 +4874,11 @@ export function LearnStudioClient({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="space-y-1">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] text-[10px] font-mono uppercase font-semibold">
-                          Siap Ujian
+                          {isGatingPretest
+                            ? "Wajib Sebelum Materi 1.1"
+                            : isPretest
+                              ? "Diagnostik · Opsional"
+                              : "Siap Ujian"}
                         </span>
                         <h2 className="text-sm md:text-base font-bold text-[var(--text-primary)]">
                           {parsedQuiz.title}
@@ -3989,9 +4894,11 @@ export function LearnStudioClient({
                     </div>
 
                     <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                      Timer ujian baru berjalan setelah kamu menekan tombol{" "}
-                      <strong className="text-[var(--text-primary)]">Mulai Kuis</strong> di bawah.
-                      Target skor kelulusan minimum adalah{" "}
+                      Timer baru berjalan setelah kamu menekan{" "}
+                      <strong className="text-[var(--text-primary)]">
+                        {isPretest ? "Mulai Pre-Test" : "Mulai Kuis Sekarang"}
+                      </strong>
+                      . Target skor kelulusan minimum adalah{" "}
                       <strong className="text-[var(--sage)]">{parsedQuiz.passingScore}%</strong>.
                     </p>
 
@@ -4008,8 +4915,32 @@ export function LearnStudioClient({
                         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer hover:opacity-95 shadow-sm focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
                       >
                         <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>Mulai Kuis Sekarang</span>
+                        <span>{isPretest ? "Mulai Pre-Test Sekarang" : "Mulai Kuis Sekarang"}</span>
                       </button>
+
+                      {isPretest && !isGatingPretest && nextItem ? (
+                        <button
+                          type="button"
+                          onClick={() => loadCourse(course.slug, nextItem.file, nextItem.id)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                        >
+                          <span>Lewati ke Materi {nextItem.id}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      ) : null}
+
+                      {isPretest && reviewSlug ? (
+                        <button
+                          type="button"
+                          onClick={() => handleJumpToCourse(reviewSlug)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                        >
+                          <BookOpen className="w-3.5 h-3.5 text-[var(--amber)]" />
+                          <span className="truncate max-w-[200px]">
+                            Review {reviewTitle}
+                          </span>
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 ) : parsedQuiz.questions[activeQuizIdx] ? (
@@ -4145,6 +5076,28 @@ export function LearnStudioClient({
                             }`}
                           >
                             <span>Soal Berikutnya</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        ) : null}
+
+                        {quizResult && !quizResult.passed && reviewSlug ? (
+                          <button
+                            type="button"
+                            onClick={() => handleJumpToCourse(reviewSlug)}
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                          >
+                            <BookOpen className="w-3.5 h-3.5 text-[var(--amber)]" />
+                            <span>Review Prasyarat</span>
+                          </button>
+                        ) : null}
+
+                        {quizResult?.passed && canJumpNext && nextItem ? (
+                          <button
+                            type="button"
+                            onClick={() => loadCourse(course.slug, nextItem.file, nextItem.id)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--sage)] text-[#15131A] text-xs font-bold cursor-pointer hover:opacity-95"
+                          >
+                            <span>Lanjut ke Materi Berikutnya</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         ) : null}
@@ -4289,7 +5242,8 @@ export function LearnStudioClient({
                   );
                 })()}
               </div>
-            ) : parsedLab ? (
+              );
+            })() : parsedLab ? (
               /* LAB VIEW (Hybrid Deterministic + Ciel AI Evaluator) */
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -4586,42 +5540,80 @@ export function LearnStudioClient({
 
               <div className="flex items-center gap-1.5">
                 {activeItem ? (
-                  <button
-                    type="button"
-                    disabled={togglingComplete || loadingCourse}
-                    aria-pressed={completedSet.has(activeItem.id)}
-                    onClick={handleToggleModuleComplete}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs cursor-pointer transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--sage)] ${
-                      completedSet.has(activeItem.id)
-                        ? "bg-[var(--sage)] border-[var(--sage)] text-[#15131A] font-bold"
-                        : "bg-[var(--sage-tint)] border-[var(--sage)] text-[var(--sage)] hover:bg-[var(--sage)]/20 font-semibold"
-                    }`}
-                  >
-                    {togglingComplete ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {completedSet.has(activeItem.id)
-                        ? "Sudah Selesai"
-                        : "Tandai Selesai"}
+                  activeItem.type === "quiz" && activeItem.gatesFollowing ? (
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold ${
+                        completedSet.has(activeItem.id) ||
+                        attempts.some(
+                          (a) =>
+                            a.quizId === activeItem.id &&
+                            (a.passed || a.scorePct >= (activeItem.passingScore ?? 75))
+                        )
+                          ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                          : "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)]"
+                      }`}
+                    >
+                      {completedSet.has(activeItem.id) ||
+                      attempts.some(
+                        (a) =>
+                          a.quizId === activeItem.id &&
+                          (a.passed || a.scorePct >= (activeItem.passingScore ?? 75))
+                      ) ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Pre-Test Lulus</span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Wajib Lulus {activeItem.passingScore ?? 75}%</span>
+                        </>
+                      )}
                     </span>
-                  </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={togglingComplete || loadingCourse}
+                      aria-pressed={completedSet.has(activeItem.id)}
+                      onClick={handleToggleModuleComplete}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs cursor-pointer transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--sage)] ${
+                        completedSet.has(activeItem.id)
+                          ? "bg-[var(--sage)] border-[var(--sage)] text-[#15131A] font-bold"
+                          : "bg-[var(--sage-tint)] border-[var(--sage)] text-[var(--sage)] hover:bg-[var(--sage)]/20 font-semibold"
+                      }`}
+                    >
+                      {togglingComplete ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {completedSet.has(activeItem.id)
+                          ? "Sudah Selesai"
+                          : "Tandai Selesai"}
+                      </span>
+                    </button>
+                  )
                 ) : null}
               </div>
 
               <button
                 type="button"
-                disabled={!nextItem}
+                disabled={!nextItem || Boolean(nextItem && itemGates[nextItem.id]?.locked)}
                 onClick={() =>
-                  nextItem && loadCourse(course.slug, nextItem.file, nextItem.id)
+                  nextItem &&
+                  !itemGates[nextItem.id]?.locked &&
+                  loadCourse(course.slug, nextItem.file, nextItem.id)
                 }
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
               >
                 <span className="hidden sm:inline">Selanjutnya</span>
                 <span className="sm:hidden">Next</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                {nextItem && itemGates[nextItem.id]?.locked ? (
+                  <Lock className="w-3 h-3" />
+                ) : (
+                  <ArrowRight className="w-3.5 h-3.5" />
+                )}
               </button>
             </div>
           </article>
