@@ -63,6 +63,7 @@ export function FinanceClient({ initialOverview, initialTheme }: FinanceClientPr
     const tabParam = sp.get("tab") as FinanceTab | null;
     const subParam = sp.get("subTab") as TabunganSubTab | null;
     const periodParam = sp.get("period") || "";
+    const walletParam = sp.get("wallet") || "";
     if (tabParam && ["beranda", "tabungan", "riwayat", "laporan", "atur"].includes(tabParam)) {
       setTab(tabParam);
     }
@@ -72,6 +73,9 @@ export function FinanceClient({ initialOverview, initialTheme }: FinanceClientPr
     if (periodParam) {
       setLaporanPeriodKey(periodParam);
       setRiwayatPeriodFilter(periodParam);
+    }
+    if (walletParam) {
+      setRiwayatWalletFilter(walletParam);
     }
   }, []);
 

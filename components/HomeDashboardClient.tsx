@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  Calendar,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -25,6 +26,7 @@ import { showCielToast } from "./CielToast";
 import { EmptyState } from "./EmptyState";
 import { MimikyuDatePicker } from "./MimikyuDatePicker";
 import { MiniRing, PaceRing } from "./PaceRing";
+import { formatRupiah } from "@/lib/finance";
 import {
   applyAndPersistStageView,
   readStoredLiveMotion,
@@ -162,6 +164,10 @@ function formatCompactK(amount: number): string {
     return `${sign}${Number.isInteger(k) ? k : k.toFixed(1)}k`;
   }
   return `${sign}${abs}`;
+}
+
+function formatCompactRp(amount: number): string {
+  return `${amount < 0 ? "-" : ""}Rp ${formatCompactK(Math.abs(amount))}`;
 }
 
 function formatDueShort(dueDate: string, todayIso: string): string {
@@ -306,7 +312,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
   const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [quickTab, setQuickTab] = useState<QuickTab>("kas");
   const [quickInput, setQuickInput] = useState("");
-  const [quickWallet, setQuickWallet] = useState("BNI (Harian)");
+  const [quickWallet, setQuickWallet] = useState("Auto / Default");
   const [quickTaskCat, setQuickTaskCat] = useState<TaskCategory>("Kantor");
   const [quickTaskDue, setQuickTaskDue] = useState("");
   const [quickHabitKind, setQuickHabitKind] = useState<HabitActionKind>("bab_clean");
@@ -530,6 +536,14 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
               byokGeminiKey,
             }),
           }).catch(() => {});
+          if (!data.isDemo) {
+            await fetch("/api/dashboard", { cache: "no-store" })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((fresh: DashboardSnapshot | null) => {
+                if (fresh?.finance) setData(fresh);
+              })
+              .catch(() => {});
+          }
         }
       } else if (quickModalOpen && quickTab === "kanban") {
         const res = await fetch("/api/tasks", {
@@ -571,6 +585,14 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
         };
         if (json.cielMessage?.body) setChatReply(`"${json.cielMessage.body}"`);
         if (json.softQuotaWarning) flash(json.softQuotaWarning);
+        if (!data.isDemo && ((quickModalOpen && quickTab === "kas") || !quickModalOpen)) {
+          await fetch("/api/dashboard", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((fresh: DashboardSnapshot | null) => {
+              if (fresh?.finance) setData(fresh);
+            })
+            .catch(() => {});
+        }
       }
       setChatInput("");
       setQuickInput("");
@@ -792,10 +814,44 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
   const sleepHours = Math.floor(data.habits.sleepMinutes / 60);
   const sleepMins = data.habits.sleepMinutes % 60;
   const baseDelta = data.calories.caloriesIn - data.calories.baselineTdee;
-  const netDebt = data.finance.debtsSummary.reduce((acc, d) => acc + d.amount, 0);
+  const netDebt =
+    data.finance.netDebtPosition ??
+    data.finance.debtsSummary.reduce((acc, d) => acc + d.amount, 0);
   const shortPayday = data.finance.paydayLabel
     .replace(/^Siklus\s+/i, "")
     .replace(/^tgl\s+/i, "Tgl ");
+  const isFinanceOverbudget = data.finance.safeToSpendDaily < 0;
+  const financeDailyExceeded =
+    isFinanceOverbudget ||
+    (data.finance.dailyQuota > 0 &&
+      data.finance.spentToday > data.finance.dailyQuota);
+  const financeRingStroke = financeDailyExceeded
+    ? "var(--coral)"
+    : data.finance.usedPct >= 75
+      ? "var(--amber)"
+      : "var(--sage)";
+  const topWallets = (data.finance.walletsPreview || []).slice(0, 3);
+  const unlockedWalletNames = (data.finance.walletsPreview || [])
+    .filter((w) => !w.locked && w.role !== "emergency")
+    .map((w) => w.name);
+  const quickLogWalletOptions = [
+    "Auto / Default",
+    ...(unlockedWalletNames.length > 0
+      ? unlockedWalletNames
+      : ["BNI (Harian)", "Saqu Utama", "ShopeePay", "SPayLater"]),
+  ];
+  const financeCountdownLabel =
+    typeof data.finance.daysRemaining === "number" &&
+    typeof data.finance.paydayDate === "number"
+      ? `${data.finance.daysRemaining}h ke gajian (tgl ${data.finance.paydayDate})`
+      : `Diablo · ${shortPayday}`;
+  const financeAgentName = data.finance.agentName || "Diablo";
+  const financeAgentReply = data.finance.agentReply?.trim() || "";
+  const financeTodayNonDaily = data.finance.todayNonDailySpent ?? 0;
+  const financeTodayIncome = data.finance.todayIncome ?? 0;
+  const financeCreditDebt = data.finance.creditDebtTotal ?? 0;
+  const financeOpenDebtsCount =
+    data.finance.openDebtsCount ?? data.finance.debtsSummary.length;
   const activeTasks = data.tasks.filter((t) => t.status !== "done");
   const visibleTasks = (activeTasks.length > 0 ? activeTasks : data.tasks).slice(0, 3);
   const macroItems: Array<{
@@ -1045,109 +1101,277 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
     }
 
     if (id === "finance") {
-      const safeFinance = data.finance.usedPct < 90;
+      const surplus = data.finance.projectedEndCycleSurplus;
+      const walletGridCols =
+        topWallets.length === 1
+          ? "grid-cols-1"
+          : topWallets.length === 2
+            ? "grid-cols-2"
+            : "grid-cols-3";
       return (
-        <Link
+        <section
           key={id}
-          href="/finance"
-          draggable={false}
-          className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-card)] hover:border-[var(--border-default)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors flex flex-col justify-between"
+          className="rounded-[1.35rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-card)] flex flex-col justify-between gap-2.5"
         >
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[var(--text-primary)]">
+          {/* Band 1: Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-base font-bold text-[var(--text-primary)] leading-tight truncate">
                 Boleh Dipakai Hari Ini
               </h2>
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-mono ${
-                  safeFinance
-                    ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
-                    : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border shrink-0 ${
+                  isFinanceOverbudget
+                    ? "bg-[var(--coral-tint)] text-[var(--coral)] border-[var(--coral-border)]"
+                    : "bg-[var(--sage-tint)] text-[var(--sage)] border-[var(--sage-border)]"
                 }`}
               >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    safeFinance ? "bg-[var(--sage)]" : "bg-[var(--coral)]"
-                  }`}
-                />
-                {safeFinance ? "Aman" : "Ketat"}
+                {isFinanceOverbudget ? "Overbudget" : "Aman"}
               </span>
             </div>
-
-            <div className="mt-1 flex items-baseline justify-between gap-2">
-              <div className="text-2xl font-bold font-mono tabular-nums tracking-tight text-[var(--text-primary)]">
-                Rp {data.finance.safeToSpendDaily.toLocaleString("id-ID")}
-              </div>
-              <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
-                Diablo · {shortPayday}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--text-muted)] whitespace-nowrap">
+                <Calendar className="w-3 h-3 text-[var(--amber)] shrink-0" aria-hidden="true" />
+                <span>{financeCountdownLabel}</span>
               </span>
+              <Link
+                href="/finance"
+                aria-label="Buka Diablo Finance"
+                className="w-7 h-7 rounded-full bg-[var(--inset)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[var(--amber)] hover:text-[var(--amber)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors cursor-pointer"
+              >
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Band 2: Hero Amount + PaceRing */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <div
+                className={`text-[1.75rem] leading-tight font-extrabold font-mono tabular-nums tracking-tight ${
+                  isFinanceOverbudget ? "text-[var(--coral)]" : "text-[var(--sage)]"
+                }`}
+              >
+                {formatRupiah(data.finance.safeToSpendDaily)}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
+                <span>
+                  {data.finance.dailyQuota > 0
+                    ? `Terpakai ${data.finance.usedPct}% dari jatah harian`
+                    : "Jatah harian belum diatur"}
+                </span>
+                {financeTodayIncome > 0 && (
+                  <span className="text-[var(--sage)] font-mono tabular-nums font-medium">
+                    +{formatRupiah(financeTodayIncome)} masuk
+                  </span>
+                )}
+                {financeCreditDebt > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums font-medium bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)]">
+                    Potong PayLater {formatRupiah(financeCreditDebt)}
+                  </span>
+                )}
+              </div>
+            </div>
+            <PaceRing
+              size={68}
+              ratio={Math.max(0, Math.min(1, data.finance.usedPct / 100))}
+              valueLabel={`${data.finance.usedPct}%`}
+              subLabel="terpakai"
+              strokeColor={financeRingStroke}
+            />
+          </div>
+
+          {/* Band 3: 3 Stat Tiles */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            <div className="rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-2.5 py-2 min-w-0">
+              <span className="text-[10px] text-[var(--text-muted)] block">Jatah normal</span>
+              <strong className="text-xs font-semibold font-mono tabular-nums text-[var(--text-primary)] mt-0.5 block truncate">
+                {formatRupiah(data.finance.dailyQuota)}
+                <span className="text-[10px] font-normal text-[var(--text-muted)]">/hr</span>
+              </strong>
             </div>
 
-            <div className="mt-2.5">
-              <div className="flex items-center justify-between text-[11px] font-mono mb-1">
-                <span className="text-[var(--text-secondary)]">
-                  Keluar Rp {data.finance.spentToday.toLocaleString("id-ID")}
+            <div className="rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-2.5 py-2 min-w-0">
+              <span className="text-[10px] text-[var(--text-muted)] block">Keluar hari ini</span>
+              <strong className="text-xs font-semibold font-mono tabular-nums text-[var(--text-primary)] mt-0.5 block truncate">
+                {formatRupiah(data.finance.spentToday)}
+              </strong>
+              {financeTodayNonDaily > 0 && (
+                <span className="text-[10px] font-mono tabular-nums text-[var(--amber)] block truncate">
+                  +{formatRupiah(financeTodayNonDaily)} non-hr
                 </span>
-                <span className="text-[var(--text-muted)]">
-                  Jatah Rp {data.finance.dailyQuota.toLocaleString("id-ID")}/hr (
-                  {data.finance.usedPct}%)
-                </span>
-              </div>
-              <div className="h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[var(--amber)]"
-                  style={{ width: `${Math.min(100, data.finance.usedPct)}%` }}
-                />
+              )}
+            </div>
+
+            <div className="col-span-2 sm:col-span-1 rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-2.5 py-2 min-w-0">
+              <span className="text-[10px] text-[var(--text-muted)] block">Sisa siklus</span>
+              <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0 mt-0.5">
+                <strong className="text-xs font-semibold font-mono tabular-nums text-[var(--text-primary)]">
+                  {formatRupiah(data.finance.remainingCycle)}
+                </strong>
+                {typeof surplus === "number" && (
+                  <span
+                    className={`text-[10px] font-mono tabular-nums font-medium ${
+                      surplus >= 0 ? "text-[var(--sage)]" : "text-[var(--coral)]"
+                    }`}
+                  >
+                    ({surplus > 0 ? "+" : ""}
+                    {formatRupiah(surplus)})
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          <div className="mt-3 rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5 space-y-1">
+          {/* Band 4: Sumber Dana compact strip */}
+          {(typeof data.finance.liquidNet === "number" || topWallets.length > 0) && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
+                    Sumber Dana
+                  </span>
+                  {typeof data.finance.liquidNet === "number" && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[10px] font-mono tabular-nums text-[var(--sage)] font-semibold shrink-0">
+                      Likuid {formatRupiah(data.finance.liquidNet)}
+                    </span>
+                  )}
+                </div>
+                <Link
+                  href="/finance?tab=tabungan&subTab=dompet"
+                  className="text-[10px] font-semibold text-[var(--amber)] hover:underline shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--amber)] cursor-pointer"
+                >
+                  Kelola
+                </Link>
+              </div>
+              {topWallets.length > 0 && (
+                <div className={`grid ${walletGridCols} gap-1.5`}>
+                  {topWallets.map((w) => {
+                    const isLocked = Boolean(w.locked || w.role === "emergency");
+                    const isCredit = w.role === "credit";
+                    const hasCreditDebt = isCredit && w.balance < 0;
+                    const tileClass = hasCreditDebt
+                      ? "bg-[var(--coral-tint)]/55 border-[var(--coral-border)] hover:border-[var(--coral)]"
+                      : isLocked
+                        ? "bg-[var(--amber-tint)]/45 border-[var(--amber-border)]/80 hover:border-[var(--amber)]"
+                        : "bg-[var(--inset)] border-[var(--border-subtle)] hover:border-[var(--amber-border)]";
+                    const amountClass = hasCreditDebt
+                      ? "text-[var(--coral)]"
+                      : isCredit
+                        ? "text-[var(--sage)]"
+                        : isLocked
+                          ? "text-[var(--amber)]"
+                          : "text-[var(--text-primary)]";
+                    return (
+                      <Link
+                        key={w.id}
+                        href={`/finance?tab=riwayat&wallet=${encodeURIComponent(w.id)}`}
+                        className={`rounded-xl border px-2 py-1.5 min-w-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] cursor-pointer ${tileClass}`}
+                      >
+                        <div
+                          title={w.name}
+                          className="text-[10px] font-medium text-[var(--text-muted)] truncate"
+                        >
+                          {w.name}
+                        </div>
+                        <div
+                          className={`text-[11px] font-bold font-mono tabular-nums truncate mt-0.5 ${amountClass}`}
+                        >
+                          {isCredit && w.balance === 0 ? "Lunas" : formatRupiah(w.balance)}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Band 5: Utang & Piutang compact strip */}
+          <Link
+            href="/finance?tab=tabungan&subTab=tagihan"
+            className="block rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-2.5 py-2 space-y-1 hover:border-[var(--border-default)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors cursor-pointer"
+          >
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span className="font-semibold text-[var(--text-primary)]">
-                Pengingat Utang &amp; Piutang
+                Utang &amp; Piutang
               </span>
               <span
-                className={`font-mono font-semibold tabular-nums ${
+                className={`font-mono font-semibold tabular-nums shrink-0 ${
                   netDebt >= 0 ? "text-[var(--sage)]" : "text-[var(--coral)]"
                 }`}
               >
-                Net {netDebt >= 0 ? "+" : "-"}Rp{" "}
-                {Math.abs(Math.round(netDebt / 1000))}rb
+                Net {netDebt > 0 ? "+" : ""}
+                {formatRupiah(netDebt)}
               </span>
             </div>
             {data.finance.debtsSummary.length === 0 ? (
-              <p className="text-[11px] font-mono text-[var(--sage)]">
-                Bersih — tidak ada utang/piutang terbuka.
+              <p className="text-[10px] font-mono text-[var(--sage)]">
+                Bersih, tidak ada utang/piutang terbuka.
               </p>
             ) : (
-              data.finance.debtsSummary.slice(0, 3).map((d) => {
-                const cleanName = d.label.replace(/^[+-]\s*/, "");
-                const prefix = d.amount >= 0 ? "+ Piutang" : "- Utang";
-                return (
-                  <div
-                    key={d.label}
-                    className="flex items-center justify-between gap-2 text-[11px]"
-                  >
-                    <span className="text-[var(--text-secondary)] truncate">
-                      {cleanName.toLowerCase().includes("utang")
-                        ? d.label
-                        : `${prefix} ${cleanName}`}
+              <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                {data.finance.debtsSummary.slice(0, 3).map((d) => {
+                  const cleanName = d.label.replace(/^[+-]\s*/, "");
+                  const isPiutang = d.amount >= 0;
+                  return (
+                    <span key={d.label} className="inline-flex items-center gap-1 min-w-0">
+                      <span
+                        className={`font-bold ${
+                          isPiutang ? "text-[var(--sage)]" : "text-[var(--coral)]"
+                        }`}
+                      >
+                        {isPiutang ? "+" : "-"}
+                      </span>
+                      <span className="truncate">{cleanName}:</span>
+                      <strong className="font-mono tabular-nums text-[var(--text-primary)]">
+                        {formatRupiah(Math.abs(d.amount))}
+                      </strong>
                     </span>
-                    <span
-                      className={`font-mono font-semibold tabular-nums shrink-0 ${
-                        d.amount >= 0 ? "text-[var(--sage)]" : "text-[var(--coral)]"
-                      }`}
-                    >
-                      {d.amount >= 0 ? "+" : "-"}Rp{" "}
-                      {Math.abs(Math.round(d.amount / 1000))}rb
-                    </span>
-                  </div>
-                );
-              })
+                  );
+                })}
+                {financeOpenDebtsCount > 3 && (
+                  <span className="text-[var(--text-muted)]">
+                    +{financeOpenDebtsCount - 3} lainnya
+                  </span>
+                )}
+              </div>
             )}
+          </Link>
+
+          {/* Band 6: Inline Agent + Quick Action Footer */}
+          <div className="rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span className="w-5 h-5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)] font-bold text-[10px] flex items-center justify-center shrink-0">
+                {(financeAgentName.trim().slice(0, 1) || "D").toUpperCase()}
+              </span>
+              <span className="text-[10px] text-[var(--text-secondary)] truncate">
+                {financeAgentReply
+                  ? `"${financeAgentReply}"`
+                  : `${financeAgentName} · ${shortPayday}`}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickTab("kas");
+                  setQuickModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-[10px] font-bold cursor-pointer hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+              >
+                <Plus className="w-2.5 h-2.5" aria-hidden="true" />
+                <span>Catat</span>
+              </button>
+              <Link
+                href="/finance"
+                className="text-[10px] font-medium text-[var(--amber)] hover:underline whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--amber)] cursor-pointer"
+              >
+                Buka /finance
+              </Link>
+            </div>
           </div>
-        </Link>
+        </section>
       );
     }
 
@@ -2043,39 +2267,64 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
 
           <Link
             href="/finance"
-            className="rounded-[1.25rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3 flex flex-col justify-between"
+            className="rounded-[1.25rem] bg-[var(--surface)] border border-[var(--border-subtle)] p-3 flex flex-col justify-between gap-2 cursor-pointer"
           >
             <div>
-              <div className="text-[11px] text-[var(--text-muted)]">Boleh Dipakai</div>
-              <div className="text-xl font-bold font-mono tabular-nums mt-0.5">
-                Rp {formatCompactK(data.finance.safeToSpendDaily)}
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[11px] text-[var(--text-muted)] truncate">
+                  Boleh Dipakai
+                </span>
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border shrink-0 ${
+                    isFinanceOverbudget
+                      ? "bg-[var(--coral-tint)] text-[var(--coral)] border-[var(--coral-border)]"
+                      : "bg-[var(--sage-tint)] text-[var(--sage)] border-[var(--sage-border)]"
+                  }`}
+                >
+                  {isFinanceOverbudget ? "Overbudget" : "Aman"}
+                </span>
+              </div>
+              <div
+                className={`text-xl font-bold font-mono tabular-nums mt-0.5 ${
+                  isFinanceOverbudget ? "text-[var(--coral)]" : "text-[var(--sage)]"
+                }`}
+              >
+                {formatCompactRp(data.finance.safeToSpendDaily)}
               </div>
             </div>
 
-            <div className="mt-2">
-              <div className="text-[10px] font-mono text-[var(--text-secondary)]">
+            <div>
+              <div className="text-[10px] font-mono text-[var(--text-secondary)] truncate">
                 Keluar {formatCompactK(data.finance.spentToday)} /{" "}
-                {formatCompactK(data.finance.dailyQuota)}
+                {formatCompactK(data.finance.dailyQuota)} ({data.finance.usedPct}%)
               </div>
               <div className="mt-1 h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-[var(--amber)]"
-                  style={{ width: `${Math.min(100, data.finance.usedPct)}%` }}
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${Math.min(100, data.finance.usedPct)}%`,
+                    backgroundColor: financeRingStroke,
+                  }}
                 />
               </div>
             </div>
 
-            <div className="mt-2 space-y-0.5">
+            <div className="space-y-0.5">
+              <div className="text-[10px] font-mono text-[var(--text-secondary)] truncate">
+                {typeof data.finance.liquidNet === "number"
+                  ? `Likuid ${formatCompactRp(data.finance.liquidNet)}`
+                  : `Sisa ${formatCompactRp(data.finance.remainingCycle)}`}
+              </div>
               <div
-                className={`text-[10px] font-mono font-semibold ${
+                className={`text-[10px] font-mono font-semibold truncate ${
                   netDebt < 0 ? "text-[var(--coral)]" : "text-[var(--sage)]"
                 }`}
               >
-                Utang Net {netDebt >= 0 ? "+" : ""}
-                {formatCompactK(netDebt)}
+                Utang Net {netDebt > 0 ? "+" : ""}
+                {formatCompactRp(netDebt)}
               </div>
-              <div className="text-[10px] text-[var(--text-muted)]">
-                Diablo · {shortPayday}
+              <div className="text-[10px] text-[var(--text-muted)] truncate">
+                {financeCountdownLabel}
               </div>
             </div>
           </Link>
@@ -2490,13 +2739,7 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                     Sumber / Tujuan Dana (Diablo Wallets)
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {[
-                      "Auto / Default",
-                      "BNI (Harian)",
-                      "Saqu Utama",
-                      "ShopeePay",
-                      "SPayLater",
-                    ].map((w) => (
+                    {quickLogWalletOptions.map((w) => (
                       <button
                         key={w}
                         type="button"

@@ -3443,20 +3443,50 @@ export function buildMidMonthPreAuditTelegramMessage(
   };
 }
 
+function walletPreviewPriority(w: DiabloWallet): number {
+  const isLocked = Boolean(w.locked || w.role === "emergency");
+  if (isLocked) return 4;
+  if (w.role === "credit" && w.balance < 0) return 0;
+  if (w.role === "daily") return 1;
+  if (w.role === "saving") return 2;
+  if (w.role === "credit") return 3;
+  return 4;
+}
+
 export function toHomeFinanceSlice(ov: FinanceOverview): DashboardSnapshot["finance"] {
+  const openNumericDebts = ov.debts.filter((d) => d.status !== "paid" && (d.amount || 0) > 0);
+  const walletsPreview = [...ov.wallets]
+    .sort((a, b) => walletPreviewPriority(a) - walletPreviewPriority(b))
+    .map((w) => ({
+      id: w.id,
+      name: w.name,
+      balance: w.balance,
+      role: w.role,
+      locked: Boolean(w.locked || w.role === "emergency"),
+    }));
+
   return {
-    safeToSpendDaily: ov.safeToSpendDaily,
-    spentToday: ov.spentToday,
-    dailyQuota: ov.dailyQuota,
+    safeToSpendDaily: ov.budget?.todayRemaining ?? ov.safeToSpendDaily,
+    spentToday: ov.budget?.todaySpent ?? ov.spentToday,
+    todayNonDailySpent: ov.budget?.todayNonDailySpent ?? 0,
+    todayIncome: ov.budget?.todayIncome ?? 0,
+    dailyQuota: ov.budget?.safeDailySpend ?? ov.dailyQuota,
     usedPct: ov.usedPct,
-    remainingCycle: ov.remainingCycle,
+    remainingCycle: ov.budget?.remainingBudget ?? ov.remainingCycle,
+    projectedEndCycleSurplus: ov.surplusSummary?.projectedEndCycleSurplus ?? 0,
+    daysRemaining: ov.cycle?.daysRemaining ?? 0,
+    paydayDate: ov.paydayDate,
+    liquidNet: ov.walletSummary?.liquidTotal ?? ov.liquidNet,
+    creditDebtTotal: ov.budget?.creditDebtTotal ?? ov.walletSummary?.creditDebtTotal ?? 0,
+    netDebtPosition: ov.debtsSummary?.netDebtPosition ?? 0,
+    openDebtsCount: openNumericDebts.length,
+    agentName: ov.agent?.name || "Diablo",
+    agentReply: ov.agentReply,
+    walletsPreview,
     paydayLabel: ov.cycleLabel,
-    debtsSummary: ov.debts
-      .filter((d) => d.status !== "paid" && (d.amount || 0) > 0)
-      .slice(0, 3)
-      .map((d) => ({
-        label: d.type === "piutang" ? `+${d.person}` : `-${d.person}`,
-        amount: d.type === "piutang" ? Number(d.amount) || 0 : -(Number(d.amount) || 0),
-      })),
+    debtsSummary: openNumericDebts.slice(0, 3).map((d) => ({
+      label: d.type === "piutang" ? `+${d.person}` : `-${d.person}`,
+      amount: d.type === "piutang" ? Number(d.amount) || 0 : -(Number(d.amount) || 0),
+    })),
   };
 }

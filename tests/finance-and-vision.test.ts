@@ -15,6 +15,7 @@ import {
   isNonDailyQuotaExcluded,
   parseAmount,
   simulateWantSavings,
+  toHomeFinanceSlice,
   type DiabloTransaction,
   type DiabloWallet,
 } from "../lib/finance.ts";
@@ -575,4 +576,88 @@ test("sendTelegramMessage retries transient network failures and falls back on 4
     if (origToken === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
     else process.env.TELEGRAM_BOT_TOKEN = origToken;
   }
+});
+
+test("toHomeFinanceSlice forwards hero vault metrics, debt totals across >3 items, and prioritizes wallets", () => {
+  const now = new Date("2026-12-21T10:00:00+07:00");
+  const ov = buildFinanceOverview({
+    isDemo: true,
+    now,
+    profile: {
+      ownerName: "Alfin",
+      paydayDate: 25,
+      monthlyIncome: 6000000,
+      agent: { name: "Diablo", userCall: "Tuan", style: "butler" },
+      wallets: [
+        { id: "gotrade", name: "Gotrade", balance: 31000000, role: "emergency", locked: true },
+        { id: "saqu", name: "Bank Saqu", balance: 3000000, role: "saving" },
+        { id: "bni", name: "BNI", balance: 2000000, role: "daily" },
+        { id: "spay_zero", name: "PayLater Lunas", balance: 0, role: "credit" },
+        { id: "cash", name: "Cash", balance: 150000, role: "daily" },
+        { id: "spay_debt", name: "SPayLater", balance: -250000, role: "credit" },
+      ],
+      fixedCosts: [],
+      debts: [
+        { id: "d1", type: "piutang", person: "Andani", amount: 5000, note: "", status: "open" },
+        { id: "d2", type: "piutang", person: "Ganis", amount: 13000, note: "", status: "open" },
+        { id: "d3", type: "utang", person: "Raka", amount: 10000, note: "", status: "open" },
+        { id: "d4", type: "utang", person: "Budi", amount: 20000, note: "", status: "open" },
+        { id: "d5", type: "piutang", person: "Lunas", amount: 50000, note: "", status: "paid" },
+      ],
+      savingsPots: [],
+    },
+    transactions: [
+      {
+        id: "tx_daily",
+        type: "expense",
+        amount: 6500,
+        item: "Es teh",
+        category: "Makan Pokok",
+        intent: "NEED",
+        walletId: "bni",
+        walletName: "BNI",
+        paymentMethod: "QRIS",
+        notes: "",
+        source: "web",
+        createdAt: "2026-12-21T09:00:00+07:00",
+      },
+      {
+        id: "tx_nondaily",
+        type: "expense",
+        amount: 150000,
+        item: "Baju",
+        category: "Belanja & Barang",
+        intent: "WANT",
+        walletId: "bni",
+        walletName: "BNI",
+        paymentMethod: "QRIS",
+        notes: "",
+        source: "web",
+        createdAt: "2026-12-21T09:30:00+07:00",
+      },
+    ],
+  });
+
+  const slice = toHomeFinanceSlice(ov);
+  assert.equal(slice.safeToSpendDaily, ov.budget.todayRemaining);
+  assert.equal(slice.spentToday, 6500);
+  assert.equal(slice.todayNonDailySpent, 150000);
+  assert.equal(slice.dailyQuota, ov.budget.safeDailySpend);
+  assert.equal(slice.usedPct, ov.usedPct);
+  assert.equal(slice.remainingCycle, ov.budget.remainingBudget);
+  assert.equal(slice.projectedEndCycleSurplus, ov.surplusSummary.projectedEndCycleSurplus);
+  assert.equal(slice.daysRemaining, ov.cycle.daysRemaining);
+  assert.equal(slice.paydayDate, 25);
+  assert.equal(slice.liquidNet, ov.walletSummary.liquidTotal);
+  assert.equal(slice.creditDebtTotal, 250000);
+  assert.equal(slice.agentName, "Diablo");
+  assert.equal(slice.agentReply, ov.agentReply);
+  assert.equal(slice.openDebtsCount, 4);
+  assert.equal(slice.debtsSummary.length, 3);
+  assert.equal(slice.netDebtPosition, 5000 + 13000 - 10000 - 20000);
+  assert.deepEqual(
+    slice.walletsPreview?.map((w) => w.id),
+    ["spay_debt", "bni", "cash", "saqu", "spay_zero", "gotrade"]
+  );
+  assert.equal(slice.walletsPreview?.find((w) => w.id === "gotrade")?.locked, true);
 });

@@ -175,9 +175,27 @@ export interface DashboardSnapshot {
   finance: {
     safeToSpendDaily: number;
     spentToday: number;
+    todayNonDailySpent?: number;
+    todayIncome?: number;
     dailyQuota: number;
     usedPct: number;
     remainingCycle: number;
+    projectedEndCycleSurplus?: number;
+    daysRemaining?: number;
+    paydayDate?: number;
+    liquidNet?: number;
+    creditDebtTotal?: number;
+    netDebtPosition?: number;
+    openDebtsCount?: number;
+    agentName?: string;
+    agentReply?: string;
+    walletsPreview?: Array<{
+      id: string;
+      name: string;
+      balance: number;
+      role: "daily" | "saving" | "credit" | "emergency";
+      locked?: boolean;
+    }>;
     debtsSummary: Array<{ label: string; amount: number }>;
     paydayLabel: string;
   };
