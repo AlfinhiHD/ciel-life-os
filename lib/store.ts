@@ -9,7 +9,7 @@ import {
   computeMidMonthAudit,
   findTransactionAnomaly,
   fromWib,
-  getCycleBounds,
+  getEffectiveCycleBounds,
   getDemoFinanceOverview,
   normalizeAgent,
   parseFinanceQuickText,
@@ -2215,6 +2215,42 @@ function syncPotsWithWallets(wallets: DiabloWallet[], pots: DiabloSavingsPot[]):
   });
 }
 
+async function resolveActivePeriodKey(
+  userId: string,
+  prof: Record<string, unknown>,
+  now: Date = new Date()
+): Promise<string> {
+  const payday = Number(prof.paydayDate) || 25;
+  const monthlyIncome = Number(prof.monthlyIncome) || 0;
+  const incomeRows = await queryRows<{
+    id: string;
+    type: string;
+    amount: string;
+    item: string;
+    created_at: Date;
+  }>(
+    `SELECT id, type, amount::text, item, created_at
+     FROM public.transactions
+     WHERE user_id = $1 AND type = 'income' AND created_at >= ($2::timestamptz - INTERVAL '45 days')`,
+    [userId, now.toISOString()]
+  ).catch(() => null);
+  const recentIncomes: DiabloTransaction[] = (incomeRows || []).map((r) => ({
+    id: r.id,
+    type: "income",
+    amount: Number(r.amount) || 0,
+    item: r.item || "",
+    category: "Pemasukan",
+    intent: "INCOME",
+    walletId: "",
+    walletName: "",
+    paymentMethod: "",
+    notes: "",
+    source: "",
+    createdAt: new Date(r.created_at).toISOString(),
+  }));
+  return getEffectiveCycleBounds(now, payday, recentIncomes, monthlyIncome, now).key;
+}
+
 async function writeRawDiabloProfile(
   userId: string,
   profile: Record<string, unknown>
@@ -2681,7 +2717,7 @@ export async function mutateFinanceProfile(
     const nowIso = now.toISOString();
     const wib = toWibParts(now);
     const dateKey = `${wib.year}-${String(wib.month + 1).padStart(2, "0")}-${String(wib.date).padStart(2, "0")}`;
-    const periodKey = getCycleBounds(now, Number(prof.paydayDate) || 25).key;
+    const periodKey = await resolveActivePeriodKey(userId, prof, now);
     const dailyGross = nextWallets.filter((w) => w.role === "daily").reduce((a, w) => a + (Number(w.balance) || 0), 0);
     const savingTotal = nextWallets.filter((w) => w.role === "saving").reduce((a, w) => a + (Number(w.balance) || 0), 0);
     const creditDebt = nextWallets.filter((w) => w.role === "credit").reduce((a, w) => a + Math.abs(Math.min(0, Number(w.balance) || 0)), 0);
@@ -3201,7 +3237,7 @@ export async function mutateFinanceProfile(
   if (action === "complete_payday_step") {
     const stepId = String(payload.stepId || "");
     const applyWallet = payload.applyWallet !== false;
-    const periodKey = getCycleBounds(new Date(), Number(prof.paydayDate) || 25).key;
+    const periodKey = await resolveActivePeriodKey(userId, prof);
     const defaultDailyId = wallets.find((w) => w.role === "daily" && !w.locked)?.id || "bni";
 
     if (stepId.startsWith("auto_credit_")) {
@@ -3249,7 +3285,7 @@ export async function mutateFinanceProfile(
 
   if (action === "uncheck_payday_step") {
     const stepId = String(payload.stepId || "");
-    const periodKey = getCycleBounds(new Date(), Number(prof.paydayDate) || 25).key;
+    const periodKey = await resolveActivePeriodKey(userId, prof);
     const raw = (prof.paydayChecklist as { periodKey?: string; doneIds?: string[] }) || {};
     const prevIds = raw.periodKey === periodKey && Array.isArray(raw.doneIds) ? raw.doneIds : [];
     await writeRawDiabloProfile(userId, {
@@ -3262,7 +3298,7 @@ export async function mutateFinanceProfile(
   if (action === "toggle_payday_step") {
     const stepId = String(payload.stepId || "");
     const raw = (prof.paydayChecklist as { periodKey?: string; doneIds?: string[] }) || {};
-    const periodKey = getCycleBounds(new Date(), Number(prof.paydayDate) || 25).key;
+    const periodKey = await resolveActivePeriodKey(userId, prof);
     const prevIds = raw.periodKey === periodKey && Array.isArray(raw.doneIds) ? raw.doneIds : [];
     const exists = prevIds.includes(stepId);
     const nextDone = exists ? prevIds.filter((x) => x !== stepId) : [...prevIds, stepId];

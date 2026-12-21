@@ -183,6 +183,8 @@ export interface DashboardSnapshot {
     projectedEndCycleSurplus?: number;
     daysRemaining?: number;
     paydayDate?: number;
+    isEarlyPayday?: boolean;
+    earlyPaydayDay?: number;
     liquidNet?: number;
     creditDebtTotal?: number;
     netDebtPosition?: number;

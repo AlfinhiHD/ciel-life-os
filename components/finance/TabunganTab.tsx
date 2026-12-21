@@ -907,6 +907,12 @@ export function TabunganTab({
                             <span>Jatuh tempo {b.nextDueDate}</span>
                           </>
                         )}
+                        {!b.paidInCurrentCycle && b.lastPaidLabel && (
+                          <>
+                            <span>·</span>
+                            <span>Terakhir {b.lastPaidLabel}</span>
+                          </>
+                        )}
                         <span
                           className={`px-1.5 py-0.5 rounded text-[11px] font-semibold ${
                             b.paidInCurrentCycle

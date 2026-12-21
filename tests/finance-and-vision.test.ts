@@ -661,3 +661,173 @@ test("toHomeFinanceSlice forwards hero vault metrics, debt totals across >3 item
   );
   assert.equal(slice.walletsPreview?.find((w) => w.id === "gotrade")?.locked, true);
 });
+
+test("early payday rolls cycle forward cleanly, resets prior-cycle paid bills, and ignores non-salary income", () => {
+  const baseProfile = {
+    ownerName: "Alfin",
+    paydayDate: 25,
+    monthlyIncome: 6174554,
+    wallets: [{ id: "bni", name: "BNI", balance: 2509675, role: "daily" as const }],
+    fixedCosts: [
+      {
+        id: "fc_spotify",
+        name: "Spotify",
+        amount: 30000,
+        dueDay: 28,
+        cycleMonths: 1,
+        nextDueDate: "2026-12-28",
+        lastPaidAt: "2026-11-25T09:34:53.080Z",
+      },
+      {
+        id: "fc_recent",
+        name: "Test Paid",
+        amount: 10000,
+        dueDay: 20,
+        cycleMonths: 1,
+        nextDueDate: "2027-01-20",
+        lastPaidAt: "2026-12-18T09:00:00.000Z",
+      },
+    ],
+    debts: [],
+    savingsPots: [],
+  };
+
+  const txs: DiabloTransaction[] = [
+    {
+      id: "tx_prev_dec16",
+      type: "expense",
+      amount: 15000,
+      item: "Makan lama",
+      category: "Makan Pokok",
+      intent: "NEED",
+      walletId: "bni",
+      walletName: "BNI",
+      paymentMethod: "BNI",
+      notes: "",
+      source: "telegram",
+      createdAt: "2026-12-16T12:00:00+07:00",
+    },
+    {
+      id: "tx_salary_early",
+      type: "income",
+      amount: 6174554,
+      item: "Gajian Bulanan (Des)",
+      category: "Pemasukan",
+      intent: "INCOME",
+      walletId: "bni",
+      walletName: "BNI",
+      paymentMethod: "Transfer",
+      notes: "",
+      source: "sync-audit",
+      createdAt: "2026-12-17T08:00:00.000Z",
+    },
+    {
+      id: "tx_today",
+      type: "expense",
+      amount: 6500,
+      item: "Admin transfer",
+      category: "Tagihan",
+      intent: "NEED",
+      walletId: "bni",
+      walletName: "BNI",
+      paymentMethod: "Transfer",
+      notes: "",
+      source: "sync-audit",
+      createdAt: "2026-12-21T00:50:00+07:00",
+    },
+  ];
+
+  const nowDec21 = new Date("2026-12-21T13:45:00+07:00");
+  const ov = buildFinanceOverview({ isDemo: true, profile: baseProfile, transactions: txs, now: nowDec21 });
+  const slice = toHomeFinanceSlice(ov);
+
+  assert.equal(ov.cycle.key, "2027-01");
+  assert.equal(ov.cycle.isEarlyPayday, true);
+  assert.equal(ov.cycle.earlyPaydayDay, 17);
+  assert.equal(ov.cycle.rangeLabel, "17 Des – 25 Jan 2027");
+  assert.equal(ov.cycle.daysRemaining, 35);
+  assert.equal(ov.dailyQuota, 71891);
+  assert.equal(ov.safeToSpendDaily, 65391);
+  assert.equal(ov.usedPct, 9);
+
+  assert.equal(slice.isEarlyPayday, true);
+  assert.equal(slice.earlyPaydayDay, 17);
+  assert.equal(slice.daysRemaining, 35);
+  assert.equal(slice.dailyQuota, 71891);
+  assert.equal(slice.safeToSpendDaily, 65391);
+
+  assert.equal(ov.reminders.upcomingBills.find((b) => b.id === "fc_spotify")?.paidInCurrentCycle, false);
+  assert.equal(ov.reminders.upcomingBills.find((b) => b.id === "fc_recent")?.paidInCurrentCycle, true);
+
+  assert.equal(ov.periods[0].key, "2027-01");
+  assert.equal(ov.periods[0].isCurrent, true);
+  assert.equal(ov.periods[0].rangeLabel, "17 Des – 25 Jan 2027");
+  assert.equal(ov.periods[1].key, "2026-12");
+  assert.equal(ov.periods[1].rangeLabel, "25 Nov – 17 Des 2026");
+  const prevReport = computePeriodReport(ov, txs, "2026-12", nowDec21);
+  assert.deepEqual(
+    prevReport.transactions.map((t) => t.id),
+    ["tx_prev_dec16"]
+  );
+
+  // Continuity past nominal Dec 25 boundary
+  const ovDec26 = buildFinanceOverview({
+    isDemo: true,
+    profile: baseProfile,
+    transactions: txs,
+    now: new Date("2026-12-26T10:00:00+07:00"),
+  });
+  assert.equal(ovDec26.cycle.key, "2027-01");
+  assert.equal(ovDec26.cycle.rangeLabel, "17 Des – 25 Jan 2027");
+
+  // Normal reset on Jan 25
+  const ovJan25 = buildFinanceOverview({
+    isDemo: true,
+    profile: baseProfile,
+    transactions: txs,
+    now: new Date("2027-01-25T10:00:00+07:00"),
+  });
+  assert.equal(ovJan25.cycle.key, "2027-02");
+  assert.equal(ovJan25.cycle.rangeLabel, "25 Jan – 25 Feb 2027");
+  assert.equal(ovJan25.cycle.isEarlyPayday, false);
+
+  // Non-salary income or <50% amount mentioning gajian must NOT trigger early payday
+  const nonSalaryTxs: DiabloTransaction[] = [
+    {
+      id: "tx_installment",
+      type: "income",
+      amount: 1000000,
+      item: "Cicilan Andani (2/10)",
+      category: "Pemasukan",
+      intent: "INCOME",
+      walletId: "bni",
+      walletName: "BNI",
+      paymentMethod: "Transfer",
+      notes: "Tunggu gajian",
+      source: "web",
+      createdAt: "2026-12-17T09:00:00.000Z",
+    },
+    {
+      id: "tx_small_gajian",
+      type: "income",
+      amount: 500000,
+      item: "Bonus gajian kecil",
+      category: "Pemasukan",
+      intent: "INCOME",
+      walletId: "bni",
+      walletName: "BNI",
+      paymentMethod: "Transfer",
+      notes: "",
+      source: "web",
+      createdAt: "2026-12-18T09:00:00.000Z",
+    },
+  ];
+  const ovNoRollover = buildFinanceOverview({
+    isDemo: true,
+    profile: baseProfile,
+    transactions: nonSalaryTxs,
+    now: nowDec21,
+  });
+  assert.equal(ovNoRollover.cycle.key, "2026-12");
+  assert.equal(ovNoRollover.cycle.isEarlyPayday, false);
+});

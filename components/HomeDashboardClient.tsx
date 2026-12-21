@@ -1160,6 +1160,11 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
                     ? `Terpakai ${data.finance.usedPct}% dari jatah harian`
                     : "Jatah harian belum diatur"}
                 </span>
+                {data.finance.isEarlyPayday && data.finance.earlyPaydayDay && (
+                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)]">
+                    Gajian maju tgl {data.finance.earlyPaydayDay}
+                  </span>
+                )}
                 {financeTodayIncome > 0 && (
                   <span className="text-[var(--sage)] font-mono tabular-nums font-medium">
                     +{formatRupiah(financeTodayIncome)} masuk

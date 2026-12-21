@@ -450,6 +450,8 @@ export interface FinanceOverview {
     totalDays: number;
     daysElapsed: number;
     daysRemaining: number;
+    isEarlyPayday?: boolean;
+    earlyPaydayDay?: number;
   };
   periods: CyclePeriodSummary[];
   budget: FinanceBudgetMetrics;
@@ -939,13 +941,88 @@ export function getPreviousPeriodKey(periodKey: string): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
+export function getNextPeriodKey(periodKey: string): string {
+  const [y, m1] = String(periodKey || "").split("-").map(Number);
+  if (!y || !m1) return getCycleBounds(new Date()).key;
+  const d = new Date(Date.UTC(y, m1, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+const SALARY_INCOME_RE = /\b(?:gaji|gajian|salary|payroll)\b/i;
+const EARLY_PAYDAY_WINDOW_DAYS = 14;
+
+function findEarlyPaydayStart(
+  transactions: DiabloTransaction[] = [],
+  nominalBoundary: Date,
+  monthlyIncome = 0,
+  maxDate?: Date
+): Date | null {
+  const boundaryMs = nominalBoundary.getTime();
+  const windowStartMs = boundaryMs - EARLY_PAYDAY_WINDOW_DAYS * DAY_MS;
+  const capMs = maxDate ? maxDate.getTime() : Infinity;
+  const minAmount = monthlyIncome > 0 ? monthlyIncome * 0.5 : 1;
+
+  let bestMs = -1;
+  for (const tx of transactions || []) {
+    if (!tx || tx.type !== "income") continue;
+    if (!SALARY_INCOME_RE.test(String(tx.item || ""))) continue;
+    if ((Number(tx.amount) || 0) < minAmount) continue;
+    const tMs = new Date(tx.createdAt).getTime();
+    if (Number.isNaN(tMs)) continue;
+    if (tMs >= windowStartMs && tMs < boundaryMs && tMs <= capMs && tMs > bestMs) {
+      bestMs = tMs;
+    }
+  }
+  return bestMs >= 0 ? startOfWibDay(bestMs) : null;
+}
+
+export function getEffectiveCycleBounds(
+  periodKeyOrDate: string | Date = new Date(),
+  paydayDate = 25,
+  transactions: DiabloTransaction[] = [],
+  monthlyIncome = 0,
+  now?: Date
+): ReturnType<typeof getCycleBounds> & { isEarlyPayday: boolean; earlyPaydayDay?: number } {
+  const payday = Math.min(28, Math.max(1, Number(paydayDate) || 25));
+
+  if (typeof periodKeyOrDate === "string" && /^\d{4}-\d{2}$/.test(periodKeyOrDate.trim())) {
+    const raw = getCycleBounds(periodKeyOrDate.trim(), payday);
+    const earlyStart = findEarlyPaydayStart(transactions, raw.start, monthlyIncome, now);
+    const start = earlyStart || raw.start;
+    const earlyEndCandidate = findEarlyPaydayStart(transactions, raw.end, monthlyIncome, now);
+    const end = earlyEndCandidate && earlyEndCandidate > start ? earlyEndCandidate : raw.end;
+    const startP = toWibParts(start);
+    const endP = toWibParts(end);
+    return {
+      ...raw,
+      rangeLabel: `${startP.date} ${SHORT_MONTHS[startP.month]} – ${endP.date} ${SHORT_MONTHS[endP.month]} ${endP.year}`,
+      start,
+      end,
+      startIso: start.toISOString(),
+      endIso: end.toISOString(),
+      isEarlyPayday: Boolean(earlyStart),
+      earlyPaydayDay: earlyStart ? startP.date : undefined,
+    };
+  }
+
+  const d = periodKeyOrDate instanceof Date ? periodKeyOrDate : new Date(periodKeyOrDate || Date.now());
+  const safeDate = Number.isNaN(d.getTime()) ? new Date() : d;
+  const raw = getCycleBounds(safeDate, payday);
+  const earlyNextStart = findEarlyPaydayStart(transactions, raw.end, monthlyIncome, now);
+  if (earlyNextStart && safeDate >= earlyNextStart) {
+    return getEffectiveCycleBounds(getNextPeriodKey(raw.key), payday, transactions, monthlyIncome, now);
+  }
+  return getEffectiveCycleBounds(raw.key, payday, transactions, monthlyIncome, now);
+}
+
 export function listAvailablePeriods(
   transactions: DiabloTransaction[] = [],
   paydayDate = 25,
-  now: Date = new Date()
+  now: Date = new Date(),
+  monthlyIncome = 0
 ): CyclePeriodSummary[] {
-  const curr = getCycleBounds(now, paydayDate);
-  const prev = getCycleBounds(getPreviousPeriodKey(curr.key), paydayDate);
+  const curr = getEffectiveCycleBounds(now, paydayDate, transactions, monthlyIncome, now);
+  const prev = getEffectiveCycleBounds(getPreviousPeriodKey(curr.key), paydayDate, transactions, monthlyIncome, now);
   const map = new Map<string, CyclePeriodSummary>();
 
   for (const seed of [curr, prev]) {
@@ -966,7 +1043,7 @@ export function listAvailablePeriods(
 
   for (const tx of transactions || []) {
     if (!tx?.createdAt) continue;
-    const b = getCycleBounds(tx.createdAt, paydayDate);
+    const b = getEffectiveCycleBounds(tx.createdAt, paydayDate, transactions, monthlyIncome, now);
     if (!map.has(b.key)) {
       map.set(b.key, {
         key: b.key,
@@ -1029,7 +1106,10 @@ export function computePeriodReport(
   now: Date = new Date()
 ): CyclePeriodReport {
   const payday = Math.min(28, Math.max(1, Number(profile?.paydayDate) || 25));
-  const bounds = periodKey ? getCycleBounds(periodKey, payday) : getCycleBounds(now, payday);
+  const expectedIncome = Number(profile?.monthlyIncome) || 0;
+  const bounds = periodKey
+    ? getEffectiveCycleBounds(periodKey, payday, transactions, expectedIncome, now)
+    : getEffectiveCycleBounds(now, payday, transactions, expectedIncome, now);
   const isCurrent = now >= bounds.start && now < bounds.end;
 
   const totalDays = Math.max(1, Math.round((bounds.end.getTime() - bounds.start.getTime()) / DAY_MS));
@@ -1066,7 +1146,6 @@ export function computePeriodReport(
 
   const netCashflow = totalIncome - totalExpense;
   const avgDailyExpense = Math.round(totalExpense / daysElapsed);
-  const expectedIncome = Number(profile?.monthlyIncome) || 0;
   const fixedTotal = (profile?.fixedCosts || []).reduce((a, c) => a + (Number(c.amount) || 0), 0);
 
   let needsTotal = 0;
@@ -1166,7 +1245,7 @@ export function computePeriodReport(
   });
 
   const prevKey = getPreviousPeriodKey(bounds.key);
-  const prevBounds = getCycleBounds(prevKey, payday);
+  const prevBounds = getEffectiveCycleBounds(prevKey, payday, transactions, expectedIncome, now);
   const prevExpenses = (transactions || []).filter((t) => {
     if (t?.type === "income") return false;
     const d = new Date(t?.createdAt);
@@ -1362,17 +1441,18 @@ export function computeNetMonthlySavings(
 export function computeVariableAverages(
   transactions: DiabloTransaction[] = [],
   paydayDate = 25,
-  now: Date = new Date()
+  now: Date = new Date(),
+  monthlyIncome = 0
 ): VariableAverageItem[] {
   const payday = Math.min(28, Math.max(1, Number(paydayDate) || 25));
-  const currentBounds = getCycleBounds(now, payday);
+  const currentBounds = getEffectiveCycleBounds(now, payday, transactions, monthlyIncome, now);
   const daysElapsed = Math.max(1, Math.ceil((now.getTime() - currentBounds.start.getTime()) / DAY_MS));
   const currentCycle = currentBounds.key;
 
   const expenses = (transactions || []).filter((t) => (t.type || "expense") !== "income");
   const pastCycles = new Set(
     expenses
-      .map((t) => getCycleBounds(t.createdAt || now, payday).key)
+      .map((t) => getEffectiveCycleBounds(t.createdAt || now, payday, transactions, monthlyIncome, now).key)
       .filter((k) => k < currentCycle)
   );
   const baseCycles = Math.max(1, pastCycles.size + (pastCycles.size === 0 || daysElapsed >= 15 ? 1 : 0));
@@ -1383,7 +1463,7 @@ export function computeVariableAverages(
 
     const periodMap = new Map<string, { key: string; shortLabel: string; total: number; count: number }>();
     for (const t of matched) {
-      const cb = getCycleBounds(t.createdAt || now, payday);
+      const cb = getEffectiveCycleBounds(t.createdAt || now, payday, transactions, monthlyIncome, now);
       if (!periodMap.has(cb.key)) {
         periodMap.set(cb.key, { key: cb.key, shortLabel: cb.shortLabel, total: 0, count: 0 });
       }
@@ -1436,13 +1516,14 @@ export function computeReminders(
     installments?: DiabloInstallment[];
   },
   surplusDailyNow = 0,
-  now: Date = new Date()
+  now: Date = new Date(),
+  cycleStartOverride?: Date
 ): RemindersSummary {
   const wib = toWibParts(now);
   const todayKey = wibDateKey(now);
   const payday = Math.min(28, Math.max(1, Number(profile?.paydayDate) || 25));
   const cycleStartMonth = wib.date < payday ? wib.month - 1 : wib.month;
-  const currentCycleStart = fromWib(wib.year, cycleStartMonth, payday, 0, 0);
+  const currentCycleStart = cycleStartOverride || fromWib(wib.year, cycleStartMonth, payday, 0, 0);
 
   const upcomingBills: UpcomingBillItem[] = [];
   for (const fc of profile?.fixedCosts || []) {
@@ -1608,10 +1689,11 @@ export function computePaydayChecklist(
   },
   upcomingBills: UpcomingBillItem[],
   totalDays: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  boundsOverride?: ReturnType<typeof getCycleBounds>
 ): PaydayChecklistComputed {
   const payday = Math.min(28, Math.max(1, Number(profile?.paydayDate) || 25));
-  const bounds = getCycleBounds(now, payday);
+  const bounds = boundsOverride || getCycleBounds(now, payday);
   const periodKey = bounds.key;
   const doneSet = new Set(
     profile?.paydayChecklist?.periodKey === periodKey ? profile.paydayChecklist.doneIds || [] : []
@@ -1704,16 +1786,16 @@ export function buildFinanceOverview(params: {
   const advisorHistory = Array.isArray(params.advisorHistory) ? params.advisorHistory : [];
 
   const payday = Math.min(28, Math.max(1, Number(prof.paydayDate) || 25));
-  const startMonth = wib.date < payday ? wib.month - 1 : wib.month;
-  const cycleStart = fromWib(wib.year, startMonth, payday, 0, 0);
-  const cycleEnd = fromWib(wib.year, startMonth + 1, payday, 0, 0);
+  const income = Number(prof.monthlyIncome) || 0;
+  const currentPeriod = getEffectiveCycleBounds(now, payday, transactions, income, now);
+  const cycleStart = currentPeriod.start;
+  const cycleEnd = currentPeriod.end;
   const startOfToday = startOfWibDay(now);
 
   const totalDays = Math.max(1, Math.round((cycleEnd.getTime() - cycleStart.getTime()) / DAY_MS));
   const daysElapsed = Math.max(1, Math.ceil((now.getTime() - cycleStart.getTime()) / DAY_MS));
   const daysRemaining = Math.max(1, Math.round((cycleEnd.getTime() - startOfToday.getTime()) / DAY_MS));
 
-  const income = Number(prof.monthlyIncome) || 0;
   const wallets = (Array.isArray(prof.wallets) ? prof.wallets : []) as DiabloWallet[];
   const fixedCosts = (Array.isArray(prof.fixedCosts) ? prof.fixedCosts : []) as DiabloFixedCost[];
   const debts = (Array.isArray(prof.debts) ? prof.debts : []) as DiabloDebt[];
@@ -1877,9 +1959,8 @@ export function buildFinanceOverview(params: {
     creditDebtTotal,
   };
 
-  const currentPeriod = getCycleBounds(now, payday);
-  const periods = listAvailablePeriods(transactions, payday, now);
-  const variableAverages = computeVariableAverages(transactions, payday, now);
+  const periods = listAvailablePeriods(transactions, payday, now, income);
+  const variableAverages = computeVariableAverages(transactions, payday, now, income);
 
   const paydayPlan = (Array.isArray(prof.paydayPlan) ? prof.paydayPlan : []) as DiabloPaydayPlanItem[];
   const rawChecklist = prof.paydayChecklist as Partial<DiabloPaydayChecklist> | undefined;
@@ -1891,13 +1972,15 @@ export function buildFinanceOverview(params: {
   const reminders = computeReminders(
     { paydayDate: payday, wallets, fixedCosts, debts, installments },
     remaining,
-    now
+    now,
+    cycleStart
   );
   const paydayChecklistComputed = computePaydayChecklist(
     { paydayDate: payday, monthlyIncome: income, wallets, paydayPlan, paydayChecklist, wishlists },
     reminders.upcomingBills,
     totalDays,
-    now
+    now,
+    currentPeriod
   );
 
   const usedPct =
@@ -1961,6 +2044,8 @@ export function buildFinanceOverview(params: {
       totalDays,
       daysElapsed,
       daysRemaining,
+      isEarlyPayday: currentPeriod.isEarlyPayday,
+      earlyPaydayDay: currentPeriod.earlyPaydayDay,
     },
     periods,
     budget: {
@@ -2642,7 +2727,13 @@ export function computeMidMonthAudit(
     ? Math.round((rokokTotal / daysElapsed) * totalDays)
     : rokokTotal;
 
-  const prevBounds = getCycleBounds(getPreviousPeriodKey(report.period.key), profile?.paydayDate || 25);
+  const prevBounds = getEffectiveCycleBounds(
+    getPreviousPeriodKey(report.period.key),
+    profile?.paydayDate || 25,
+    transactions,
+    Number(profile?.monthlyIncome) || 0,
+    now
+  );
   const prevTotalDays = Math.max(1, Math.round((prevBounds.end.getTime() - prevBounds.start.getTime()) / DAY_MS));
   const prevSameWindowEnd = new Date(
     Math.min(prevBounds.end.getTime(), prevBounds.start.getTime() + daysElapsed * DAY_MS)
@@ -3476,6 +3567,8 @@ export function toHomeFinanceSlice(ov: FinanceOverview): DashboardSnapshot["fina
     projectedEndCycleSurplus: ov.surplusSummary?.projectedEndCycleSurplus ?? 0,
     daysRemaining: ov.cycle?.daysRemaining ?? 0,
     paydayDate: ov.paydayDate,
+    isEarlyPayday: Boolean(ov.cycle?.isEarlyPayday),
+    earlyPaydayDay: ov.cycle?.earlyPaydayDay,
     liquidNet: ov.walletSummary?.liquidTotal ?? ov.liquidNet,
     creditDebtTotal: ov.budget?.creditDebtTotal ?? ov.walletSummary?.creditDebtTotal ?? 0,
     netDebtPosition: ov.debtsSummary?.netDebtPosition ?? 0,

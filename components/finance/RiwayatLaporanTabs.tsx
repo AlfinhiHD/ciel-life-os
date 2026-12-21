@@ -116,12 +116,14 @@ export function RiwayatTab({
 
   const periodTransactions = useMemo(() => {
     if (activePeriodKey === "ALL") return ov.transactions;
-    const bounds = getCycleBounds(activePeriodKey, ov.paydayDate);
+    const bounds = activePeriodObj
+      ? { start: new Date(activePeriodObj.startIso), end: new Date(activePeriodObj.endIso) }
+      : getCycleBounds(activePeriodKey, ov.paydayDate);
     return ov.transactions.filter((t) => {
       const d = new Date(t.createdAt);
       return !Number.isNaN(d.getTime()) && d >= bounds.start && d < bounds.end;
     });
-  }, [ov.transactions, activePeriodKey, ov.paydayDate]);
+  }, [ov.transactions, activePeriodKey, activePeriodObj, ov.paydayDate]);
 
   const availableCategories = useMemo(() => {
     const set = new Set<string>();

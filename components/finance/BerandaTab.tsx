@@ -162,6 +162,11 @@ export function BerandaTab({
                 >
                   {isOverbudget ? "Overbudget" : "Aman"}
                 </span>
+                {ov.cycle?.isEarlyPayday && ov.cycle.earlyPaydayDay && (
+                  <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)]">
+                    Gajian maju tgl {ov.cycle.earlyPaydayDay}
+                  </span>
+                )}
                 {creditDebtTotal > 0 && (
                   <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--amber-tint)] text-[var(--amber)] border border-[var(--amber-border)] font-mono tabular-nums">
                     Potong PayLater {formatRp(creditDebtTotal)}
