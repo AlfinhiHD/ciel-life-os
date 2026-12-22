@@ -1,0 +1,522 @@
+{
+  "slug": "jaringan-dasar-kabel-lan-dan-ip",
+  "title": "Jaringan Komputer 1: Dunia Kabel, Fiber, Wi-Fi, LAN & Fondasi IP",
+  "dueDate": "2027-02-02",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-0",
+      "title": "Pre-Test Diagnostik Awal",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Diagnostik: Dunia Kabel, LAN & Fondasi IP",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": false,
+          "passingScore": 60,
+          "durationMin": 6,
+          "dueDate": "2027-01-27",
+          "file": "quizzes/0.1-pretest-diagnostik-jaringan-1.json"
+        }
+      ]
+    },
+    {
+      "id": "track-1",
+      "title": "Layer Fisik: Dunia Kabel Tembaga, Fiber Optik & Udara Wi-Fi",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "Wujud Internet Sebenarnya: Kabel Bawah Laut, 5 Komponen & Topologi",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-01-27",
+          "file": "modules/1.1-wujud-internet-kabel-bawah-laut-dan-topologi.md",
+          "videoUrl": "https://www.youtube.com/watch?v=_fl7wWbV604",
+          "timestamps": [
+            {
+              "time": "00:34",
+              "label": "Internet = jaringan komputer tersambung kabel",
+              "videoUrl": "https://www.youtube.com/watch?v=_fl7wWbV604&t=34s"
+            },
+            {
+              "time": "01:03",
+              "label": "Pemecahan data jadi paket lewat router & ISP ke server",
+              "videoUrl": "https://www.youtube.com/watch?v=_fl7wWbV604&t=63s"
+            },
+            {
+              "time": "01:46",
+              "label": "Kabel fiber optik bawah laut penghubung data center dunia",
+              "videoUrl": "https://www.youtube.com/watch?v=_fl7wWbV604&t=106s"
+            },
+            {
+              "time": "02:56",
+              "label": "Peran ISP, platform teknologi, dan regulasi infrastruktur",
+              "videoUrl": "https://www.youtube.com/watch?v=_fl7wWbV604&t=176s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Kok Bisa?: Kayak Gimana Bentuk Internet Sebenernya?",
+              "url": "https://www.youtube.com/watch?v=_fl7wWbV604",
+              "type": "video"
+            },
+            {
+              "title": "freeCodeCamp: Computer Networking Fundamentals (Duplex & Topologies)",
+              "url": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=854s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Jalur Fisik Paket dari Data Center ke Layar Kamu",
+            "nodes": [
+              { "id": "dc", "label": "Data Center Server", "tone": "info" },
+              { "id": "sub", "label": "Fiber Bawah Laut", "tone": "primary" },
+              { "id": "isp", "label": "ISP / OLT / ODP", "tone": "amber" },
+              { "id": "ont", "label": "ONT -> UTP / Wi-Fi", "tone": "sage" }
+            ],
+            "edges": [
+              ["dc", "sub"],
+              ["sub", "isp"],
+              ["isp", "ont"]
+            ]
+          }
+        },
+        {
+          "id": "1.2",
+          "title": "Kabel Ethernet UTP (Cat5e/Cat6), Pinout T568B & Kenapa Mentok 100 Mbps",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-01-28",
+          "file": "modules/1.2-kabel-ethernet-utp-pinout-dan-kecepatan.md",
+          "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA",
+          "timestamps": [
+            {
+              "time": "00:31",
+              "label": "Ethernet: standar kabel tembaga & fiber",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=31s"
+            },
+            {
+              "time": "00:56",
+              "label": "MAC Address di kartu jaringan (NIC)",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=56s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Tech With Diego: Every Networking Concept Explained (Ethernet)",
+              "url": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=31s",
+              "type": "video"
+            },
+            {
+              "title": "Cloudflare Learning Center: What is TCP/IP?",
+              "url": "https://www.cloudflare.com/learning/ddos/what-is-tcp-ip/",
+              "type": "docs"
+            }
+          ],
+          "diagram": {
+            "title": "Rantai Negosiasi Kecepatan Link Ethernet (Auto-Negotiation)",
+            "nodes": [
+              { "id": "nic", "label": "NIC Laptop (1000M)", "tone": "info" },
+              { "id": "cable", "label": "Kabel 8-Pin Cat5e/6", "tone": "amber" },
+              { "id": "port", "label": "Port Switch / AP", "tone": "primary" },
+              { "id": "link", "label": "Link = Nilai Terendah", "tone": "sage" }
+            ],
+            "edges": [
+              ["nic", "cable"],
+              ["cable", "port"],
+              ["port", "link"]
+            ]
+          }
+        },
+        {
+          "id": "1.3",
+          "title": "Fiber Optik FTTH (GPON), OLT-ODP-ONT & Cara Baca Redaman dBm",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-01-28",
+          "file": "modules/1.3-fiber-optik-gpon-ont-dan-redaman-dbm.md",
+          "videoUrl": "https://www.youtube.com/watch?v=_fl7wWbV604",
+          "timestamps": [
+            {
+              "time": "01:46",
+              "label": "Mengapa fiber optik menyatukan internet global",
+              "videoUrl": "https://www.youtube.com/watch?v=_fl7wWbV604&t=106s"
+            },
+            {
+              "time": "02:56",
+              "label": "Peran ISP membangun infrastruktur fisik",
+              "videoUrl": "https://www.youtube.com/watch?v=_fl7wWbV604&t=176s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Kok Bisa?: Kabel Fiber Optik Bawah Laut",
+              "url": "https://www.youtube.com/watch?v=_fl7wWbV604&t=106s",
+              "type": "video"
+            },
+            {
+              "title": "freeCodeCamp: Transmission vs Propagation Delay",
+              "url": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=20587s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Alur Sinyal Cahaya FTTH GPON (Downstream 1490 nm / Upstream 1310 nm)",
+            "nodes": [
+              { "id": "olt", "label": "OLT (Sentral ISP)", "tone": "info" },
+              { "id": "odp", "label": "Splitter ODP 1:32", "tone": "amber" },
+              { "id": "apc", "label": "Patchcord SC/APC", "tone": "primary" },
+              { "id": "ont", "label": "ONT Rumah (Rx dBm)", "tone": "sage" }
+            ],
+            "edges": [
+              ["olt", "odp"],
+              ["odp", "apc"],
+              ["apc", "ont"]
+            ]
+          }
+        },
+        {
+          "id": "1.4",
+          "title": "Wi-Fi 2.4 vs 5 GHz, Channel Overlap (1/6/11) & Setting Access Point",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-01-29",
+          "file": "modules/1.4-wifi-channel-interferensi-dan-access-point.md",
+          "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA",
+          "timestamps": [
+            {
+              "time": "00:38",
+              "label": "Wi-Fi: konsep sama lewat udara",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=38s"
+            },
+            {
+              "time": "01:57",
+              "label": "DHCP: pembagian alamat otomatis di jaringan lokal",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=117s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Tech With Diego: Wi-Fi & DHCP",
+              "url": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=38s",
+              "type": "video"
+            },
+            {
+              "title": "freeCodeCamp: Half-Duplex & Collision Control",
+              "url": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=39967s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Arsitektur Benar ONT Utama + AP Kamar (Tanpa Konflik DHCP)",
+            "nodes": [
+              { "id": "ont", "label": "ONT Utama (Ch 1, DHCP ON)", "tone": "sage" },
+              { "id": "lan", "label": "Kabel UTP 1000M", "tone": "info" },
+              { "id": "ap", "label": "AP Kamar (Ch 6, DHCP OFF)", "tone": "primary" },
+              { "id": "dev", "label": "HP & Laptop (0 Konflik)", "tone": "amber" }
+            ],
+            "edges": [
+              ["ont", "lan"],
+              ["lan", "ap"],
+              ["ap", "dev"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "Perangkat Jaringan, Model OSI vs TCP/IP & Error Control",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "Hub, Switch, Router, VLAN, MAC Address & Cara Kerja ARP",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-01-29",
+          "file": "modules/2.1-hub-switch-router-mac-dan-arp.md",
+          "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk",
+          "timestamps": [
+            {
+              "time": "10:15",
+              "label": "Pillar 2: Hub, Switch & Router",
+              "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=615s"
+            },
+            {
+              "time": "11:06",
+              "label": "VLAN: isolasi logis di satu perangkat fisik",
+              "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=666s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Vishakha Sadhwani: Hub, Switch, Router & VLAN",
+              "url": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=615s",
+              "type": "video"
+            },
+            {
+              "title": "Tech With Diego: MAC Address, Switch & Router",
+              "url": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=56s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Resolusi ARP Sebelum Frame Ethernet Dikirim di LAN",
+            "nodes": [
+              { "id": "ip", "label": "Tahu IP Tujuan (192.168.18.1)", "tone": "info" },
+              { "id": "bc", "label": "Broadcast ARP Request", "tone": "amber" },
+              { "id": "mac", "label": "Router Balas MAC Asli", "tone": "primary" },
+              { "id": "sw", "label": "Switch Kirim Presisi via Tabel MAC", "tone": "sage" }
+            ],
+            "edges": [
+              ["ip", "bc"],
+              ["bc", "mac"],
+              ["mac", "sw"]
+            ]
+          }
+        },
+        {
+          "id": "2.2",
+          "title": "Model OSI 7 Layer vs TCP/IP 4 Layer, Enkapsulasi & Deteksi Error (CRC)",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-01-30",
+          "file": "modules/2.2-osi-vs-tcpip-dan-error-control.md",
+          "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs",
+          "timestamps": [
+            {
+              "time": "28:36",
+              "label": "OSI Model & Arsitektur Berlapis",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=1716s"
+            },
+            {
+              "time": "4:49:52",
+              "label": "Parity Bit & Deteksi Error",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=17392s"
+            },
+            {
+              "time": "5:14:32",
+              "label": "CRC & Polynomial Check",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=18872s"
+            },
+            {
+              "time": "5:36:25",
+              "label": "Checksum di Transport & Internet Layer",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=20185s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "freeCodeCamp: OSI Model, Parity, CRC & Checksum",
+              "url": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=1716s",
+              "type": "video"
+            },
+            {
+              "title": "Cloudflare Learning Center: What is TCP/IP?",
+              "url": "https://www.cloudflare.com/learning/ddos/what-is-tcp-ip/",
+              "type": "docs"
+            }
+          ],
+          "diagram": {
+            "title": "Urutan Enkapsulasi Saat Mengirim Data (Atas ke Bawah)",
+            "nodes": [
+              { "id": "d", "label": "Data (HTTP/DNS)", "tone": "info" },
+              { "id": "s", "label": "Segment (TCP/UDP)", "tone": "amber" },
+              { "id": "p", "label": "Packet (IPv4/v6)", "tone": "primary" },
+              { "id": "f", "label": "Frame (MAC + CRC) -> Bits", "tone": "sage" }
+            ],
+            "edges": [
+              ["d", "s"],
+              ["s", "p"],
+              ["p", "f"]
+            ]
+          }
+        },
+        {
+          "id": "2.3",
+          "title": "Kuis Evaluasi: Layer Fisik, Kabel, Wi-Fi & Model OSI",
+          "type": "quiz",
+          "quizRole": "eval",
+          "durationMin": 10,
+          "dueDate": "2027-01-30",
+          "file": "quizzes/2.3-quiz-fisik-dan-layer.json"
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "IPv4, IPv6, CIDR Subnetting, DHCP & NAT/CGNAT",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "IPv4 vs IPv6, Alamat Privat (RFC 1918), Loopback & DHCP",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-01-31",
+          "file": "modules/3.1-ipv4-ipv6-privat-dan-dhcp.md",
+          "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk",
+          "timestamps": [
+            {
+              "time": "01:26",
+              "label": "Pillar 1: IPv4 32-bit vs IPv6 128-bit & Hop Limit",
+              "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=86s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "IETF RFC 1918: Address Allocation for Private Internets",
+              "url": "https://datatracker.ietf.org/doc/html/rfc1918",
+              "type": "docs"
+            },
+            {
+              "title": "IETF RFC 8200: Internet Protocol, Version 6 (IPv6)",
+              "url": "https://datatracker.ietf.org/doc/rfc8200/",
+              "type": "docs"
+            },
+            {
+              "title": "Vishakha Sadhwani: IPv4 vs IPv6",
+              "url": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=86s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Proses DORA Saat Perangkat Minta IP Otomatis (DHCP)",
+            "nodes": [
+              { "id": "d", "label": "1. Discover (Broadcast)", "tone": "info" },
+              { "id": "o", "label": "2. Offer (Tawar IP)", "tone": "amber" },
+              { "id": "r", "label": "3. Request (Pilih IP)", "tone": "primary" },
+              { "id": "a", "label": "4. ACK (Lease Aktif)", "tone": "sage" }
+            ],
+            "edges": [
+              ["d", "o"],
+              ["o", "r"],
+              ["r", "a"]
+            ]
+          }
+        },
+        {
+          "id": "3.2",
+          "title": "Biner, Subnetting, CIDR (/24 s/d /30) & Strategi VLSM",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-01-31",
+          "file": "modules/3.2-subnetting-cidr-dan-vlsm.md",
+          "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs",
+          "timestamps": [
+            {
+              "time": "34:37",
+              "label": "Konversi Biner & Oktet",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=2077s"
+            },
+            {
+              "time": "55:17",
+              "label": "Classful vs Classless (CIDR)",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=3317s"
+            },
+            {
+              "time": "2:15:55",
+              "label": "Subnetting & Pinjam Bit",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=8155s"
+            },
+            {
+              "time": "3:05:24",
+              "label": "Strategi VLSM Hemat IP",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=11124s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "IETF RFC 4632: Classless Inter-domain Routing (CIDR)",
+              "url": "https://datatracker.ietf.org/doc/rfc4632/",
+              "type": "docs"
+            },
+            {
+              "title": "freeCodeCamp: IP Addressing, CIDR & VLSM",
+              "url": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=8155s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Membagi Blok /24 Menjadi 4 Subnet Lebih Kecil (/26)",
+            "nodes": [
+              { "id": "s1", "label": ".0/26 (62 Host)", "tone": "info" },
+              { "id": "s2", "label": ".64/26 (62 Host)", "tone": "primary" },
+              { "id": "s3", "label": ".128/26 (62 Host)", "tone": "amber" },
+              { "id": "s4", "label": ".192/26 (62 Host)", "tone": "sage" }
+            ],
+            "edges": [
+              ["s1", "s2"],
+              ["s2", "s3"],
+              ["s3", "s4"]
+            ]
+          }
+        },
+        {
+          "id": "3.3",
+          "title": "NAT, PAT & CGNAT (RFC 6598): Kenapa IP di Router Beda dengan IP Publik",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-02-01",
+          "file": "modules/3.3-nat-pat-dan-cgnat-isp.md",
+          "videoUrl": "https://www.youtube.com/watch?v=xj_GjnD4uyI",
+          "timestamps": [
+            {
+              "time": "04:08",
+              "label": "Segmentasi, Subnet, Routing & Firewall",
+              "videoUrl": "https://www.youtube.com/watch?v=xj_GjnD4uyI&t=248s"
+            },
+            {
+              "time": "07:30",
+              "label": "NAT: berbagi satu IP publik untuk banyak perangkat privat",
+              "videoUrl": "https://www.youtube.com/watch?v=xj_GjnD4uyI&t=450s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "IETF RFC 6598: Shared Address Space (CGNAT 100.64.0.0/10)",
+              "url": "https://datatracker.ietf.org/doc/html/rfc6598",
+              "type": "docs"
+            },
+            {
+              "title": "TechWorld with Nana: NAT Explained",
+              "url": "https://www.youtube.com/watch?v=xj_GjnD4uyI&t=450s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Dua Lapis Translasi Alamat pada ISP Rumahan (NAT + CGNAT)",
+            "nodes": [
+              { "id": "pc", "label": "PC (192.168.18.36)", "tone": "info" },
+              { "id": "ont", "label": "NAT Router (100.64.x.y)", "tone": "amber" },
+              { "id": "cg", "label": "CGNAT ISP (203.0.113.5)", "tone": "primary" },
+              { "id": "srv", "label": "Server Internet", "tone": "sage" }
+            ],
+            "edges": [
+              ["pc", "ont"],
+              ["ont", "cg"],
+              ["cg", "srv"]
+            ]
+          }
+        },
+        {
+          "id": "3.4",
+          "title": "Lab Praktik: Audit Kabel UTP, GPON dBm, Channel Wi-Fi & Subnetting JSON",
+          "type": "lab",
+          "durationMin": 20,
+          "dueDate": "2027-02-01",
+          "file": "labs/3.4-lab-audit-kabel-wifi-subnet.json"
+        },
+        {
+          "id": "3.5",
+          "title": "Ujian Akhir Jaringan 1: Kabel, Fiber, Wi-Fi, OSI & Subnetting IP",
+          "type": "quiz",
+          "quizRole": "final",
+          "durationMin": 12,
+          "dueDate": "2027-02-02",
+          "file": "quizzes/3.5-ujian-akhir-jaringan-1.json"
+        }
+      ]
+    }
+  ]
+}

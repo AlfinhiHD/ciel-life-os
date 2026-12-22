@@ -1,0 +1,82 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Wajib: Recall Jaringan 1 (Kabel, GPON, Wi-Fi, OSI & CIDR)",
+  "quizRole": "pretest",
+  "passingScore": 75,
+  "durationSeconds": 360,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Kabel UTP Cat6 yang menghubungkan router Gigabit ke laptop hanya mendapatkan link 100 Mbps. Sebelum membeli kabel baru, fakta dasar Ethernet yang wajib diingat adalah:",
+      "options": [
+        "Fast Ethernet 100 Mbps hanya memakai pin 1, 2, 3, dan 6; Gigabit butuh seluruh 8 pin utuh dan port Gigabit di kedua ujung",
+        "Kabel Cat6 baru dapat mencapai 1000 Mbps apabila panjang tarikan kabelnya minimal sepuluh meter di dalam dinding",
+        "Windows selalu menampilkan angka 100 Mbps untuk menghemat daya listrik saat tidak ada aktivitas unduhan besar",
+        "Kecepatan link kabel LAN selalu dikunci otomatis mengikuti kecepatan paket berlangganan dari penyedia internet"
+      ],
+      "correctIndex": 0,
+      "explanation": "1000BASE-T membutuhkan 4 pasang (8 urat) utuh dan kedua perangkat mendukung Gigabit; satu pin 4/5/7/8 putus atau port FE akan menjatuhkan link ke 100M."
+    },
+    {
+      "id": "q2",
+      "prompt": "Status optik ONT rumah menunjukkan Rx Power -26.2 dBm (Class B+, batas sensitivitas -27 dBm). Kesimpulan paling tepat:",
+      "options": [
+        "Daya sinyal cahaya terlalu tinggi sehingga teknisi wajib menambahkan attenuator optik agar laser tidak rusak",
+        "Margin sinyal tinggal 0.8 dB sebelum rawan LOS; periksa tekukan patchcord SC/APC hijau dan eskalasi ke ISP bila tetap",
+        "Nilai tersebut masih di tengah rentang ideal -15 s/d -23 dBm sehingga tidak perlu tindakan pemeriksaan apa pun",
+        "Angka tersebut hanya menunjukkan besarnya gangguan Wi-Fi tetangga di frekuensi 2.4 GHz sekitar rumah"
+      ],
+      "correctIndex": 1,
+      "explanation": "Rx -26.2 dBm berada di ambang kritis mendekati -27 dBm pada standar ITU-T G.984.2 Class B+."
+    },
+    {
+      "id": "q3",
+      "prompt": "Saat menambah router bekas sebagai Access Point kedua di kamar dalam satu subnet 192.168.18.0/24 dengan ONT utama, pengaturan wajib pada AP kamar adalah:",
+      "options": [
+        "Mengaktifkan DHCPv4 dan DHCPv6 pada AP kamar agar pembagian alamat IP menjadi dua kali lebih cepat",
+        "Memakai Channel 4 pada lebar 40 MHz supaya menjangkau seluruh ruangan tanpa menabrak Channel 1 atau 11",
+        "Memberi IP statis di luar rentang DHCP utama, mematikan DHCPv4 maupun DHCPv6, dan memakai channel non-overlap",
+        "Mencolok kabel dari ONT utama ke port WAN AP agar terbentuk dua subnet terpisah dengan mekanisme Double NAT"
+      ],
+      "correctIndex": 2,
+      "explanation": "Mode Access Point wajib mematikan DHCPv4 dan DHCPv6 server agar tidak bentrok alamat maupun menyebarkan DNS fe80::1 ganda."
+    },
+    {
+      "id": "q4",
+      "prompt": "Pada suatu kantor, ping ke gateway lokal 192.168.18.1 lancar 1 ms, namun akses ke situs web tertentu gagal karena domain tidak berubah menjadi IP. Lapisan yang langsung dicurigai adalah:",
+      "options": [
+        "Lapisan Fisik (L1) karena lampu indikator kabel Ethernet sedang rusak atau urutan warnanya tertukar",
+        "Lapisan Data Link (L2) karena tabel alamat MAC pada switch kantor penuh oleh trafik perangkat IoT",
+        "Lapisan Transport (L4) karena port 22 untuk SSH sedang diblokir oleh aturan keamanan pada server",
+        "Lapisan Aplikasi (L7) khususnya resolusi DNS, meskipun konektivitas dasar L1-L3 lokal sudah normal"
+      ],
+      "correctIndex": 3,
+      "explanation": "Ping gateway berhasil memvalidasi L1-L3 lokal; kegagalan menerjemahkan nama domain ke IP terjadi di DNS (L7)."
+    },
+    {
+      "id": "q5",
+      "prompt": "Sebuah blok subnet 10.0.10.0/26 memiliki jumlah alamat IP usable (dapat dipasang pada perangkat/server) sebanyak:",
+      "options": [
+        "126 host usable karena menyisakan 7 bit host untuk identitas masing-masing perangkat",
+        "62 host usable karena 6 bit host memberi 64 total alamat dikurangi Network dan Broadcast",
+        "30 host usable karena prefix /26 hanya mengizinkan lima bit terakhir sebagai alamat host",
+        "254 host usable karena seluruh blok subnet di dalam ruang 10.x.x.x selalu berkapasitas penuh"
+      ],
+      "correctIndex": 1,
+      "explanation": "32 - 26 = 6 bit host -> 2^6 = 64 total IP, dikurangi 2 (Network ID & Broadcast) = 62 host usable."
+    },
+    {
+      "id": "q6",
+      "prompt": "Saat kamu mengecek IP WAN di dashboard router tertera 100.64.15.8, sementara layanan cek IP publik di internet menampilkan 203.0.113.20. Kondisi ini menandakan:",
+      "options": [
+        "ISP memakai CGNAT (RFC 6598) sehingga banyak pelanggan berbagi satu IPv4 publik bersama",
+        "Router sedang menggunakan alamat loopback internal untuk menguji kartu jaringan LAN rumah",
+        "Kabel fiber optik rumah tersambung langsung ke Cloud VPC milik perusahaan penyedia cloud",
+        "Konfigurasi subnet lokal 192.168.18.0/24 gagal memisahkan alamat IPv4 dan IPv6 perangkat"
+      ],
+      "correctIndex": 0,
+      "explanation": "100.64.0.0/10 adalah ruang alamat Shared Address Space untuk CGNAT ISP sesuai RFC 6598."
+    }
+  ]
+}

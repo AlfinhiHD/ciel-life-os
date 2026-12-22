@@ -1,0 +1,46 @@
+{
+  "id": "3.4",
+  "title": "Lab Praktik: Audit Kabel UTP, GPON dBm, Channel Wi-Fi & Subnetting JSON",
+  "prompt": "Kamu diminta mengaudit jaringan sebuah rumah/kantor kecil dengan kondisi: (1) link LAN dari AP kamar ke laptop mentok 100 Mbps padahal uplink ONT-ke-AP 1000 Mbps, (2) Rx Optical Power ONT tercatat -25.69 dBm, (3) Wi-Fi ONT berada di Channel 11 (padat tetangga) dan AP kamar di Channel 4 dengan 3,45 juta RX discard serta DHCPv6 masih menyala, (4) admin meminta pembagian blok 10.20.0.0/24 untuk Staf (100 host), Server (50 host), dan Link Router (2 host) tanpa tumpang tindih. Lengkapi blueprint audit JSON berikut.",
+  "starterSql": "{\n  \"auditName\": \"Audit Fisik & IP Rumah/Kantor Kecil\",\n  \"cableAndPortFix\": {\n    \"recommendedCable\": \"TODO_KATEGORI_KABEL\",\n    \"pinoutStandard\": \"TODO_T568B\",\n    \"laptopLinkCause\": \"TODO_PENYEBAB_100M\"\n  },\n  \"fiberGponCheck\": {\n    \"measuredRxDbm\": -25.69,\n    \"status\": \"TODO_STATUS\",\n    \"classBSensitivityLimitDbm\": -27,\n    \"action\": \"TODO_TINDAKAN_FIBER\"\n  },\n  \"wifiAndApFix\": {\n    \"ont24GhzChannel\": 11,\n    \"ap24GhzChannel\": 4,\n    \"channelWidthMhz\": 40,\n    \"apDhcpv4Enabled\": true,\n    \"apDhcpv6Enabled\": true\n  },\n  \"vlsmSubnets\": {\n    \"staff100Hosts\": \"TODO_CIDR\",\n    \"servers50Hosts\": \"TODO_CIDR\",\n    \"routerLink2Hosts\": \"TODO_CIDR\"\n  }\n}",
+  "expectedHints": [
+    "Pada cableAndPortFix: rekomendasikan Cat5e atau Cat6 tembaga murni, pinout T568B (8 pin utuh), dan jelaskan laptopLinkCause disebabkan port FE 100 Mbps (seperti LAN2-4 AP) atau pin 4/5/7/8 tidak tersambung.",
+    "Pada fiberGponCheck: status rawan/waspada (karena -25.69 dBm hanya 1.31 dB dari batas sensitivitas -27 dBm); tindakan mencakup meluruskan tekukan tajam patchcord SC/APC hijau dan eskalasi ke ISP bila tetap di bawah -25 dBm.",
+    "Pada wifiAndApFix: pisahkan ont24GhzChannel ke 1 dan ap24GhzChannel ke 6 (atau sebaliknya di himpunan 1/6), kunci channelWidthMhz: 20, dan matikan apDhcpv4Enabled: false serta apDhcpv6Enabled: false.",
+    "Pada vlsmSubnets (dari 10.20.0.0/24 terbesar ke terkecil tanpa overlap): staff100Hosts = 10.20.0.0/25 (126 host), servers50Hosts = 10.20.0.128/26 (62 host), routerLink2Hosts = 10.20.0.192/30 (2 host)."
+  ],
+  "checks": [
+    {
+      "label": "Konfigurasi berbentuk JSON valid dan dapat di-parse",
+      "requireValidJson": true
+    },
+    {
+      "label": "Merekomendasikan kabel Cat5e/Cat6 dan standar pinout T568B",
+      "mustMatch": "\"recommendedCable\"\\s*:\\s*\"[^\"]*(cat5e|cat6)[^\"]*\"[\\s\\S]*\"pinoutStandard\"\\s*:\\s*\"[^\"]*t568b[^\"]*\""
+    },
+    {
+      "label": "Menyebut penyebab link 100M (port FE 100 Mbps atau kabel 4-pin/pin putus)",
+      "mustMatch": "\"laptopLinkCause\"\\s*:\\s*\"[^\"]*(100|fe|pin|4-pin|4 pin)[^\"]*\""
+    },
+    {
+      "label": "Menandai Rx -25.69 dBm sebagai rawan/waspada dan menyebut perbaikan tekukan/SC-APC/ISP",
+      "mustMatch": "\"status\"\\s*:\\s*\"[^\"]*(rawan|waspada|kritis|borderline|warning)[^\"]*\"[\\s\\S]*\"action\"\\s*:\\s*\"[^\"]*(tekuk|bend|patchcord|sc/apc|isp|odp|redaman)[^\"]*\""
+    },
+    {
+      "label": "Memisahkan channel 2.4 GHz (1 dan 6) pada lebar 20 MHz",
+      "mustMatch": "\"ont24GhzChannel\"\\s*:\\s*(1|6)[\\s\\S]*\"ap24GhzChannel\"\\s*:\\s*(1|6)[\\s\\S]*\"channelWidthMhz\"\\s*:\\s*20"
+    },
+    {
+      "label": "Mematikan DHCPv4 dan DHCPv6 pada AP kamar",
+      "mustMatch": "\"apDhcpv4Enabled\"\\s*:\\s*false[\\s\\S]*\"apDhcpv6Enabled\"\\s*:\\s*false"
+    },
+    {
+      "label": "Membagi VLSM 10.20.0.0/24 secara tepat (/25, /26, /30)",
+      "mustMatch": "\"staff100Hosts\"\\s*:\\s*\"10\\.20\\.0\\.0/25\"[\\s\\S]*\"servers50Hosts\"\\s*:\\s*\"10\\.20\\.0\\.128/26\"[\\s\\S]*\"routerLink2Hosts\"\\s*:\\s*\"10\\.20\\.0\\.192/30\""
+    },
+    {
+      "label": "Bebas dari placeholder TODO_",
+      "mustNotMatch": "TODO_"
+    }
+  ]
+}

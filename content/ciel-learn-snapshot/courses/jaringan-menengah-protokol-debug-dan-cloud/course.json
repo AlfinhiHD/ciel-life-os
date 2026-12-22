@@ -1,0 +1,573 @@
+{
+  "slug": "jaringan-menengah-protokol-debug-dan-cloud",
+  "title": "Jaringan Komputer 2: TCP/UDP, DNS, TLS, Debugging Nyata & Cloud/K8s",
+  "dueDate": "2027-02-12",
+  "voiceDrillNextPhase": false,
+  "prerequisite": {
+    "courseSlug": "jaringan-dasar-kabel-lan-dan-ip",
+    "mode": "hard",
+    "requiredQuizIds": ["3.5"],
+    "minQuizScore": 75,
+    "minCompletedPct": 70,
+    "fastTrackQuizScore": 85,
+    "summary": "Protokol transport, debugging MTU/BGP/IPv6, dan arsitektur Cloud/Docker/Kubernetes di Jaringan 2 langsung dibangun di atas fondasi kabel, LAN, OSI, CIDR, dan NAT dari Jaringan 1."
+  },
+  "tracks": [
+    {
+      "id": "track-0",
+      "title": "Pre-Test Recall Jaringan 1",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Wajib: Recall Jaringan 1 (Kabel, GPON, Wi-Fi, OSI & CIDR)",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": true,
+          "passingScore": 75,
+          "reviewCourseSlug": "jaringan-dasar-kabel-lan-dan-ip",
+          "durationMin": 6,
+          "dueDate": "2027-02-04",
+          "file": "quizzes/0.1-pretest-recall-jaringan-1.json"
+        }
+      ]
+    },
+    {
+      "id": "track-1",
+      "title": "Transport, Routing Internet & MTU Fragmentation",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "TCP vs UDP, Port (1-65535), 3-Way Handshake & Congestion Control",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-02-04",
+          "file": "modules/1.1-tcp-udp-ports-dan-handshake.md",
+          "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs",
+          "timestamps": [
+            {
+              "time": "6:40:42",
+              "label": "Sliding Window & Flow Control",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=24042s"
+            },
+            {
+              "time": "9:18:10",
+              "label": "TCP Header: Sequence & Acknowledgement",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=33490s"
+            },
+            {
+              "time": "9:40:48",
+              "label": "TCP Flags & 3-Way Handshake",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=34848s"
+            },
+            {
+              "time": "10:02:19",
+              "label": "Congestion Control Policy",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=36139s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "IETF RFC 9293: Transmission Control Protocol (TCP)",
+              "url": "https://datatracker.ietf.org/doc/rfc9293/",
+              "type": "docs"
+            },
+            {
+              "title": "Cloudflare Learning Center: What is TCP/IP?",
+              "url": "https://www.cloudflare.com/learning/ddos/what-is-tcp-ip/",
+              "type": "docs"
+            },
+            {
+              "title": "TechWorld with Nana: Ports & Multiple Apps",
+              "url": "https://www.youtube.com/watch?v=xj_GjnD4uyI&t=149s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Siklus Koneksi TCP (Layer 4) dari Buka Sesi sampai Tutup",
+            "nodes": [
+              { "id": "syn", "label": "SYN (Client -> Server)", "tone": "info" },
+              { "id": "sa", "label": "SYN-ACK (Server Balas)", "tone": "amber" },
+              { "id": "ack", "label": "ACK + Data (Seq/Ack)", "tone": "sage" },
+              { "id": "fin", "label": "FIN / RST (Tutup Sesi)", "tone": "coral" }
+            ],
+            "edges": [
+              ["syn", "sa"],
+              ["sa", "ack"],
+              ["ack", "fin"]
+            ]
+          }
+        },
+        {
+          "id": "1.2",
+          "title": "Routing: Default Gateway, Static Route, OSPF & BGP (Pembuat Internet)",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-02-05",
+          "file": "modules/1.2-routing-static-ospf-dan-bgp.md",
+          "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA",
+          "timestamps": [
+            {
+              "time": "02:31",
+              "label": "Router & Default Gateway",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=151s"
+            },
+            {
+              "time": "03:11",
+              "label": "Static Routing",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=191s"
+            },
+            {
+              "time": "03:23",
+              "label": "OSPF (Internal Organisasi)",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=203s"
+            },
+            {
+              "time": "03:38",
+              "label": "BGP (Antar ISP & Perusahaan)",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=218s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Cloudflare Learning Center: What is BGP?",
+              "url": "https://www.cloudflare.com/learning/security/what-is-bgp/",
+              "type": "docs"
+            },
+            {
+              "title": "freeCodeCamp: Distance Vector vs Link State Routing",
+              "url": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=41103s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Tiga Skala Routing dari Jaringan Kecil sampai Internet Global",
+            "nodes": [
+              { "id": "st", "label": "Static Route (Manual)", "tone": "info" },
+              { "id": "os", "label": "OSPF (1 Organisasi / AS)", "tone": "amber" },
+              { "id": "bg", "label": "BGP (Antar AS / ISP)", "tone": "primary" },
+              { "id": "in", "label": "Internet Global", "tone": "sage" }
+            ],
+            "edges": [
+              ["st", "os"],
+              ["os", "bg"],
+              ["bg", "in"]
+            ]
+          }
+        },
+        {
+          "id": "1.3",
+          "title": "IPv4 Header, TTL, ICMP, MTU & Misteri Fragmentation (PPPoE 1492/1480)",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-02-05",
+          "file": "modules/1.3-ipv4-header-ttl-mtu-dan-fragmentation.md",
+          "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs",
+          "timestamps": [
+            {
+              "time": "8:05:57",
+              "label": "IPv4 Header & TOS Bits",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=29157s"
+            },
+            {
+              "time": "8:35:39",
+              "label": "TTL & IP Fragmentation",
+              "videoUrl": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=30939s"
+            },
+            {
+              "time": "04:15",
+              "label": "Tech With Diego: Ping & ICMP",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=255s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "freeCodeCamp: IPv4 Header, TTL & Fragmentation",
+              "url": "https://www.youtube.com/watch?v=fQbBPa0ADvs&t=30939s",
+              "type": "video"
+            },
+            {
+              "title": "IETF RFC 8200: IPv6 Specification (MTU & Hop Limit)",
+              "url": "https://datatracker.ietf.org/doc/rfc8200/",
+              "type": "docs"
+            }
+          ],
+          "diagram": {
+            "title": "Kenapa Payload ICMP Maks 1452B pada Link MTU 1480",
+            "nodes": [
+              { "id": "pay", "label": "Payload Uji (1452 B)", "tone": "sage" },
+              { "id": "icmp", "label": "+ Header ICMP (8 B)", "tone": "amber" },
+              { "id": "ip", "label": "+ Header IPv4 (20 B)", "tone": "info" },
+              { "id": "tot", "label": "Total = MTU 1480 B", "tone": "primary" }
+            ],
+            "edges": [
+              ["pay", "icmp"],
+              ["icmp", "ip"],
+              ["ip", "tot"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "DNS, Keamanan (Firewall, TLS, VPN/WARP) & Load Balancer",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "Hierarki DNS (A vs AAAA), HTTP/HTTPS & TLS 1.3 Handshake",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-02-06",
+          "file": "modules/2.1-dns-hierarchy-http-dan-tls.md",
+          "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk",
+          "timestamps": [
+            {
+              "time": "09:43",
+              "label": "SSL/TLS Handshake",
+              "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=583s"
+            },
+            {
+              "time": "13:13",
+              "label": "Hierarki DNS: Cache -> Resolver -> Root -> TLD -> Authoritative",
+              "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=793s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Cloudflare Learning Center: What is DNS?",
+              "url": "https://www.cloudflare.com/learning/dns/what-is-dns/",
+              "type": "docs"
+            },
+            {
+              "title": "Cloudflare Learning Center: What is TLS?",
+              "url": "https://www.cloudflare.com/learning/ssl/what-is-tls/",
+              "type": "docs"
+            },
+            {
+              "title": "IETF RFC 8446: TLS 1.3 Protocol",
+              "url": "https://datatracker.ietf.org/doc/rfc8446/",
+              "type": "docs"
+            }
+          ],
+          "diagram": {
+            "title": "Urutan Pencarian Alamat DNS dari Browser ke Authoritative",
+            "nodes": [
+              { "id": "c", "label": "Cache Lokal / Resolver", "tone": "info" },
+              { "id": "r", "label": "Root DNS (.)", "tone": "amber" },
+              { "id": "t", "label": "TLD (.com / .gg)", "tone": "primary" },
+              { "id": "a", "label": "Authoritative (A / AAAA)", "tone": "sage" }
+            ],
+            "edges": [
+              ["c", "r"],
+              ["r", "t"],
+              ["t", "a"]
+            ]
+          }
+        },
+        {
+          "id": "2.2",
+          "title": "Firewall, VPN / Cloudflare WARP (MASQUE), Load Balancer, CDN & WAF",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-02-07",
+          "file": "modules/2.2-firewall-vpn-warp-loadbalancer-cdn.md",
+          "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA",
+          "timestamps": [
+            {
+              "time": "05:46",
+              "label": "Firewall & Filter Port/IP",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=346s"
+            },
+            {
+              "time": "06:40",
+              "label": "VPN: Tunnel Terenkripsi",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=400s"
+            },
+            {
+              "time": "07:45",
+              "label": "Load Balancer Multi-Server",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=465s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Cloudflare Docs: WARP Modes & Protocols",
+              "url": "https://developers.cloudflare.com/cloudflare-one/connections/connect-devices/warp/configure-warp/warp-modes/",
+              "type": "docs"
+            },
+            {
+              "title": "Vishakha Sadhwani: CDN, WAF & Load Balancers",
+              "url": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=963s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Lapisan Pelindung & Akselerator Sebelum Request Menyentuh Server",
+            "nodes": [
+              { "id": "u", "label": "User / Client", "tone": "info" },
+              { "id": "cdn", "label": "CDN + WAF (Edge)", "tone": "amber" },
+              { "id": "fw", "label": "Firewall (L3/L4)", "tone": "coral" },
+              { "id": "lb", "label": "Load Balancer -> Pool App", "tone": "sage" }
+            ],
+            "edges": [
+              ["u", "cdn"],
+              ["cdn", "fw"],
+              ["fw", "lb"]
+            ]
+          }
+        },
+        {
+          "id": "2.3",
+          "title": "Kuis Evaluasi: TCP/UDP, BGP, MTU, DNS, TLS & VPN/WARP",
+          "type": "quiz",
+          "quizRole": "eval",
+          "durationMin": 10,
+          "dueDate": "2027-02-07",
+          "file": "quizzes/2.3-quiz-protokol-dan-keamanan.json"
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "Study Case Nyata & Metodologi Debugging Jaringan",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "Toolkit Debugging Nyata: ping, tracert, Resolve-DnsName & curl Timing",
+          "type": "article",
+          "durationMin": 17,
+          "dueDate": "2027-02-08",
+          "file": "modules/3.1-toolkit-debugging-ping-tracert-curl.md",
+          "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA",
+          "timestamps": [
+            {
+              "time": "04:15",
+              "label": "Ping & ICMP untuk Troubleshooting",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=255s"
+            },
+            {
+              "time": "07:06",
+              "label": "DNS, HTTP & HTTPS Verification",
+              "videoUrl": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=426s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Cloudflare Learning Center: What is DNS?",
+              "url": "https://www.cloudflare.com/learning/dns/what-is-dns/",
+              "type": "docs"
+            },
+            {
+              "title": "Tech With Diego: Ping & ICMP",
+              "url": "https://www.youtube.com/watch?v=bdeV_TjNfFA&t=255s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Urutan Isolasi Masalah dari Lokal sampai Backbone ISP",
+            "nodes": [
+              { "id": "l1", "label": "1. LAN & NIC Stats", "tone": "info" },
+              { "id": "l2", "label": "2. Gateway & MTU (-f -l)", "tone": "amber" },
+              { "id": "l3", "label": "3. DNS (A vs AAAA)", "tone": "primary" },
+              { "id": "l4", "label": "4. curl -4/-6 & tracert", "tone": "sage" }
+            ],
+            "edges": [
+              ["l1", "l2"],
+              ["l2", "l3"],
+              ["l3", "l4"]
+            ]
+          }
+        },
+        {
+          "id": "3.2",
+          "title": "Study Case Nyata: YouTube Lancar, Discord/Roblox Timeout & Wi-Fi Lag",
+          "type": "article",
+          "durationMin": 18,
+          "dueDate": "2027-02-09",
+          "file": "modules/3.2-study-case-ipv6-vs-ipv4-dan-wifi-lag.md",
+          "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk",
+          "timestamps": [
+            {
+              "time": "22:40",
+              "label": "Network Monitoring, Logging & Tracing",
+              "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=1360s"
+            },
+            {
+              "time": "23:21",
+              "label": "Bandwidth vs Latency di Produksi",
+              "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=1401s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Cloudflare Docs: WARP Modes (Tunnel IPv6 / MASQUE)",
+              "url": "https://developers.cloudflare.com/cloudflare-one/connections/connect-devices/warp/configure-warp/warp-modes/",
+              "type": "docs"
+            },
+            {
+              "title": "IETF RFC 6598: Shared Address Space (CGNAT)",
+              "url": "https://datatracker.ietf.org/doc/html/rfc6598",
+              "type": "docs"
+            }
+          ],
+          "diagram": {
+            "title": "Alur Solusi End-to-End Studi Kasus Dual-Stack & AP Kamar",
+            "nodes": [
+              { "id": "sym", "label": "Gejala: Discord/Roblox Mati", "tone": "coral" },
+              { "id": "root", "label": "Akar: IPv4 ISP Loss 40-80%", "tone": "amber" },
+              { "id": "fix1", "label": "PC: Tunnel WARP IPv6", "tone": "sage" },
+              { "id": "fix2", "label": "AP: Ch 6 + DHCPv6 OFF", "tone": "info" }
+            ],
+            "edges": [
+              ["sym", "root"],
+              ["root", "fix1"],
+              ["fix1", "fix2"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "track-4",
+      "title": "Cloud VPC, Container, Kubernetes, Zero Trust & Performa AI",
+      "items": [
+        {
+          "id": "4.1",
+          "title": "Cloud Networking: VPC, Public/Private Subnet, IGW, NAT Gateway & SDN",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-02-10",
+          "file": "modules/4.1-cloud-vpc-nat-gateway-dan-sdn.md",
+          "videoUrl": "https://www.youtube.com/watch?v=xj_GjnD4uyI",
+          "timestamps": [
+            {
+              "time": "10:11",
+              "label": "Cloud Networking: VPC, Subnets, IGW & NAT GW",
+              "videoUrl": "https://www.youtube.com/watch?v=xj_GjnD4uyI&t=611s"
+            },
+            {
+              "time": "24:39",
+              "label": "SDN: Pisahkan Control Plane & Data Plane",
+              "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=1479s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "AWS Docs: What is Amazon VPC?",
+              "url": "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html",
+              "type": "docs"
+            },
+            {
+              "title": "TechWorld with Nana: Cloud Networking (VPC)",
+              "url": "https://www.youtube.com/watch?v=xj_GjnD4uyI&t=611s",
+              "type": "video"
+            }
+          ],
+          "diagram": {
+            "title": "Jalur Aman Private Subnet Menuju Internet di Dalam VPC",
+            "nodes": [
+              { "id": "db", "label": "Private Subnet (App/DB)", "tone": "info" },
+              { "id": "ngw", "label": "NAT GW (di Public Subnet)", "tone": "amber" },
+              { "id": "igw", "label": "Internet Gateway (IGW)", "tone": "primary" },
+              { "id": "ext", "label": "API / Repo Update", "tone": "sage" }
+            ],
+            "edges": [
+              ["db", "ngw"],
+              ["ngw", "igw"],
+              ["igw", "ext"]
+            ]
+          }
+        },
+        {
+          "id": "4.2",
+          "title": "Docker, Kubernetes (CNI/eBPF/Ingress), Service Mesh, Zero Trust & AI Infra",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-02-11",
+          "file": "modules/4.2-docker-k8s-mesh-zerotrust-ai.md",
+          "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk",
+          "timestamps": [
+            {
+              "time": "14:10",
+              "label": "Docker Bridge, Port Mapping & Overlay",
+              "videoUrl": "https://www.youtube.com/watch?v=xj_GjnD4uyI&t=850s"
+            },
+            {
+              "time": "17:30",
+              "label": "Kubernetes Pods, Services & Ingress",
+              "videoUrl": "https://www.youtube.com/watch?v=xj_GjnD4uyI&t=1050s"
+            },
+            {
+              "time": "18:27",
+              "label": "CNI Plugins, eBPF, CoreDNS & Service Mesh mTLS",
+              "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=1107s"
+            },
+            {
+              "time": "22:06",
+              "label": "Zero Trust & Performa AI (TTFT, InfiniBand/RoCE)",
+              "videoUrl": "https://www.youtube.com/watch?v=bEFAFHIahXk&t=1326s"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Docker Docs: Networking Overview & Drivers",
+              "url": "https://docs.docker.com/engine/network/",
+              "type": "docs"
+            },
+            {
+              "title": "Docker Docs: Bridge Network Driver",
+              "url": "https://docs.docker.com/engine/network/drivers/bridge/",
+              "type": "docs"
+            },
+            {
+              "title": "Docker Docs: Overlay Network Driver",
+              "url": "https://docs.docker.com/engine/network/drivers/overlay/",
+              "type": "docs"
+            },
+            {
+              "title": "Kubernetes Docs: Services, Load Balancing & Networking",
+              "url": "https://kubernetes.io/docs/concepts/services-networking/",
+              "type": "docs"
+            },
+            {
+              "title": "Kubernetes Docs: Ingress",
+              "url": "https://kubernetes.io/docs/concepts/services-networking/ingress/",
+              "type": "docs"
+            }
+          ],
+          "diagram": {
+            "title": "Empat Lapisan Komunikasi di Dalam Klaster Kubernetes",
+            "nodes": [
+              { "id": "ext", "label": "Ingress / LB Eksternal", "tone": "info" },
+              { "id": "svc", "label": "Service + CoreDNS", "tone": "amber" },
+              { "id": "cni", "label": "CNI (Calico / Cilium eBPF)", "tone": "primary" },
+              { "id": "pod", "label": "Pods + Sidecar mTLS", "tone": "sage" }
+            ],
+            "edges": [
+              ["ext", "svc"],
+              ["svc", "cni"],
+              ["cni", "pod"]
+            ]
+          }
+        },
+        {
+          "id": "4.3",
+          "title": "Lab Praktik: Runbook Diagnosa Dual-Stack/MTU & Blueprint VPC + K8s JSON",
+          "type": "lab",
+          "durationMin": 20,
+          "dueDate": "2027-02-11",
+          "file": "labs/4.3-lab-diagnosa-insiden-dan-vpc.json"
+        },
+        {
+          "id": "4.4",
+          "title": "Ujian Akhir Jaringan 2: Protokol, Debugging Nyata & Cloud/K8s",
+          "type": "quiz",
+          "quizRole": "final",
+          "durationMin": 14,
+          "dueDate": "2027-02-12",
+          "file": "quizzes/4.4-ujian-akhir-jaringan-2.json"
+        }
+      ]
+    }
+  ]
+}

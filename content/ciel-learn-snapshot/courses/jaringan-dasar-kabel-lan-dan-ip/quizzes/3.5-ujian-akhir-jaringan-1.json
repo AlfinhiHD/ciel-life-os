@@ -1,0 +1,106 @@
+{
+  "id": "3.5",
+  "title": "Ujian Akhir Jaringan 1: Kabel, Fiber, Wi-Fi, OSI & Subnetting IP",
+  "quizRole": "final",
+  "passingScore": 75,
+  "durationSeconds": 480,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Sebuah kantor kecil berlangganan paket fiber 200 Mbps, tetapi semua PC di ruang belakang hanya tembus download 94 Mbps lewat kabel LAN. Tes langsung di port LAN1 ONT utama tembus 205 Mbps. Pemeriksaan fisik paling tepat adalah:",
+      "options": [
+        "Menurunkan lebar channel Wi-Fi 2.4 GHz dari 40 MHz menjadi 20 MHz supaya trafik kabel LAN tidak ikut melambat",
+        "Mengecek apakah switch/AP ruang belakang hanya berport FE 100 Mbps atau kabel uplink-nya putus di pin 4, 5, 7, atau 8",
+        "Meminta teknisi ISP memotong ulang kabel fiber optik di tiang ODP karena nilai redaman pasti sudah melewati -27 dBm",
+        "Mengubah blok IP privat dari 192.168.18.0/24 menjadi 10.0.0.0/24 agar batas kecepatan NAT di router meningkat"
+      ],
+      "correctIndex": 1,
+      "explanation": "94 Mbps adalah throughput bersih klasik dari link Fast Ethernet 100 Mbps (port FE atau kabel 4-pin/pin 4,5,7,8 putus)."
+    },
+    {
+      "id": "q2",
+      "prompt": "Dari lima pilihan kabel berikut, mana yang tepat bila kamu ingin memasang koneksi 10 Gbps di dalam rak server sepanjang 40 meter?",
+      "options": [
+        "Kabel UTP Cat5e karena spesifikasinya dijamin mendukung 10GBASE-T hingga jarak 100 meter penuh",
+        "Kabel koaksial topologi Bus lama karena memiliki perlindungan interferensi penuh pada jaringan modern",
+        "Kabel UTP Cat6 atau Cat6A tembaga murni yang terpasang rapi dengan terminasi RJ-45 berstandar T568B",
+        "Kabel UTP 4-urat pipih yang menghemat ruang udara di dalam rak server dan cukup memakai pin 1, 2, 3, 6"
+      ],
+      "correctIndex": 2,
+      "explanation": "Cat6 mendukung 10GBASE-T sampai ~37-55 m dan Cat6A hingga 100 m; Cat5e hanya dirancang standar untuk 1 Gbps."
+    },
+    {
+      "id": "q3",
+      "prompt": "Mengapa dua Access Point di satu rumah yang sama-sama berada di frekuensi 2.4 GHz tidak sebaiknya memakai Channel Width 40 MHz di area perumahan padat?",
+      "options": [
+        "Karena lebar 40 MHz memakan hampir dua blok channel sekaligus sehingga mudah menabrak Wi-Fi tetangga dan memicu discard",
+        "Karena lebar 40 MHz membuat perangkat HP kehilangan akses IPv6 dan memaksa seluruh trafik kembali memakai protokol ARP",
+        "Karena standar IEEE 802.3 melarang perangkat Access Point menyiarkan lebar pita lebih dari 20 MHz pada kabel tembaga",
+        "Karena lebar 40 MHz hanya bekerja di ruangan tanpa dinding dan memutus komunikasi dengan DHCP server di router utama"
+      ],
+      "correctIndex": 0,
+      "explanation": "Di pita 2.4 GHz yang sempit, mode 40 MHz menggandakan risiko overlap dengan jaringan tetangga; 20 MHz pada Ch 1/6/11 jauh lebih stabil."
+    },
+    {
+      "id": "q4",
+      "prompt": "Perusahaan punya satu blok 172.16.10.0/24 dan harus membaginya memakai VLSM untuk 60 komputer karyawan, 25 server database, dan 2 interface router. Alokasi bebas overlap yang benar adalah:",
+      "options": [
+        "Karyawan /26 (.0), Server /26 (.64), dan Link Router /26 (.128) supaya seluruh subnet memiliki jumlah host seragam",
+        "Karyawan /27 (.0), Server /28 (.32), dan Link Router /30 (.48) karena memprioritaskan penghematan alamat terbesar",
+        "Karyawan /25 (.0), Server /26 (.128), dan Link Router /24 (.0) sehingga setiap router langsung melihat seluruh ruang IP",
+        "Karyawan /26 (.0, 62 usable), Server /27 (.64, 30 usable), dan Link Router /30 (.96, 2 usable)"
+      ],
+      "correctIndex": 3,
+      "explanation": "/26 muat 62 host (cukup untuk 60), /27 muat 30 host (cukup untuk 25), dan /30 muat 2 host tanpa tumpang tindih."
+    },
+    {
+      "id": "q5",
+      "prompt": "Tim cloud mencoba menghubungkan VPC Produksi (10.0.0.0/16) dengan VPC Analitik (10.0.0.0/16) lewat VPC Peering, namun selalu gagal. Penyebab utamanya adalah:",
+      "options": [
+        "Rentang CIDR kedua VPC identik dan saling tumpang tindih sehingga tabel routing tidak tahu tujuan paket 10.0.1.x",
+        "Blok alamat 10.0.0.0/16 termasuk ruang IP publik yang tidak diizinkan untuk dipakai di dalam jaringan cloud privat",
+        "Kedua VPC harus menggunakan kabel fiber optik fisik SC/APC hijau sebelum dapat bertukar paket melalui internet",
+        "Prefix /16 terlalu kecil untuk menampung trafik VPC peering sehingga wajib diperkecil menjadi prefix /24 lebih dulu"
+      ],
+      "correctIndex": 0,
+      "explanation": "Syarat mutlak routing dan VPC peering adalah ruang alamat CIDR tidak boleh saling tumpang tindih (overlapping)."
+    },
+    {
+      "id": "q6",
+      "prompt": "Kamu ingin membuka server game lokal di PC rumah untuk teman dari luar kota, namun saat dicek IP WAN pada router tertulis 100.64.42.19 sedangkan IP publik di situs cek IP tertulis 203.0.113.88. Artinya:",
+      "options": [
+        "Router rumahmu sedang terinfeksi malware karena alamat IP publik berubah menjadi alamat loopback internal",
+        "ISP-mu menerapkan CGNAT (RFC 6598) sehingga port forwarding biasa di router rumah tidak dapat ditembus dari internet",
+        "Koneksi fiber optik sedang mengalami redaman tinggi di bawah -27 dBm sehingga beralih sementara ke subnet darurat",
+        "Server DHCPv4 di router gagal beroperasi dan memberikan alamat cadangan otomatis APIPA pada sisi WAN"
+      ],
+      "correctIndex": 1,
+      "explanation": "100.64.0.0/10 adalah ruang alamat Shared CGNAT (RFC 6598); koneksi inbound langsung dari luar terhalang oleh NAT di sisi ISP."
+    },
+    {
+      "id": "q7",
+      "prompt": "Pada suatu jaringan kantor besar, tim IT memisahkan laptop staf, server keuangan, dan Wi-Fi tamu memakai satu switch terkelola yang sama tanpa menambah kabel baru. Fitur yang mereka terapkan adalah:",
+      "options": [
+        "NAT Gateway yang membagikan satu alamat MAC bersama ke seluruh komputer tamu di ruang lobi",
+        "Full-Duplex Ethernet yang mematikan lalu lintas broadcast dari semua perangkat wireless secara permanen",
+        "VLAN (IEEE 802.1Q) yang memberi tag logis pada frame Layer 2 sehingga setiap kelompok terisolasi rapi",
+        "ARP Spoofing yang mengganti alamat IP seluruh perangkat tamu menjadi blok privat 169.254.0.0/16"
+      ],
+      "correctIndex": 2,
+      "explanation": "VLAN memisahkan domain broadcast secara logis di atas infrastruktur switch dan kabel fisik yang sama."
+    },
+    {
+      "id": "q8",
+      "prompt": "Mengapa pada header paket IPv6 tidak lagi terdapat field Header Checksum seperti pada header IPv4?",
+      "options": [
+        "Karena IPv6 hanya berjalan di atas jaringan Wi-Fi yang secara fisik kebal dari gangguan bit error di udara",
+        "Karena IPv6 memindahkan seluruh validasi paket ke layanan DNS agar perangkat penerima tidak perlu mengecek data",
+        "Karena ruang alamat 128 bit sudah cukup panjang untuk memperbaiki sendiri bit yang rusak selama perjalanan",
+        "Karena integritas sudah diperiksa di L2 (CRC Ethernet) dan L4 (Checksum TCP/UDP), sehingga router lebih cepat"
+      ],
+      "correctIndex": 3,
+      "explanation": "Menghapus checksum header L3 mempercepat pemrosesan paket di tiap router karena L2 FCS/CRC dan L4 checksum sudah menjaga integritas."
+    }
+  ]
+}

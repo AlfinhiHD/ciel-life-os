@@ -96,6 +96,13 @@ html[data-live-motion="off"] .ciel-stage-breathe {
   font-variant-numeric: tabular-nums;
 }
 
+:root .ciel-paper-sketch,
+[data-time-theme="night"] .ciel-paper-sketch,
+[data-time-theme="sunset"] .ciel-paper-sketch,
+[data-time-theme="lucario"] .ciel-paper-sketch {
+  filter: brightness(0.91) contrast(1.03);
+}
+
 @media print {
   body {
     background: #ffffff !important;

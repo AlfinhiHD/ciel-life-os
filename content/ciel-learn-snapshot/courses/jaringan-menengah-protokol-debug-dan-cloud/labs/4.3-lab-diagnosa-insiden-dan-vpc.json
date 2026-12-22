@@ -1,0 +1,43 @@
+{
+  "id": "4.3",
+  "title": "Lab Praktik: Runbook Diagnosa Dual-Stack/MTU & Blueprint VPC + K8s JSON",
+  "prompt": "Susun JSON terpadu yang mencakup dua bagian: (1) Runbook diagnosa insiden rumah dual-stack (YouTube IPv6 lancar 34-41 ms, Discord/Roblox IPv4-only timeout 40-80% loss di hop backbone, MTU IPv4 efektif lolos 1452 byte, AP kamar nyangkut Ch 4 dan DHCPv6 ON), serta (2) Blueprint arsitektur Cloud VPC + Kubernetes produksi (VPC CIDR non-overlap, Public Subnet dengan IGW & NAT GW, Private Subnet untuk K8s + PostgreSQL :5432, CNI/eBPF, Service/CoreDNS, Ingress, dan Zero Trust mTLS).",
+  "starterSql": "{\n  \"incidentRunbook\": {\n    \"rootCauseSummary\": \"TODO_AKAR_MASALAH_IPV4_VS_IPV6\",\n    \"diagnosticCommands\": [\"TODO_PING_OR_CURL\"],\n    \"effectiveIpv4Mtu\": 1500,\n    \"ipv4BypassWorkaround\": \"TODO_TUNNEL_SOLUTION\",\n    \"apRemediation\": {\n      \"channel24Ghz\": 4,\n      \"widthMhz\": 40,\n      \"dhcpv6Enabled\": true\n    }\n  },\n  \"cloudArchitecture\": {\n    \"vpcCidr\": \"TODO_VPC_CIDR\",\n    \"publicSubnet\": {\n      \"cidr\": \"TODO_PUBLIC_CIDR\",\n      \"components\": [\"TODO\"]\n    },\n    \"privateSubnet\": {\n      \"cidr\": \"TODO_PRIVATE_CIDR\",\n      \"outboundRouteTarget\": \"TODO_ROUTE_TARGET\",\n      \"dbPortOnlyFromApp\": 0\n    },\n    \"kubernetes\": {\n      \"externalRouter\": \"TODO_INGRESS\",\n      \"stableDiscovery\": \"TODO_SERVICE_DNS\",\n      \"cniPlugin\": \"TODO_CNI\",\n      \"zeroTrustEncryption\": \"TODO_MTLS\"\n    }\n  }\n}",
+  "expectedHints": [
+    "Di incidentRunbook: jelaskan akar masalah kongesti/loss di backbone IPv4 (sementara IPv6 sehat), sertakan perintah uji seperti ping -f -l 1452, tracert, Resolve-DnsName, dan curl -4/-6.",
+    "Isi effectiveIpv4Mtu dengan 1480 (hasil 1452 + 20 IP + 8 ICMP) dan ipv4BypassWorkaround dengan Cloudflare WARP / MASQUE / WireGuard tunnel lewat IPv6.",
+    "Di apRemediation: pindahkan channel24Ghz ke 6 (atau 1), widthMhz: 20, dan dhcpv6Enabled: false.",
+    "Di cloudArchitecture: pakai CIDR privat non-overlap (misal 10.20.0.0/16, public 10.20.1.0/24, private 10.20.2.0/24), public components berisi IGW/Internet Gateway, ALB/Load Balancer, dan NAT Gateway; private outboundRouteTarget menunjuk NAT Gateway dan dbPortOnlyFromApp: 5432.",
+    "Di kubernetes: externalRouter = Ingress (atau Gateway API), stableDiscovery = Service + CoreDNS, cniPlugin = Cilium (eBPF) atau Calico, zeroTrustEncryption = mTLS (Istio/Envoy)."
+  ],
+  "checks": [
+    {
+      "label": "Format dokumen adalah JSON valid yang dapat di-parse",
+      "requireValidJson": true
+    },
+    {
+      "label": "Root cause membedakan jalur IPv4 bermasalah/loss vs IPv6 normal",
+      "mustMatch": "\"rootCauseSummary\"\\s*:\\s*\"[^\"]*ipv4[^\"]*ipv6[^\"]*\"|\"rootCauseSummary\"\\s*:\\s*\"[^\"]*ipv6[^\"]*ipv4[^\"]*\""
+    },
+    {
+      "label": "Mencatat MTU IPv4 efektif 1480 dan workaround WARP/MASQUE/tunnel IPv6",
+      "mustMatch": "\"effectiveIpv4Mtu\"\\s*:\\s*1480[\\s\\S]*\"ipv4BypassWorkaround\"\\s*:\\s*\"[^\"]*(warp|masque|wireguard|tunnel)[^\"]*\""
+    },
+    {
+      "label": "Memperbaiki AP kamar ke channel 1 atau 6 lebar 20 MHz dan DHCPv6 mati",
+      "mustMatch": "\"channel24Ghz\"\\s*:\\s*(1|6)[\\s\\S]*\"widthMhz\"\\s*:\\s*20[\\s\\S]*\"dhcpv6Enabled\"\\s*:\\s*false"
+    },
+    {
+      "label": "Public Subnet memuat IGW & NAT Gateway, Private Subnet memakai NAT GW dan DB port 5432",
+      "mustMatch": "(igw|internet gateway)[\\s\\S]*(nat gateway|nat gw)[\\s\\S]*\"outboundRouteTarget\"\\s*:\\s*\"[^\"]*(nat)[^\"]*\"[\\s\\S]*\"dbPortOnlyFromApp\"\\s*:\\s*5432"
+    },
+    {
+      "label": "Stack K8s mencantumkan Ingress, Service/CoreDNS, CNI (Cilium/Calico/eBPF), dan mTLS",
+      "mustMatch": "(ingress|gateway)[\\s\\S]*(service|coredns)[\\s\\S]*(cilium|calico|flannel|ebpf)[\\s\\S]*(mtls|mutual tls)"
+    },
+    {
+      "label": "Bebas dari placeholder TODO_",
+      "mustNotMatch": "TODO_"
+    }
+  ]
+}

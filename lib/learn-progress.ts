@@ -81,6 +81,15 @@ export const DEFAULT_LEARN_FOLDERS: LearnFolder[] = [
       "fde-menengah-eval-dan-production",
     ],
   },
+  {
+    id: "folder-jaringan-komputer",
+    name: "Jaringan & Infrastruktur",
+    color: "neutral",
+    courseSlugs: [
+      "jaringan-dasar-kabel-lan-dan-ip",
+      "jaringan-menengah-protokol-debug-dan-cloud",
+    ],
+  },
 ];
 
 const VALID_FOLDER_COLORS = new Set<LearnFolderColor>([

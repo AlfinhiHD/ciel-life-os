@@ -1,0 +1,82 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Diagnostik: Dunia Kabel, LAN & Fondasi IP",
+  "quizRole": "pretest",
+  "passingScore": 60,
+  "durationSeconds": 360,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Ketika kamu menonton video di HP lewat Wi-Fi dari server di luar negeri, bagian mana yang benar-benar mengalir tanpa kabel?",
+      "options": [
+        "Seluruh perjalanan dari server luar negeri sampai ke HP karena data modern sudah dipancarkan satelit penuh",
+        "Hanya beberapa meter terakhir antara HP dan router Wi-Fi, sisanya lewat kabel fiber optik darat dan bawah laut",
+        "Separuh jalur memakai gelombang radio antar kota, sedangkan separuh jalur dalam kota memakai kabel tembaga",
+        "Hanya bagian dari kantor ISP menuju server luar negeri, sementara koneksi ke rumah sudah sepenuhnya nirkabel"
+      ],
+      "correctIndex": 1,
+      "explanation": "Wi-Fi hanya menangani beberapa meter terakhir di rumah; backbone antar kota dan antar benua didominasi kabel fiber optik."
+    },
+    {
+      "id": "q2",
+      "prompt": "Laptop berport Gigabit dicolok memakai kabel Cat6 ke port LAN3 sebuah router lama, tetapi Windows menampilkan Link speed 100 Mbps. Penyebab paling masuk akal adalah:",
+      "options": [
+        "Paket internet dari ISP sedang berada di bawah 100 Mbps sehingga Windows otomatis menurunkan kecepatan kartu jaringan",
+        "Kabel Cat6 hanya mendukung kecepatan 100 Mbps apabila panjang kabelnya melebihi dua meter di dalam ruangan",
+        "Port LAN3 router hanya mendukung Fast Ethernet 100 Mbps atau salah satu dari pin 4, 5, 7, atau 8 di kabel putus",
+        "Driver jaringan Windows selalu membatasi port Ethernet menjadi 100 Mbps bila Wi-Fi di laptop masih dalam keadaan aktif"
+      ],
+      "correctIndex": 2,
+      "explanation": "Kecepatan link Ethernet ditentukan oleh nilai terendah antara NIC, kabel (butuh 8 pin utuh untuk 1 Gbps), dan port lawan."
+    },
+    {
+      "id": "q3",
+      "prompt": "Di halaman status modem fiber optik (ONT) rumah tertulis Rx Optical Power sebesar -25.69 dBm, sedangkan bulan lalu tercatat -19.20 dBm. Apa artinya?",
+      "options": [
+        "Sinyal cahaya yang diterima makin lemah dan mendekati batas rawan -27 dBm, misalnya karena kabel tertekuk tajam",
+        "Sinyal cahaya yang diterima makin kuat dan lebih baik karena angka negatif lebih besar menandakan kecepatan tinggi",
+        "Sinyal optik berada pada kondisi terlalu kuat sehingga laser di dalam modem berisiko mengalami overload parah",
+        "Modem sedang berpindah otomatis ke jaringan kabel tembaga cadangan karena beban pengguna Wi-Fi di rumah meningkat"
+      ],
+      "correctIndex": 0,
+      "explanation": "Pada skala dBm negatif, -25.69 dBm jauh lebih lemah dibanding -19.20 dBm dan hanya berjarak 1.31 dB dari batas sensitivitas -27 dBm."
+    },
+    {
+      "id": "q4",
+      "prompt": "Di sebuah lingkungan rumah padat, ada tiga channel Wi-Fi 2.4 GHz yang tidak saling tumpang tindih pada lebar 20 MHz. Kombinasi yang benar adalah:",
+      "options": [
+        "Channel 1, Channel 4, dan Channel 8 agar jarak antar kanal sama rata di seluruh pita frekuensi radio rumah",
+        "Channel 2, Channel 6, dan Channel 10 karena seluruh perangkat smartphone modern wajib memakai kanal angka genap",
+        "Channel 3, Channel 7, dan Channel 11 supaya tidak bertabrakan dengan sinyal bluetooth yang berada di awal pita",
+        "Channel 1, Channel 6, dan Channel 11 karena masing-masing lebar 20 MHz memiliki ruang cukup tanpa saling menimpa"
+      ],
+      "correctIndex": 3,
+      "explanation": "Pada spektrum 2.4 GHz dengan lebar 20 MHz, hanya Channel 1, 6, dan 11 yang sepenuhnya terpisah tanpa overlap."
+    },
+    {
+      "id": "q5",
+      "prompt": "Apa perbedaan tugas utama antara perangkat Switch dan Router di dalam jaringan kantor?",
+      "options": [
+        "Switch meneruskan frame di satu LAN memakai MAC Address, sedangkan Router menghubungkan jaringan berbeda memakai IP",
+        "Switch mengatur pembagian alamat IP otomatis ke internet, sedangkan Router menyebarkan sinyal radio tanpa kabel",
+        "Switch bekerja dengan enkripsi TLS untuk situs web, sedangkan Router bertugas memverifikasi kata sandi pengguna",
+        "Switch meneruskan seluruh data ke semua port tanpa menyaring, sedangkan Router menyaring sinyal listrik kabel"
+      ],
+      "correctIndex": 0,
+      "explanation": "Switch beroperasi di Layer 2 (tabel MAC lokal), sedangkan Router beroperasi di Layer 3 (tabel routing IP antar jaringan)."
+    },
+    {
+      "id": "q6",
+      "prompt": "Perangkat baru bergabung ke Wi-Fi rumah namun gagal mendapat alamat IP dari server DHCP sehingga muncul alamat 169.254.12.6 di Windows. Kondisi itu menandakan:",
+      "options": [
+        "Perangkat sudah terhubung ke alamat IP publik sementara milik ISP sebelum dialihkan ke jaringan privat lokal",
+        "Perangkat memakai alamat cadangan otomatis (APIPA) karena proses permintaan IP ke DHCP server belum berhasil",
+        "Perangkat sedang menjalankan koneksi terenkripsi lewat jaringan virtual lokal yang terpisah dari router utama",
+        "Perangkat mengalami kerusakan pada lapisan fisik kartu jaringan sehingga tidak dapat membaca sinyal dari kabel"
+      ],
+      "correctIndex": 1,
+      "explanation": "Rentang 169.254.0.0/16 adalah APIPA/Link-Local IPv4 otomatis saat DHCP gagal menjawab."
+    }
+  ]
+}

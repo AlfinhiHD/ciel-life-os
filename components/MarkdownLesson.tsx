@@ -33,6 +33,21 @@ const ChessLessonStepper = dynamic(
   }
 );
 
+const InteractiveLessonDiagram = dynamic(
+  () =>
+    import("./InteractiveLessonDiagram").then(
+      (m) => m.InteractiveLessonDiagram
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="my-3 rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-4 text-xs text-[var(--text-muted)]">
+        Memuat diagram interaktif...
+      </div>
+    ),
+  }
+);
+
 export type LessonFontSize = "sm" | "base" | "lg";
 
 interface MarkdownLessonProps {
@@ -236,6 +251,20 @@ export function ChatMarkdownText({
   );
 }
 
+const PAPER_SKETCH_ASSETS = new Set<string>([
+  "/assets/learn-net-physical-cables.png",
+  "/assets/learn-net-utp-fiber.png",
+  "/assets/learn-net-wifi-lan-topology.png",
+  "/assets/learn-net-osi-encapsulation.png",
+  "/assets/learn-net-tcp-tls-dns.png",
+  "/assets/learn-net-debug-case-study.png",
+  "/assets/learn-net-cloud-k8s-stack.png",
+]);
+
+function isPaperSketchAsset(src?: string): boolean {
+  return Boolean(src && PAPER_SKETCH_ASSETS.has(src));
+}
+
 function ImageLightbox({
   src,
   svgScene,
@@ -335,9 +364,11 @@ function ImageLightbox({
         {svgScene ? (
           <div
             style={{
-              width: zoom === 1 ? "min(100%, 880px)" : `${Math.round(zoom * 880)}px`,
+              width: zoom === 1 ? "min(100%, 920px)" : `${Math.round(zoom * 920)}px`,
             }}
-            className="aspect-[220/128] rounded-xl bg-[var(--surface)] border border-[var(--amber-border)] p-4 sm:p-6 flex items-center justify-center shrink-0 transition-all duration-150 motion-reduce:transition-none"
+            className={`${
+              svgScene.includes("net-") ? "aspect-[360/140]" : "aspect-[220/128]"
+            } rounded-xl bg-[var(--surface)] border border-[var(--border-default)] p-4 sm:p-6 flex items-center justify-center shrink-0 transition-all duration-150 motion-reduce:transition-none`}
           >
             <AnalogyIllustrationSvg scene={svgScene} />
           </div>
@@ -350,7 +381,9 @@ function ImageLightbox({
               maxWidth: zoom === 1 ? "100%" : "none",
               maxHeight: zoom === 1 ? "80vh" : "none",
             }}
-            className="rounded-xl object-contain select-none transition-all duration-150 motion-reduce:transition-none"
+            className={`rounded-xl object-contain select-none transition-all duration-150 motion-reduce:transition-none ${
+              isPaperSketchAsset(src) ? "ciel-paper-sketch" : ""
+            }`}
           />
         ) : null}
       </div>
@@ -367,20 +400,337 @@ const CODE_FONT: Record<LessonFontSize, string> = {
 function getDiagramNodeTone(tone?: string): string {
   switch (tone) {
     case "primary":
-      return "bg-[var(--rail-bg)] border-2 border-[var(--amber)] text-[#F5F1E8]";
+      return "bg-[var(--amber-tint)] border border-[var(--amber)] text-[var(--text-primary)]";
     case "sage":
-      return "bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)]";
+      return "bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-primary)]";
     case "coral":
-      return "bg-[var(--coral-tint)] border border-[var(--coral-border)] text-[var(--coral)]";
+      return "bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-secondary)] border-dashed";
     case "amber":
     case "warning":
-      return "bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)]";
+      return "bg-[var(--surface)] border border-[var(--amber-border)] text-[var(--text-primary)]";
     default:
       return "bg-[var(--surface)] border border-[var(--border-default)] text-[var(--text-primary)]";
   }
 }
 
 function AnalogyIllustrationSvg({ scene }: { scene: string }) {
+  // Editorial Swiss Technical Networking SVGs (viewBox 360x140, 92% neutral + 1 accent)
+  if (scene.includes("net-cable-backbone")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="12" y="24" width="90" height="72" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="57" y="48" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-primary)">Data Center</text>
+        <text x="57" y="65" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">Server Global</text>
+        <text x="57" y="81" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">SG / AS / EU</text>
+        <line x1="102" y1="60" x2="129" y2="60" stroke="var(--amber)" strokeWidth="2" />
+        <polygon points="134,60 126,56 126,64" fill="var(--amber)" />
+        <rect x="135" y="24" width="90" height="72" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="180" y="48" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--amber)">Fiber Optik</text>
+        <text x="180" y="65" textAnchor="middle" fontSize="9.5" fill="var(--text-primary)">Bawah Laut</text>
+        <text x="180" y="81" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">&amp; ISP OLT</text>
+        <line x1="225" y1="60" x2="252" y2="60" stroke="var(--text-primary)" strokeWidth="2" />
+        <polygon points="257,60 249,56 249,64" fill="var(--text-primary)" />
+        <rect x="258" y="24" width="90" height="72" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="303" y="48" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-primary)">Rumah</text>
+        <text x="303" y="65" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">ONT / Router</text>
+        <text x="303" y="81" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">UTP / Wi-Fi</text>
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Pulsa cahaya lintas samudra, listrik &amp; radio di meter terakhir</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-utp-pinout")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="14" y="18" width="154" height="84" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="91" y="38" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-primary)">2 Pasang (4 Pin)</text>
+        {[0, 1, 2, 3].map((i) => (
+          <rect key={i} x={43 + i * 26} y="48" width="18" height="24" rx="3" fill="var(--elevated)" stroke="var(--text-muted)" strokeWidth="1.2" />
+        ))}
+        <text x="91" y="90" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">Maks 100 Mbps (FE)</text>
+
+        <rect x="192" y="18" width="154" height="84" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="269" y="38" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--amber)">4 Pasang (8 Pin)</text>
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+          <rect
+            key={i}
+            x={209 + i * 15}
+            y="48"
+            width="11"
+            height="24"
+            rx="2"
+            fill={i === 0 || i === 1 || i === 2 || i === 5 ? "var(--text-primary)" : "var(--amber)"}
+            opacity={i === 0 || i === 1 || i === 2 || i === 5 ? "0.7" : "0.9"}
+          />
+        ))}
+        <text x="269" y="90" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--text-primary)">1000 Mbps (GbE FD)</text>
+
+        <text x="180" y="124" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Pin 1-8 utuh + port Gigabit wajib untuk 1 Gbps</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-gpon-fiber")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="18" y="16" width="324" height="32" rx="7" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="180" y="36" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="var(--text-primary)">OLT  ·  ODP Splitter 1:32  ·  SC/APC  ·  ONT</text>
+
+        <rect x="18" y="64" width="102" height="38" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="69" y="81" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">-15 s/d -23</text>
+        <text x="69" y="94" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Zona Ideal</text>
+
+        <rect x="129" y="64" width="102" height="38" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="180" y="81" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">-25.69 dBm</text>
+        <text x="180" y="94" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Rawan Putus</text>
+
+        <rect x="240" y="64" width="102" height="38" rx="6" fill="var(--surface)" stroke="var(--text-muted)" strokeWidth="1.3" strokeDasharray="4 3" />
+        <text x="291" y="81" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-secondary)">&lt;= -27 dBm</text>
+        <text x="291" y="94" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Batas LOS</text>
+
+        <text x="180" y="124" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Tekukan kabel &amp; debu konektor melemahkan sinyal cahaya</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-wifi-channels")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <line x1="20" y1="96" x2="340" y2="96" stroke="var(--border-default)" strokeWidth="1.5" />
+        <path d="M 28 96 Q 86 24 144 96" fill="var(--surface)" stroke="var(--text-primary)" strokeWidth="1.8" />
+        <text x="86" y="78" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-primary)">Ch 1</text>
+
+        <path d="M 122 96 Q 180 24 238 96" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="2" />
+        <text x="180" y="78" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--amber)">Ch 6</text>
+
+        <path d="M 216 96 Q 274 24 332 96" fill="var(--surface)" stroke="var(--text-muted)" strokeWidth="1.6" />
+        <text x="274" y="78" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-secondary)">Ch 11</text>
+
+        <path d="M 76 96 Q 134 38 192 96" fill="none" stroke="var(--text-muted)" strokeWidth="1.6" strokeDasharray="4 3" />
+        <text x="134" y="28" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--text-secondary)">Ch 4 Tabrak 1 &amp; 6</text>
+
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Kunci lebar 20 MHz di Channel 1, 6, atau 11</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-switch-vs-router")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="20" y="22" width="142" height="78" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="91" y="46" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text-primary)">Switch (Layer 2)</text>
+        <text x="91" y="65" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">Baca MAC Address</text>
+        <text x="91" y="82" textAnchor="middle" fontSize="9" fill="var(--text-muted)">1 Gang / LAN Lokal</text>
+
+        <line x1="162" y1="61" x2="192" y2="61" stroke="var(--amber)" strokeWidth="2" />
+        <polygon points="197,61 189,57 189,65" fill="var(--amber)" />
+
+        <rect x="198" y="22" width="142" height="78" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="269" y="46" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--amber)">Router (Layer 3)</text>
+        <text x="269" y="65" textAnchor="middle" fontSize="9.5" fill="var(--text-primary)">Baca IP Address</text>
+        <text x="269" y="82" textAnchor="middle" fontSize="9" fill="var(--text-secondary)">Antar Subnet / ISP</text>
+
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Switch hubungkan tetangga; Router hubungkan jaringan</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-osi-layers")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="28" y="12" width="304" height="24" rx="5" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.3" />
+        <text x="180" y="28" textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--text-primary)">L7-L5: HTTP, DNS, TLS (Data / Payload)</text>
+        <rect x="28" y="42" width="304" height="24" rx="5" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.5" />
+        <text x="180" y="58" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">L4: TCP / UDP + Port (Segment / Datagram)</text>
+        <rect x="28" y="72" width="304" height="24" rx="5" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.3" />
+        <text x="180" y="88" textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--text-secondary)">L3: IPv4 / IPv6 / ICMP (Packet)</text>
+        <rect x="28" y="102" width="304" height="24" rx="5" fill="var(--elevated)" stroke="var(--border-default)" strokeWidth="1.3" />
+        <text x="180" y="118" textAnchor="middle" fontSize="10" fill="var(--text-muted)">L2-L1: MAC, CRC, Kabel / Fiber (Frame / Bits)</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-ip-cidr")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="22" y="18" width="204" height="56" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="124" y="43" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--amber)">192.168.18.</text>
+        <text x="124" y="61" textAnchor="middle" fontSize="9.5" fill="var(--text-primary)">24 bit Network (/24)</text>
+
+        <rect x="234" y="18" width="104" height="56" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.5" />
+        <text x="286" y="43" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--text-primary)">36</text>
+        <text x="286" y="61" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">8 bit Host</text>
+
+        <rect x="22" y="88" width="316" height="32" rx="7" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.2" />
+        <text x="180" y="108" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--text-secondary)">/24 = 254 host aktif · IPv4 32-bit vs IPv6 128-bit</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-nat-cgnat")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="14" y="22" width="96" height="72" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="62" y="47" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-primary)">RFC 1918</text>
+        <text x="62" y="64" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">192.168.x.x</text>
+        <text x="62" y="80" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">IP Privat LAN</text>
+
+        <line x1="110" y1="58" x2="127" y2="58" stroke="var(--text-muted)" strokeWidth="1.8" />
+        <polygon points="131,58 124,54 124,62" fill="var(--text-muted)" />
+
+        <rect x="132" y="22" width="96" height="72" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="180" y="47" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--amber)">CGNAT</text>
+        <text x="180" y="64" textAnchor="middle" fontSize="9.5" fill="var(--text-primary)">100.64.x.x</text>
+        <text x="180" y="80" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">Shared ISP</text>
+
+        <line x1="228" y1="58" x2="245" y2="58" stroke="var(--amber)" strokeWidth="1.8" />
+        <polygon points="249,58 242,54 242,62" fill="var(--amber)" />
+
+        <rect x="250" y="22" width="96" height="72" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="298" y="47" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-primary)">IP Publik</text>
+        <text x="298" y="64" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">1 IP Bersama</text>
+        <text x="298" y="80" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Akses Internet</text>
+
+        <text x="180" y="118" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Banyak rumah berbagi 1 IPv4 publik; IPv6 unik langsung</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-tcp-vs-udp")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="20" y="18" width="146" height="82" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="93" y="40" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--amber)">TCP</text>
+        <text x="93" y="59" textAnchor="middle" fontSize="9.5" fill="var(--text-primary)">SYN · SYN-ACK · ACK</text>
+        <text x="93" y="75" textAnchor="middle" fontSize="9" fill="var(--text-secondary)">Urut &amp; Kirim Ulang</text>
+        <text x="93" y="90" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Web, API, File</text>
+
+        <rect x="194" y="18" width="146" height="82" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.5" />
+        <text x="267" y="40" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--text-primary)">UDP</text>
+        <text x="267" y="59" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">Kirim Langsung</text>
+        <text x="267" y="75" textAnchor="middle" fontSize="9" fill="var(--text-muted)">Latensi Rendah</text>
+        <text x="267" y="90" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Game, Voice, QUIC</text>
+
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">TCP utamakan keutuhan data; UDP utamakan kecepatan</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-bgp-routing")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="16" y="24" width="96" height="70" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="64" y="52" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text-primary)">Static</text>
+        <text x="64" y="70" textAnchor="middle" fontSize="9" fill="var(--text-muted)">Manual Kecil</text>
+
+        <line x1="112" y1="59" x2="128" y2="59" stroke="var(--text-muted)" strokeWidth="1.8" />
+        <polygon points="132,59 125,55 125,63" fill="var(--text-muted)" />
+
+        <rect x="132" y="24" width="96" height="70" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="180" y="52" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text-primary)">OSPF</text>
+        <text x="180" y="70" textAnchor="middle" fontSize="9" fill="var(--text-secondary)">1 Kantor / AS</text>
+
+        <line x1="228" y1="59" x2="244" y2="59" stroke="var(--amber)" strokeWidth="1.8" />
+        <polygon points="248,59 241,55 241,63" fill="var(--amber)" />
+
+        <rect x="248" y="24" width="96" height="70" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="296" y="52" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--amber)">BGP</text>
+        <text x="296" y="70" textAnchor="middle" fontSize="9" fill="var(--text-primary)">Antar ISP</text>
+
+        <text x="180" y="118" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">BGP menjadi penunjuk arah antar negara &amp; ISP</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-mtu-packet")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="20" y="20" width="184" height="32" rx="6" fill="var(--surface)" stroke="var(--text-muted)" strokeWidth="1.4" strokeDasharray="4 3" />
+        <text x="112" y="40" textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--text-secondary)">Paket 1500B (DF=1)</text>
+        <line x1="234" y1="16" x2="234" y2="100" stroke="var(--amber)" strokeWidth="2.4" />
+        <text x="288" y="40" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--text-muted)">DROP (Terlalu Besar)</text>
+
+        <rect x="20" y="66" width="152" height="32" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="96" y="86" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">MTU 1480B</text>
+        <line x1="172" y1="82" x2="262" y2="82" stroke="var(--amber)" strokeWidth="2" />
+        <polygon points="268,82 260,78 260,86" fill="var(--amber)" />
+        <text x="298" y="86" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">LOLOS</text>
+
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Payload 1452B + 20B IP + 8B ICMP = 1480B efektif</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-dns-tls")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="16" y="24" width="96" height="70" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="64" y="52" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text-primary)">DNS</text>
+        <text x="64" y="70" textAnchor="middle" fontSize="9" fill="var(--text-muted)">Record A / AAAA</text>
+
+        <line x1="112" y1="59" x2="128" y2="59" stroke="var(--amber)" strokeWidth="1.8" />
+        <polygon points="132,59 125,55 125,63" fill="var(--amber)" />
+
+        <rect x="132" y="24" width="96" height="70" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="180" y="52" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--amber)">TLS 1.3</text>
+        <text x="180" y="70" textAnchor="middle" fontSize="9" fill="var(--text-primary)">Kunci 1-RTT</text>
+
+        <line x1="228" y1="59" x2="244" y2="59" stroke="var(--amber)" strokeWidth="1.8" />
+        <polygon points="248,59 241,55 241,63" fill="var(--amber)" />
+
+        <rect x="248" y="24" width="96" height="70" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="296" y="52" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text-primary)">HTTPS</text>
+        <text x="296" y="70" textAnchor="middle" fontSize="9" fill="var(--text-secondary)">Port 443</text>
+
+        <text x="180" y="118" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Cari alamat (DNS), kunci pipa (TLS), kirim data (HTTP)</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-vpn-dualstack")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="20" y="18" width="320" height="34" rx="7" fill="var(--surface)" stroke="var(--text-muted)" strokeWidth="1.3" strokeDasharray="4 3" />
+        <text x="180" y="39" textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--text-secondary)">IPv4 Langsung: Hop macet · Loss 40-80% · Timeout</text>
+
+        <rect x="20" y="62" width="320" height="40" rx="7" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="180" y="80" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--amber)">Tunnel WARP (MASQUE via IPv6)</text>
+        <text x="180" y="95" textAnchor="middle" fontSize="9" fill="var(--text-primary)">Paket IPv4 dibungkus rapi ke colo SIN (~24 ms)</text>
+
+        <text x="180" y="124" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Membelokkan trafik dari hop IPv4 macet ke jalur IPv6 bersih</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("net-cloud-k8s")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="16" y="14" width="328" height="88" rx="9" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" strokeDasharray="5 3" />
+        <text x="180" y="32" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--amber)">Cloud VPC (Public + Private Subnet)</text>
+
+        <rect x="30" y="42" width="84" height="46" rx="6" fill="var(--inset)" stroke="var(--border-default)" strokeWidth="1.3" />
+        <text x="72" y="62" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">Ingress</text>
+        <text x="72" y="77" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Router URL</text>
+
+        <line x1="114" y1="65" x2="134" y2="65" stroke="var(--amber)" strokeWidth="1.8" />
+        <polygon points="138,65 131,61 131,69" fill="var(--amber)" />
+
+        <rect x="138" y="42" width="84" height="46" rx="6" fill="var(--inset)" stroke="var(--border-default)" strokeWidth="1.3" />
+        <text x="180" y="62" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">Service</text>
+        <text x="180" y="77" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">CoreDNS</text>
+
+        <line x1="222" y1="65" x2="242" y2="65" stroke="var(--amber)" strokeWidth="1.8" />
+        <polygon points="246,65 239,61 239,69" fill="var(--amber)" />
+
+        <rect x="246" y="42" width="84" height="46" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.5" />
+        <text x="288" y="62" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">Pods</text>
+        <text x="288" y="77" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">mTLS Mesh</text>
+
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Kabel &amp; firewall fisik kini diwujudkan sebagai software (SDN)</text>
+      </svg>
+    );
+  }
+
   // Dedicated Chess Opening domain SVG illustrations
   if (scene.includes("chess-pillars")) {
     return (
@@ -1305,8 +1655,8 @@ function InlineDiagramCard({
 }) {
   const compactChain = nodes.length >= 4;
   return (
-    <figure className="my-2 rounded-2xl bg-[var(--amber-tint)]/45 border border-[var(--amber-border)] p-4 sm:p-5 space-y-3.5">
-      <figcaption className="text-xs font-bold text-center text-[var(--text-primary)] tracking-tight">
+    <figure className="my-3 rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-4 sm:p-5 space-y-3.5">
+      <figcaption className="text-xs font-semibold text-center text-[var(--text-primary)] tracking-tight">
         {title}
       </figcaption>
       <div
@@ -1321,7 +1671,7 @@ function InlineDiagramCard({
                 compactChain
                   ? "sm:flex-1 sm:min-w-[104px] px-2.5 py-2 text-[11px]"
                   : "sm:min-w-[132px] max-w-[230px] px-3.5 py-2.5 text-xs"
-              } rounded-xl text-center font-bold leading-snug shadow-xs text-balance ${getDiagramNodeTone(
+              } rounded-xl text-center font-semibold leading-snug text-balance ${getDiagramNodeTone(
                 node.tone
               )}`}
             >
@@ -1331,11 +1681,11 @@ function InlineDiagramCard({
               <>
                 <ArrowRight
                   aria-hidden="true"
-                  className="hidden sm:block w-3.5 h-3.5 text-[var(--amber)] shrink-0"
+                  className="hidden sm:block w-3.5 h-3.5 text-[var(--text-muted)] shrink-0"
                 />
                 <ArrowDown
                   aria-hidden="true"
-                  className="sm:hidden w-3.5 h-3.5 text-[var(--amber)] shrink-0"
+                  className="sm:hidden w-3.5 h-3.5 text-[var(--text-muted)] shrink-0"
                 />
               </>
             ) : null}
@@ -1364,10 +1714,10 @@ function AnalogyCard({
   onZoom?: () => void;
 }) {
   return (
-    <section className="my-4 rounded-2xl border border-[var(--amber-border)] bg-[var(--inset)] p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2.5">
-        <div className="space-y-1.5 min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[10px] font-mono uppercase tracking-wider text-[var(--amber)] font-semibold">
+    <section className="my-4 rounded-2xl border border-[var(--border-default)] bg-[var(--inset)] p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-2.5 pb-3 border-b border-[var(--border-subtle)]">
+        <div className="space-y-1 min-w-0 flex-1">
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-mono uppercase tracking-wider text-[var(--amber)] font-semibold">
             <Lightbulb className="w-3 h-3" />
             <span>Ilustrasi &amp; Analogi</span>
           </span>
@@ -1380,7 +1730,7 @@ function AnalogyCard({
             type="button"
             onClick={onZoom}
             aria-label={`Perbesar ilustrasi: ${title}`}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--amber)] cursor-pointer transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--amber)] cursor-pointer transition-colors shrink-0"
           >
             <ZoomIn className="w-3.5 h-3.5 text-[var(--amber)]" />
             <span>Perbesar</span>
@@ -1392,7 +1742,9 @@ function AnalogyCard({
         type="button"
         onClick={onZoom}
         aria-label={`Lihat ilustrasi lebih besar: ${title}`}
-        className="group w-full max-w-2xl mx-auto h-52 sm:h-64 rounded-xl bg-[var(--surface)] border border-dashed border-[var(--amber-border)] hover:border-[var(--amber)] p-3 sm:p-4 flex items-center justify-center cursor-zoom-in transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+        className={`group w-full max-w-3xl mx-auto ${
+          scene.includes("net-") ? "h-40 sm:h-52" : "h-52 sm:h-64"
+        } rounded-xl bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber)] p-3 sm:p-4 flex items-center justify-center cursor-zoom-in transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)]`}
       >
         <div className="w-full h-full transition-transform duration-200 group-hover:scale-[1.01] motion-reduce:transition-none">
           <AnalogyIllustrationSvg scene={scene} />
@@ -1400,13 +1752,15 @@ function AnalogyCard({
       </button>
 
       <div
-        className={`grid gap-3 ${
-          concept && metaphor ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"
+        className={`grid gap-4 pt-1 ${
+          concept && metaphor
+            ? "grid-cols-1 md:grid-cols-2 md:divide-x md:divide-[var(--border-subtle)]"
+            : "grid-cols-1"
         }`}
       >
         {concept ? (
-          <div className="rounded-xl bg-[var(--surface)] border border-[var(--border-default)] p-3.5 space-y-1">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="space-y-1">
+            <div className="text-[10.5px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
               Konsep Teknis
             </div>
             <p className={`text-[var(--text-secondary)] ${calloutClass}`}>
@@ -1416,8 +1770,8 @@ function AnalogyCard({
         ) : null}
 
         {metaphor ? (
-          <div className="rounded-xl bg-[var(--amber-tint)]/55 border border-[var(--amber-border)] p-3.5 space-y-1">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--amber)] font-semibold">
+          <div className={`space-y-1 ${concept ? "md:pl-4" : ""}`}>
+            <div className="text-[10.5px] font-mono uppercase tracking-wider text-[var(--amber)] font-semibold">
               Bayangkan Seperti Ini
             </div>
             <p className={`text-[var(--text-primary)] ${calloutClass}`}>
@@ -1428,8 +1782,8 @@ function AnalogyCard({
       </div>
 
       {takeaway ? (
-        <div className="rounded-xl bg-[var(--sage-tint)]/65 border border-[var(--sage-border)] px-3.5 py-2.5 text-xs text-[var(--sage)] font-medium leading-relaxed">
-          <strong className="font-bold">Intinya: </strong>
+        <div className="border-l-2 border-[var(--amber)] pl-3 py-1 text-xs text-[var(--text-secondary)] leading-relaxed">
+          <strong className="font-semibold text-[var(--text-primary)]">Intinya: </strong>
           {renderInline(takeaway)}
         </div>
       ) : null}
@@ -1584,6 +1938,9 @@ export function MarkdownLesson({
         if (b.kind === "diagram") {
           return <InlineDiagramCard key={idx} title={b.title} nodes={b.nodes} />;
         }
+        if (b.kind === "interactive") {
+          return <InteractiveLessonDiagram key={idx} spec={b.spec} />;
+        }
         if (b.kind === "analogy") {
           return (
             <AnalogyCard
@@ -1666,7 +2023,11 @@ export function MarkdownLesson({
                 <img
                   src={b.src}
                   alt={b.alt}
-                  className="max-h-[560px] w-full mx-auto rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01] motion-reduce:transition-none"
+                  className={`max-h-[560px] w-full mx-auto rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01] motion-reduce:transition-none ${
+                    isPaperSketchAsset(b.src)
+                      ? "ciel-paper-sketch border border-[var(--border-subtle)]"
+                      : ""
+                  }`}
                 />
               </button>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">

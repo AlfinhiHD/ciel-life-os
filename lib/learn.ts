@@ -344,7 +344,7 @@ Setelah memahami model mentalnya, sekarang kita terapkan **${title}** dengan pol
 judul: Memisahkan Logika Murni vs Side-Effect
 scene: split-paths
 konsep: Pisahkan fungsi hitung/validasi murni dari pemanggilan API, database, atau perubahan UI langsung.
-perumpamaan: Seperti menghitung total belanja di kalkulator sebelum menekan tombol bayar di mesin kasir—kalau salah hitung, kamu tidak langsung memotong saldo.
+perumpamaan: Seperti menghitung total belanja di kalkulator sebelum menekan tombol bayar di mesin kasir. Kalau salah hitung, kamu tidak langsung memotong saldo.
 inti: Logika murni mudah diuji berulang kali tanpa takut merusak data nyata.
 \`\`\`
 
@@ -712,17 +712,18 @@ WAJIB mengikuti aturan Course Architect Ciel:
 - Materi wajib faktual & spesifik (jangan mengarang angka/fakta; jika membahas MCP/AI Agent, prioritaskan konfigurasi Google Antigravity \`~/.gemini/config/mcp_config.json\` di samping client lain dan tekankan aturan keamanan \`Needs approval\`).
 - Jangan pernah menyebut Notion (gunakan Saku Catatan Materi Ciel .md).
 - Soal kuis wajib berbentuk studi kasus / diagnosa masalah / trade-off arsitektur dengan 4 opsi teknis yang sama-sama masuk akal dan panjangnya seimbang (JANGAN buat 3 opsi ngasal dan 1 jawaban paling panjang).
-- Di dalam markdown modul 1.1 dan 1.2, SERTAKAN blok visual fenced khusus agar UI Ciel merender ilustrasi SVG & diagram otomatis:
-  1) Blok \`\`\`analogi dengan format baris (pilih scene yang maknanya cocok persis; JANGAN pakai \`pipeline\` kecuali membahas prototyping maket->bangun):
+- Di dalam markdown modul 1.1 dan 1.2, SERTAKAN blok visual fenced sesuai standar Dual-Mode (DESIGN.md: anti-pelangi, nol overflow, blok \`\`\`interactive untuk menjelaskan proses/mekanisme, blok \`\`\`analogi, dan blok \`\`\`diagram):
+  1) Blok \`\`\`analogi dengan format baris (pilih scene yang maknanya cocok persis; JANGAN pakai \`pipeline\` kecuali membahas prototyping maket->bangun, dan JANGAN pakai \`split-paths\` di luar konteks chat vs IDE):
      judul: ...
-     scene: brain-tools | split-paths | layers | cloud-device | shield | ai-stairs | ai-brain-harness | ai-layers | ai-cloud-local | ai-trinity | ai-context | ai-prompt-recipe | ai-quota-shield | ai-mcp-bridge | ai-memory-vault | ai-four-organs | ai-three-gate | stocks-basket | stocks-funnel | stocks-radar | stocks-copilot
+     scene: net-cable-backbone | net-utp-pinout | net-gpon-fiber | net-wifi-channels | net-switch-vs-router | net-osi-layers | net-ip-cidr | net-nat-cgnat | net-tcp-vs-udp | net-bgp-routing | net-mtu-packet | net-dns-tls | net-vpn-dualstack | net-cloud-k8s | chess-pillars | chess-danish-battery | chess-danish-risk | chess-caro-bishop | chess-caro-chain | chess-slav-bridge | fde-delta-lifecycle | fde-legacy-wrapper | fde-eval-gate | fde-inference-budget | ai-stairs | ai-brain-harness | ai-layers | ai-cloud-local | ai-trinity | ai-context | ai-prompt-recipe | ai-quota-shield | ai-mcp-bridge | ai-memory-vault | ai-four-organs | ai-three-gate | stocks-basket | stocks-overlap | stocks-spread | stocks-radar | stocks-copilot | stocks-candle | stocks-blueprint | stocks-funnel | stocks-pizza | stocks-stairs | stocks-floor | stocks-river | stocks-sizing | stocks-mirror | stocks-earnings | stocks-blackbox | layers | cloud-device | shield
      konsep: ...
      perumpamaan: ...
      inti: ...
-  2) Blok \`\`\`diagram dengan format baris:
+  2) Blok \`\`\`diagram dengan format baris (gunakan awalan \`focal:\` maksimal 1 node untuk titik fokus):
      title: ...
-     [Tahap A] -> [Tahap B] -> [Tahap C]
-  3) Minimal 1 tabel perbandingan Markdown (\`| Kolom | ... |\`) di modul 1.1 dan 1.2.
+     [Tahap A] -> [focal: Tahap B] -> [Tahap C]
+  3) Opsional blok \`\`\`interactive JSON (mode \`pipeline-explorer\`, \`flow-simulator\`, atau \`layer-inspector\`) bila materi menjelaskan mekanisme bertahap.
+  4) Minimal 1 tabel perbandingan Markdown (\`| Kolom | ... |\`) di modul 1.1 dan 1.2.
 
 Kembalikan HANYA valid JSON dengan struktur persis berikut (tanpa teks tambahan di luar JSON):
 {

@@ -150,6 +150,8 @@ test("getCourseBundleWithContents preloads course detail and all item contents",
     ["fde-dasar-field-dan-ai", 12],
     ["fde-menengah-eval-dan-production", 12],
     ["chess-opening-road-to-1200", 14],
+    ["jaringan-dasar-kabel-lan-dan-ip", 13],
+    ["jaringan-menengah-protokol-debug-dan-cloud", 13],
   ] as const) {
     const richCourse = await getCourseBundleWithContents(slug);
     assert.equal(richCourse.course.slug, slug);
@@ -434,6 +436,81 @@ test("evaluateLabChecksDeterministic enforces starter modification, JSON syntax,
     "PGN: 1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2 Nf6 6. Nf3",
   ].join("\n");
   assert.equal(evaluateLabChecksDeterministic(sparLab, goodSpar).passed, true);
+
+  const net1 = await getCourseBundleWithContents("jaringan-dasar-kabel-lan-dan-ip");
+  const net1Lab = JSON.parse(net1.itemsContent["labs/3.4-lab-audit-kabel-wifi-subnet.json"]) as LearnLabData;
+  assert.equal(evaluateLabChecksDeterministic(net1Lab, net1Lab.starterSql).passed, false);
+  const goodNet1 = JSON.stringify(
+    {
+      auditName: "Audit Fisik & IP Rumah/Kantor Kecil",
+      cableAndPortFix: {
+        recommendedCable: "Cat6 tembaga murni",
+        pinoutStandard: "T568B (8 pin utuh)",
+        laptopLinkCause: "Port LAN3 AP hanya FE 100 Mbps atau salah satu pin 4/5/7/8 putus",
+      },
+      fiberGponCheck: {
+        measuredRxDbm: -25.69,
+        status: "rawan",
+        classBSensitivityLimitDbm: -27,
+        action: "Luruskan tekukan tajam patchcord SC/APC hijau dan eskalasi ke ISP jika tetap rendah",
+      },
+      wifiAndApFix: {
+        ont24GhzChannel: 1,
+        ap24GhzChannel: 6,
+        channelWidthMhz: 20,
+        apDhcpv4Enabled: false,
+        apDhcpv6Enabled: false,
+      },
+      vlsmSubnets: {
+        staff100Hosts: "10.20.0.0/25",
+        servers50Hosts: "10.20.0.128/26",
+        routerLink2Hosts: "10.20.0.192/30",
+      },
+    },
+    null,
+    2
+  );
+  assert.equal(evaluateLabChecksDeterministic(net1Lab, goodNet1).passed, true);
+
+  const net2 = await getCourseBundleWithContents("jaringan-menengah-protokol-debug-dan-cloud");
+  const net2Lab = JSON.parse(net2.itemsContent["labs/4.3-lab-diagnosa-insiden-dan-vpc.json"]) as LearnLabData;
+  assert.equal(evaluateLabChecksDeterministic(net2Lab, net2Lab.starterSql).passed, false);
+  const goodNet2 = JSON.stringify(
+    {
+      incidentRunbook: {
+        rootCauseSummary: "Kongesti dan packet loss pada backbone IPv4 ISP, sedangkan jalur Native IPv6 normal",
+        diagnosticCommands: ["ping -f -l 1452 1.1.1.1", "tracert -d 1.1.1.1", "Resolve-DnsName youtube.com -Type AAAA", "curl.exe -4/-6"],
+        effectiveIpv4Mtu: 1480,
+        ipv4BypassWorkaround: "Cloudflare WARP protokol MASQUE lewat tunnel IPv6",
+        apRemediation: {
+          channel24Ghz: 6,
+          widthMhz: 20,
+          dhcpv6Enabled: false,
+        },
+      },
+      cloudArchitecture: {
+        vpcCidr: "10.20.0.0/16",
+        publicSubnet: {
+          cidr: "10.20.1.0/24",
+          components: ["IGW (Internet Gateway)", "ALB Load Balancer", "NAT Gateway"],
+        },
+        privateSubnet: {
+          cidr: "10.20.2.0/24",
+          outboundRouteTarget: "NAT Gateway",
+          dbPortOnlyFromApp: 5432,
+        },
+        kubernetes: {
+          externalRouter: "Ingress Controller",
+          stableDiscovery: "Service + CoreDNS",
+          cniPlugin: "Cilium (eBPF)",
+          zeroTrustEncryption: "mTLS (Istio / Envoy)",
+        },
+      },
+    },
+    null,
+    2
+  );
+  assert.equal(evaluateLabChecksDeterministic(net2Lab, goodNet2).passed, true);
 });
 
 test("chess opening scenarios, inline article moves, stockfish assets, and engine helpers are valid", async () => {
@@ -578,14 +655,15 @@ test("sortCatalogCourses sorts by due date, alphabet, progress, and hours determ
   );
 });
 
-test("all 11 courses include 0.1 pretest, hard prerequisite gating, and synced snapshot", async () => {
+test("all 13 courses include 0.1 pretest, hard prerequisite gating, and synced snapshot", async () => {
   const catalog = await getLearnCatalog();
-  assert.equal(catalog.length, 11);
+  assert.equal(catalog.length, 13);
 
   const hardPart2Slugs = new Set([
     "ai-mastery-agent-dan-mcp",
     "trading-teknikal-dan-risiko",
     "fde-menengah-eval-dan-production",
+    "jaringan-menengah-protokol-debug-dan-cloud",
   ]);
 
   for (const entry of catalog) {
@@ -812,7 +890,7 @@ test("evaluateCourseItemGates and pickInitialCourseItem enforce gating pre-test 
 
 test("learn folder CRUD helpers sanitize, deduplicate, toggle, and preserve empty state", () => {
   const defaults = getDefaultLearnFolders();
-  assert.equal(defaults.length, 3);
+  assert.equal(defaults.length, 4);
   assert.equal(defaults[0].name, "AI Mastery");
   assert.ok(defaults[0].courseSlugs.includes("ai-mastery-nol-ke-mahir"));
 
@@ -821,8 +899,8 @@ test("learn folder CRUD helpers sanitize, deduplicate, toggle, and preserve empt
     color: "sage",
     courseSlugs: ["react-web-apps", "react-web-apps", "postgres-neon-sql"],
   });
-  assert.equal(created.length, 4);
-  const newest = created[3];
+  assert.equal(created.length, 5);
+  const newest = created[4];
   assert.equal(newest.name, "Riset Baru");
   assert.deepEqual(newest.courseSlugs, ["react-web-apps", "postgres-neon-sql"]);
 
@@ -832,14 +910,14 @@ test("learn folder CRUD helpers sanitize, deduplicate, toggle, and preserve empt
     color: "coral",
     courseSlugs: ["react-web-apps"],
   });
-  assert.equal(updated.length, 4);
-  assert.equal(updated[3].name, "Fullstack Core");
-  assert.equal(updated[3].color, "coral");
+  assert.equal(updated.length, 5);
+  assert.equal(updated[4].name, "Fullstack Core");
+  assert.equal(updated[4].color, "coral");
 
   const toggledOn = toggleCourseInFolder(updated, newest.id, "english-speaking");
-  assert.ok(toggledOn[3].courseSlugs.includes("english-speaking"));
+  assert.ok(toggledOn[4].courseSlugs.includes("english-speaking"));
   const toggledOff = toggleCourseInFolder(toggledOn, newest.id, "react-web-apps");
-  assert.ok(!toggledOff[3].courseSlugs.includes("react-web-apps"));
+  assert.ok(!toggledOff[4].courseSlugs.includes("react-web-apps"));
 
   assert.equal(getFoldersForCourse(toggledOff, "english-speaking").length, 1);
   assert.deepEqual(
@@ -848,7 +926,7 @@ test("learn folder CRUD helpers sanitize, deduplicate, toggle, and preserve empt
   );
 
   const deleted = deleteLearnFolder(toggledOff, newest.id);
-  assert.equal(deleted.length, 3);
+  assert.equal(deleted.length, 4);
 
   assert.deepEqual(sanitizeLearnFolders([]), []);
   const sanitized = sanitizeLearnFolders([
@@ -861,4 +939,98 @@ test("learn folder CRUD helpers sanitize, deduplicate, toggle, and preserve empt
   assert.equal(sanitized[0].color, "amber");
   assert.deepEqual(sanitized[0].courseSlugs, ["x"]);
   assert.notEqual(sanitized[0].id, sanitized[1].id);
+});
+
+test("parseMarkdownBlocks parses interactive blocks, focal diagram nodes, and networking courses use Dual-Mode visuals", async () => {
+  const sampleMd = [
+    "```interactive",
+    JSON.stringify({
+      preset: "net-physical-studio",
+      title: "Eksplorasi Fisik Internet",
+      subtitle: "Klik simpul untuk detail",
+    }),
+    "```",
+    "",
+    "```interactive",
+    JSON.stringify({
+      mode: "pipeline-explorer",
+      title: "Alur Generik",
+      config: { nodes: [{ title: "A" }, { title: "B", focal: true }] },
+    }),
+    "```",
+    "",
+    "```interactive",
+    "{ invalid json }",
+    "```",
+    "",
+    "```diagram",
+    "title: Uji Fokus",
+    "[Input] -> [focal: Inti] -> [Output]",
+    "```",
+  ].join("\n");
+
+  const blocks = parseMarkdownBlocks(sampleMd);
+  assert.equal(blocks[0].kind, "interactive");
+  if (blocks[0].kind === "interactive") {
+    assert.equal(blocks[0].spec.preset, "net-physical-studio");
+  }
+  assert.equal(blocks[1].kind, "interactive");
+  if (blocks[1].kind === "interactive") {
+    assert.equal(blocks[1].spec.mode, "pipeline-explorer");
+  }
+  // Malformed JSON safely falls back to code block instead of crashing
+  assert.equal(blocks[2].kind, "code");
+  assert.equal(blocks[3].kind, "diagram");
+  if (blocks[3].kind === "diagram") {
+    assert.deepEqual(
+      blocks[3].nodes.map((n) => ({ label: n.label, tone: n.tone })),
+      [
+        { label: "Input", tone: "neutral" },
+        { label: "Inti", tone: "primary" },
+        { label: "Output", tone: "neutral" },
+      ]
+    );
+  }
+
+  for (const slug of [
+    "jaringan-dasar-kabel-lan-dan-ip",
+    "jaringan-menengah-protokol-debug-dan-cloud",
+  ]) {
+    const bundle = await getCourseBundleWithContents(slug);
+    const articles = bundle.course.tracks
+      .flatMap((t) => t.items)
+      .filter((it) => it.type === "article");
+    assert.equal(articles.length, 9, `${slug} must have 9 articles`);
+
+    for (const art of articles) {
+      const md = bundle.itemsContent[art.file];
+      assert.ok(!/\u2014/.test(md), `${slug}/${art.file} must not contain em-dash`);
+      assert.ok(!/notion/i.test(md), `${slug}/${art.file} must not reference Notion`);
+      const parsed = parseMarkdownBlocks(md);
+      assert.ok(
+        parsed.some((b) => b.kind === "interactive"),
+        `${slug}/${art.file} must include at least 1 interactive block`
+      );
+      for (const b of parsed) {
+        if (b.kind === "image") {
+          assert.ok(
+            !b.src.endsWith(".svg"),
+            `${slug}/${art.file} must not reference obsolete SVG: ${b.src}`
+          );
+          if (b.src.startsWith("/assets/")) {
+            const diskPath = path.join(process.cwd(), "public", b.src.replace(/^\//, ""));
+            assert.ok(fs.existsSync(diskPath), `Missing PNG asset: ${diskPath}`);
+            if (b.src.endsWith(".png")) {
+              const header = fs.readFileSync(diskPath).subarray(0, 4);
+              assert.deepEqual(
+                [...header],
+                [0x89, 0x50, 0x4e, 0x47],
+                `Asset must be a real PNG (not renamed JPEG): ${diskPath}`
+              );
+            }
+          }
+        }
+      }
+    }
+  }
 });

@@ -1,0 +1,94 @@
+{
+  "id": "2.3",
+  "title": "Kuis Evaluasi: Layer Fisik, Kabel, Wi-Fi & Model OSI",
+  "quizRole": "eval",
+  "passingScore": 75,
+  "durationSeconds": 420,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Kamu ingin menarik kabel LAN baru dari router lantai 1 ke switch lantai 2 sepanjang 35 meter untuk paket internet 500 Mbps dan transfer file NAS. Kabel mana yang paling tepat?",
+      "options": [
+        "Kabel UTP Cat5 biasa berbahan aluminium berlapis tembaga tipis agar harganya hemat dan mudah ditekuk di sudut",
+        "Kabel UTP Cat6 tembaga murni dengan ujung RJ-45 berurutan T568B di kedua sisi dan kedelapan pin teruji utuh",
+        "Kabel telepon 4 urat yang dipasangi konektor RJ-45 pin 1, 2, 3, dan 6 agar cukup menyalurkan trafik internet",
+        "Kabel fiber optik tipe SC/APC hijau yang dicolokkan langsung ke port Ethernet RJ-45 pada kartu jaringan laptop"
+      ],
+      "correctIndex": 1,
+      "explanation": "Cat6 tembaga murni menjamin bandwidth 250 MHz, tahan crosstalk pada jarak 35 m, dan siap hingga 1 Gbps (bahkan 10 Gbps jarak pendek)."
+    },
+    {
+      "id": "q2",
+      "prompt": "Seorang teknisi melihat ujung kabel fiber berwarna hijau (SC/APC) terpasang di modem ONT rumah, lalu mencoba menyambungkannya ke coupler biru (SC/UPC) karena hanya itu yang tersedia. Risikonya adalah:",
+      "options": [
+        "Koneksi otomatis turun dari 1 Gbps menjadi 100 Mbps namun permukaan keramik ujung kabel tetap aman dipakai",
+        "Panjang gelombang cahaya berubah dari 1490 nm menjadi 1310 nm sehingga paket harus dienkripsi ulang di router",
+        "Ujung miring 8 derajat bertemu ujung datar sehingga memicu pantulan besar, lonjakan redaman, dan risiko rusak fisik",
+        "Tidak ada dampak apa pun selama kedua kabel sama-sama berjenis fiber optik single-mode berjaket warna kuning"
+      ],
+      "correctIndex": 2,
+      "explanation": "SC/APC (miring 8 derajat) dan SC/UPC (datar) tidak kompatibel secara mekanis; mencampur keduanya merusak ferrule dan menaikkan rugi sinyal."
+    },
+    {
+      "id": "q3",
+      "prompt": "Di sebuah rumah, port LAN1 ONT utama terhubung ke LAN1 AP kamar dengan status 1000M full-duplex. Namun Wi-Fi kamar justru mencatat 3,45 juta RX discard dan lag berat, sementara LAN laptop ke AP lancar 1 ms. Akar masalahnya:",
+      "options": [
+        "AP kamar berjalan di Channel 4 (2.4 GHz) yang menabrak Channel 1 dan 6 sekaligus di udara half-duplex padat",
+        "Kabel uplink antara ONT utama dan AP kamar mengalami putus satu urat pada pin 7 dan 8 sehingga paket terbuang",
+        "Daya terima sinyal fiber optik di ONT utama sudah putus total sehingga seluruh perangkat di rumah kehilangan akses",
+        "Protokol TCP tidak dapat bekerja di atas jaringan Wi-Fi apabila router utamanya menggunakan standar Gigabit"
+      ],
+      "correctIndex": 0,
+      "explanation": "LAN stabil membuktikan uplink & fiber sehat; jutaan RX discard di radio AP adalah gejala khas overlap Channel 4 di spektrum 2.4 GHz padat."
+    },
+    {
+      "id": "q4",
+      "prompt": "Setelah router bekas dijadikan Access Point (AP) di kamar dengan IP statis 192.168.18.250 dan DHCPv4 dimatikan, Windows tetap menampilkan DNS ganda fe80::1, fe80::1, 192.168.18.1. Langkah perbaikan yang paling tepat:",
+      "options": [
+        "Menekan tombol Reset pabrik pada AP kamar agar kembali ke pengaturan awal dengan IP 192.168.1.1",
+        "Mengubah urutan kabel LAN dari T568B menjadi crossover supaya jalur IPv6 dan IPv4 berjalan di kawat berbeda",
+        "Menghapus alamat gateway 192.168.18.1 di Windows lalu menggantinya dengan alamat IP statis 169.254.1.1",
+        "Masuk ke pengaturan IPv6 AP kamar lalu mematikan DHCPv6 Server agar tidak ikut menyebarkan fe80::1 ganda"
+      ],
+      "correctIndex": 3,
+      "explanation": "Dalam mode Access Point murni, baik DHCPv4 maupun DHCPv6 server wajib dimatikan agar hanya ONT utama yang memberi konfigurasi IP dan DNS."
+    },
+    {
+      "id": "q5",
+      "prompt": "Saat laptop di LAN ingin mengirim paket pertama kali ke router default gateway 192.168.18.1, protokol apa yang dipakai untuk mencari alamat fisik tujuan sebelum frame Ethernet dikirim?",
+      "options": [
+        "DNS yang menanyakan alamat MAC router ke server root internet melalui jalur port UDP 53",
+        "ARP (IPv4) atau NDP (IPv6) yang menerjemahkan IP tujuan lokal menjadi MAC Address di segmen LAN",
+        "BGP yang menukarkan daftar port aplikasi antara laptop dan modem penyedia layanan internet",
+        "ICMP Echo yang otomatis menambahkan kartu jaringan baru ketika tabel routing lokal masih kosong"
+      ],
+      "correctIndex": 1,
+      "explanation": "Switch Layer 2 membutuhkan MAC Address tujuan; ARP (IPv4) atau NDP (IPv6) memetakan IP lokal ke MAC Address tersebut."
+    },
+    {
+      "id": "q6",
+      "prompt": "Seorang admin mengecek koneksi ke server web internal: ping ke 192.168.18.1 lancar 1 ms, ping ke IP server juga lancar, tetapi curl ke port 443 gagal timeout. Menurut kerangka debugging Bottom-Up OSI, fokus pemeriksaan seharusnya:",
+      "options": [
+        "Lapisan Fisik (L1) dengan mengganti seluruh kabel UTP dan mengecek kembali urutan warna T568B",
+        "Lapisan Data Link (L2) dengan menghapus seluruh daftar VLAN dan mengganti MAC Address kartu jaringan",
+        "Lapisan Transport/Aplikasi (L4-L7) seperti firewall port 443, status service web, dan sertifikat TLS",
+        "Lapisan Bawah Laut dengan meminta ISP memindahkan rute fiber optik antar negara ke jalur cadangan"
+      ],
+      "correctIndex": 2,
+      "explanation": "Ping sukses menandakan L1, L2, dan L3 sehat; kegagalan khusus di port 443 mengerucut ke firewall, layanan L4, atau aplikasi L7."
+    },
+    {
+      "id": "q7",
+      "prompt": "Mengapa Ethernet (Layer 2) memakai CRC-32 pada ekor frame alih-alih sekadar 1 bit Parity sederhana?",
+      "options": [
+        "Karena CRC-32 sanggup mendeteksi kerusakan banyak bit berurutan (burst error), sedangkan parity gagal bila 2 bit terbalik",
+        "Karena CRC-32 sekaligus mengenkripsi seluruh isi pesan HTTP sehingga penyerang di tengah kabel tidak bisa membacanya",
+        "Karena parity bit hanya bisa dijalankan pada kabel fiber optik dan tidak didukung oleh rangkaian sinyal listrik tembaga",
+        "Karena CRC-32 otomatis memperbaiki paket yang hilang di jalan tanpa perlu mengirim ulang data dari sisi pengirim"
+      ],
+      "correctIndex": 0,
+      "explanation": "Parity sederhana gagal menangkap error berjumlah genap (misal 2 bit rusak), sedangkan CRC-32 sangat kuat mendeteksi burst error pada frame."
+    }
+  ]
+}

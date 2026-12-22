@@ -11,6 +11,19 @@ export interface LessonDiagramNode {
   tone?: string;
 }
 
+export type InteractiveDiagramMode =
+  | "pipeline-explorer"
+  | "flow-simulator"
+  | "layer-inspector";
+
+export interface InteractiveDiagramSpec {
+  preset?: string;
+  mode?: InteractiveDiagramMode;
+  title: string;
+  subtitle?: string;
+  config?: Record<string, unknown>;
+}
+
 export type LessonBlock =
   | { kind: "heading"; level: 1 | 2 | 3 | 4; text: string }
   | { kind: "code"; lang: string; code: string }
@@ -20,6 +33,7 @@ export type LessonBlock =
       nodes: LessonDiagramNode[];
       edges: Array<[string, string]>;
     }
+  | { kind: "interactive"; spec: InteractiveDiagramSpec }
   | {
       kind: "analogy";
       title: string;
@@ -153,10 +167,12 @@ function parseDiagramBlock(
   const nodes: LessonDiagramNode[] = [];
   const edges: Array<[string, string]> = [];
   const seenIds = new Map<string, string>();
-  const defaultTones = ["info", "primary", "amber", "sage"];
 
   const ensureNode = (rawLabel: string): string => {
-    const clean = rawLabel.replace(/^[\[(]+|[\])]+$/g, "").trim();
+    const outer = rawLabel.replace(/^[\[(]+|[\])]+$/g, "").trim();
+    const focalMatch = outer.match(/^(?:focal|\*)\s*:?\s*(.+)$/i);
+    const isFocal = Boolean(focalMatch);
+    const clean = (focalMatch ? focalMatch[1] : outer).trim();
     const existing = seenIds.get(clean.toLowerCase());
     if (existing) return existing;
     const id = `n${nodes.length + 1}`;
@@ -164,7 +180,7 @@ function parseDiagramBlock(
     nodes.push({
       id,
       label: clean,
-      tone: defaultTones[nodes.length % defaultTones.length],
+      tone: isFocal ? "primary" : "neutral",
     });
     return id;
   };
@@ -255,6 +271,60 @@ function parseAnalogyBlock(
   };
 }
 
+const VALID_INTERACTIVE_MODES = new Set<InteractiveDiagramMode>([
+  "pipeline-explorer",
+  "flow-simulator",
+  "layer-inspector",
+]);
+
+function parseInteractiveBlock(
+  raw: string
+): Extract<LessonBlock, { kind: "interactive" }> | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("{")) return null;
+  try {
+    const parsed = JSON.parse(trimmed) as {
+      preset?: unknown;
+      mode?: unknown;
+      title?: unknown;
+      subtitle?: unknown;
+      config?: unknown;
+    };
+    const title = typeof parsed.title === "string" ? parsed.title.trim() : "";
+    if (!title) return null;
+    const preset =
+      typeof parsed.preset === "string" && parsed.preset.trim()
+        ? parsed.preset.trim()
+        : undefined;
+    const mode =
+      typeof parsed.mode === "string" &&
+      VALID_INTERACTIVE_MODES.has(parsed.mode as InteractiveDiagramMode)
+        ? (parsed.mode as InteractiveDiagramMode)
+        : undefined;
+    if (!preset && !mode) return null;
+    const subtitle =
+      typeof parsed.subtitle === "string" && parsed.subtitle.trim()
+        ? parsed.subtitle.trim()
+        : undefined;
+    const config =
+      parsed.config && typeof parsed.config === "object" && !Array.isArray(parsed.config)
+        ? (parsed.config as Record<string, unknown>)
+        : undefined;
+    return {
+      kind: "interactive",
+      spec: {
+        title,
+        ...(preset ? { preset } : {}),
+        ...(mode ? { mode } : {}),
+        ...(subtitle ? { subtitle } : {}),
+        ...(config ? { config } : {}),
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 export interface ParseMarkdownOptions {
   preserveLineBreaks?: boolean;
 }
@@ -295,6 +365,13 @@ export function parseMarkdownBlocks(
         const diagram = parseDiagramBlock(rawFence);
         if (diagram) {
           blocks.push(diagram);
+          continue;
+        }
+      }
+      if (lowerLang === "interactive") {
+        const interactive = parseInteractiveBlock(rawFence);
+        if (interactive) {
+          blocks.push(interactive);
           continue;
         }
       }

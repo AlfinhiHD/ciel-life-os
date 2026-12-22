@@ -185,6 +185,43 @@
       "tracksCount": 5,
       "modulesCount": 14,
       "reportedTotalModules": 14
+    },
+    {
+      "slug": "jaringan-dasar-kabel-lan-dan-ip",
+      "title": "Jaringan Komputer 1: Dunia Kabel, Fiber, Wi-Fi, LAN & Fondasi IP",
+      "subtitle": "Mulai dari 0: kabel fiber bawah laut, UTP Cat5e/Cat6 & pinout T568B (kenapa mentok 100 Mbps), GPON FTTH & redaman dBm, Wi-Fi Ch 1/6/11 & mode AP tanpa DHCP ganda, Switch/Router/VLAN/ARP, OSI vs TCP/IP & CRC, IPv4/IPv6, CIDR/VLSM, serta NAT/CGNAT.",
+      "category": "System",
+      "level": "Dasar",
+      "dueDate": "2027-02-02",
+      "estimatedHours": 6,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 4,
+      "modulesCount": 13,
+      "reportedTotalModules": 13
+    },
+    {
+      "slug": "jaringan-menengah-protokol-debug-dan-cloud",
+      "title": "Jaringan Komputer 2: TCP/UDP, DNS, TLS, Debugging Nyata & Cloud/K8s",
+      "subtitle": "Lanjutan setelah fondasi fisik & IP: TCP 3-Way Handshake vs UDP, OSPF & BGP, MTU PPPoE 1492/1480, hierarki DNS (A vs AAAA) & TLS 1.3, Firewall/WAF/WARP MASQUE, studi kasus nyata YouTube IPv6 vs Discord/Roblox IPv4-only & Wi-Fi lag, Cloud VPC, Docker, Kubernetes (CNI/eBPF/Ingress/mTLS), Zero Trust & AI infra.",
+      "category": "System",
+      "level": "Menengah",
+      "dueDate": "2027-02-12",
+      "estimatedHours": 7,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 5,
+      "modulesCount": 13,
+      "reportedTotalModules": 13,
+      "prerequisite": {
+        "courseSlug": "jaringan-dasar-kabel-lan-dan-ip",
+        "mode": "hard",
+        "requiredQuizIds": [
+          "3.5"
+        ],
+        "minQuizScore": 75,
+        "minCompletedPct": 70,
+        "fastTrackQuizScore": 85,
+        "summary": "Protokol transport, debugging MTU/BGP/IPv6, dan arsitektur Cloud/Docker/Kubernetes di Jaringan 2 langsung dibangun di atas fondasi kabel, LAN, OSI, CIDR, dan NAT dari Jaringan 1."
+      }
     }
   ]
 }

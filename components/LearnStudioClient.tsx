@@ -322,7 +322,7 @@ function scoreShadowingTranscript(
   return { accuracyPct, matchedWords, missedWords };
 }
 
-const COURSE_ARCHITECT_PROMPT = `Gunakan skill \`course-architect\` untuk membuat kursus baru di D:\\PERSONAL PROJECT\\ciel-learn.
+const COURSE_ARCHITECT_PROMPT = `Gunakan skill \`course-architect\` dan \`D:\\PERSONAL PROJECT\\ciel-learn\\DESIGN.md\` untuk membuat kursus baru di D:\\PERSONAL PROJECT\\ciel-learn.
 Topik: [Tulis topik kursus, mis. Next.js App Router & Caching]
 Kategori: [Tech | Finance | Language | Custom]
 Target Due Date: [YYYY-MM-DD]
@@ -330,8 +330,9 @@ Aturan Wajib:
 - Urutan Fundamental dulu baru praktik/study case; pecah jadi 2 course berjenjang (Dasar & Menengah, ~8-13 item/course) bila topik besar > 15 item
 - Bahasa Indonesia natural & santai ala mentor praktisi (hindari kalimat kaku) dan DILARANG memakai strip panjang em-dash ("—")
 - Materi faktual & terverifikasi (Context7/docs resmi) + wajib isi \`sources[]\` valid per bab; video + timestamp ditaruh di modal sumber
+- Visual Dual-Mode (Anti-Pelangi, Netral Tema & Nol Overflow): gunakan blok \`\`\`interactive (adaptif 6 tema Ciel) untuk menjelaskan konsep/mekanisme & presisi angka, dan Whiteboard Off-White Sketchnote PNG 16:9 (#F7F5F0 + tinta hitam + highlight pastel lembut, wajib audit 0 typo) di \`## Ringkasan Visual\`
 - Soal kuis 6-8 butir berbasis studi kasus dengan 4 opsi teknis yang masuk akal dan panjang seimbang; lab dilengkapi \`checks[]\` & rubrik tersembunyi
-- Update catalog.json, courses/<slug>/course.json, sinkronkan ke content/ciel-learn-snapshot, dan lolos validate-learn + tsc + npm test + npm run build`;
+- Update catalog.json, courses/<slug>/course.json, sinkronkan ke content/ciel-learn-snapshot, daftarkan aset paper-sketch di PAPER_SKETCH_ASSETS, dan lolos validate-learn + tsc + npm test + npm run build`;
 
 function createStarterNote(
   courseSlug?: string,
@@ -343,7 +344,7 @@ function createStarterNote(
     moduleId: "catatan-1",
     title: "Catatan 1",
     contentMd:
-      "# Catatan 1\n\n- Tulis ringkasan atau poin belajar di sini, atau ketik `/` untuk blok Notion.\n",
+      "# Catatan 1\n\n- Tulis ringkasan atau poin belajar di sini, atau ketik `/` untuk format catatan.\n",
     panelMode,
     updatedAt: new Date().toISOString(),
   };
@@ -576,6 +577,47 @@ function CourseCoverVisual({ course }: { course: LearnCatalogEntry }) {
     );
   }
 
+  if (slug.includes("jaringan-")) {
+    const isAdv = slug.includes("menengah");
+    return (
+      <svg viewBox="0 0 320 112" aria-hidden="true" className="w-full h-full">
+        <rect x="0" y="0" width="320" height="112" fill="var(--inset)" />
+        <line x1="20" y1="22" x2="300" y2="22" stroke="var(--border-subtle)" strokeWidth="1" />
+        <line x1="20" y1="90" x2="300" y2="90" stroke="var(--border-subtle)" strokeWidth="1" />
+
+        <line x1="94" y1="56" x2="122" y2="56" stroke="var(--amber)" strokeWidth="1.8" />
+        <line x1="198" y1="56" x2="226" y2="56" stroke="var(--text-muted)" strokeWidth="1.6" strokeDasharray="4 3" />
+
+        <rect x="20" y="34" width="74" height="44" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.2" />
+        <text x="28" y="47" fontSize="7.5" fontFamily="monospace" fontWeight="700" fill="var(--amber)">01</text>
+        <text x="28" y="61" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">
+          {isAdv ? "TCP/TLS" : "UTP/GPON"}
+        </text>
+        <text x="28" y="72" fontSize="7.5" fontFamily="monospace" fill="var(--text-muted)">
+          {isAdv ? "MTU · BGP" : "T568B · dBm"}
+        </text>
+
+        <rect x="122" y="30" width="76" height="52" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.4" />
+        <text x="130" y="44" fontSize="7.5" fontFamily="monospace" fontWeight="700" fill="var(--amber)">02 · FOKUS</text>
+        <text x="130" y="59" fontSize="10" fontWeight="700" fill="var(--text-primary)">
+          {isAdv ? "DEBUG" : "LAN/WI-FI"}
+        </text>
+        <text x="130" y="72" fontSize="7.5" fontFamily="monospace" fill="var(--text-secondary)">
+          {isAdv ? "v6 vs v4" : "Ch 1 / 6 / 11"}
+        </text>
+
+        <rect x="226" y="34" width="74" height="44" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.2" />
+        <text x="234" y="47" fontSize="7.5" fontFamily="monospace" fontWeight="700" fill="var(--text-muted)">03</text>
+        <text x="234" y="61" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">
+          {isAdv ? "CLOUD" : "IP/CIDR"}
+        </text>
+        <text x="234" y="72" fontSize="7.5" fontFamily="monospace" fill="var(--text-muted)">
+          {isAdv ? "VPC · K8s" : "NAT · IPv6"}
+        </text>
+      </svg>
+    );
+  }
+
   if (slug.includes("fde-")) {
     const isAdv = slug.includes("menengah");
     return (
@@ -785,15 +827,11 @@ function CourseCoverVisual({ course }: { course: LearnCatalogEntry }) {
 
 function getBranchToneClass(tone?: string): string {
   switch (tone) {
-    case "sage":
-      return "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]";
-    case "coral":
-      return "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]";
     case "amber":
     case "warning":
-      return "bg-[var(--surface)] border-[var(--amber-border)] text-[var(--amber)]";
+      return "bg-[var(--surface)] border-[var(--amber-border)] text-[var(--text-primary)]";
     default:
-      return "bg-[var(--surface)] border-[var(--border-default)] text-[var(--text-primary)]";
+      return "bg-[var(--surface)] border-[var(--border-default)] text-[var(--text-secondary)]";
   }
 }
 
@@ -812,8 +850,8 @@ function DiagramCard({ diagram }: { diagram: LearnDiagramSpec }) {
   const compactThreeNode = nodes.length <= 3;
 
   return (
-    <div className="rounded-2xl bg-[var(--amber-tint)] border border-[var(--amber-border)] p-4 sm:p-5">
-      <div className="text-xs font-bold text-center text-[var(--text-primary)] mb-3.5">
+    <div className="rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] p-4 sm:p-5">
+      <div className="text-xs font-semibold text-center text-[var(--text-primary)] mb-3.5 tracking-tight">
         {diagram.title}
       </div>
 
@@ -829,7 +867,7 @@ function DiagramCard({ diagram }: { diagram: LearnDiagramSpec }) {
           {leftNodes.map((node) => (
             <div key={node.id} className="flex items-center gap-1.5">
               <div
-                className={`flex-1 rounded-xl border px-2.5 py-2 text-center text-[11px] font-bold leading-tight shadow-xs ${getBranchToneClass(
+                className={`flex-1 rounded-xl border px-2.5 py-2 text-center text-[11px] font-semibold leading-tight ${getBranchToneClass(
                   node.tone
                 )}`}
               >
@@ -837,20 +875,16 @@ function DiagramCard({ diagram }: { diagram: LearnDiagramSpec }) {
               </div>
               <span
                 aria-hidden="true"
-                className="hidden sm:block w-4 h-px bg-[var(--amber-border)] shrink-0"
+                className="hidden sm:block w-4 h-px bg-[var(--border-default)] shrink-0"
               />
             </div>
           ))}
         </div>
 
-        {/* Central dark core node */}
+        {/* Central focal core node */}
         <div className="flex items-center justify-center">
-          <div className="w-full sm:w-auto min-w-[96px] rounded-xl bg-[var(--rail-bg)] border-2 border-[var(--amber)] px-3.5 py-2.5 text-center shadow-sm">
-            <span
-              aria-hidden="true"
-              className="w-2 h-2 rounded-full bg-[var(--amber)] mx-auto mb-1 block"
-            />
-            <span className="text-xs font-bold text-[#F5F1E8] block leading-tight">
+          <div className="w-full sm:w-auto min-w-[96px] rounded-xl bg-[var(--amber-tint)] border border-[var(--amber)] px-3.5 py-2.5 text-center">
+            <span className="text-xs font-bold text-[var(--text-primary)] block leading-tight">
               {coreNode.label}
             </span>
           </div>
@@ -862,10 +896,10 @@ function DiagramCard({ diagram }: { diagram: LearnDiagramSpec }) {
             <div key={node.id} className="flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className="hidden sm:block w-4 h-px bg-[var(--amber-border)] shrink-0"
+                className="hidden sm:block w-4 h-px bg-[var(--border-default)] shrink-0"
               />
               <div
-                className={`flex-1 rounded-xl border px-2.5 py-2 text-center text-[11px] font-bold leading-tight shadow-xs ${getBranchToneClass(
+                className={`flex-1 rounded-xl border px-2.5 py-2 text-center text-[11px] font-semibold leading-tight ${getBranchToneClass(
                   node.tone
                 )}`}
               >

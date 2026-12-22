@@ -1,0 +1,94 @@
+{
+  "id": "2.3",
+  "title": "Kuis Evaluasi: TCP/UDP, BGP, MTU, DNS, TLS & VPN/WARP",
+  "quizRole": "eval",
+  "passingScore": 75,
+  "durationSeconds": 420,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Saat menguji API eksternal, ICMP ping hanya 17 ms tetapi curl menampilkan time_connect melonjak ke 1.4 detik dan sering timeout sebelum TLS mulai. Apa penjelasan paling masuk akal?",
+      "options": [
+        "Browser lupa menyimpan DNS cache sehingga seluruh query harus dikirim ke server root setiap detik",
+        "Terjadi packet loss pada paket SYN atau SYN-ACK sehingga TCP melakukan retransmisi berulang dengan backoff",
+        "Sertifikat TLS server sudah kedaluwarsa sehingga router lokal sengaja menahan kecepatan paket di kabel LAN",
+        "Nomor port 443 tidak didukung oleh protokol TCP dan hanya boleh dijalankan lewat protokol UDP murni"
+      ],
+      "correctIndex": 1,
+      "explanation": "time_connect mengukur TCP 3-Way Handshake; lonjakan ke ~1 detik+ padahal ping 17 ms adalah tanda klasik retransmisi SYN akibat packet loss."
+    },
+    {
+      "id": "q2",
+      "prompt": "Mengapa voice call Discord dan game online kompetitif lebih memilih UDP dibanding TCP untuk mengalirkan data suara dan posisi pemain secara real-time?",
+      "options": [
+        "Karena UDP memiliki sistem pengiriman ulang otomatis lebih cepat dan menjamin urutan setiap paket",
+        "Karena UDP mengenkripsi seluruh paket suara secara bawaan tanpa membutuhkan sertifikat TLS tambahan",
+        "Karena UDP tidak menunggu konfirmasi ACK maupun menahan antrean saat 1 paket hilang, sehingga latensi rendah",
+        "Karena port pada jaringan modern hanya mengizinkan layanan streaming menggunakan TCP apabila memakai IPv6"
+      ],
+      "correctIndex": 2,
+      "explanation": "Head-of-line blocking dan retransmisi TCP memperparah delay suara/game; UDP mengutamakan kecepatan real-time dibanding 100% paket lama utuh."
+    },
+    {
+      "id": "q3",
+      "prompt": "Apa perbedaan peran mendasar antara protokol routing OSPF dan BGP di internet?",
+      "options": [
+        "OSPF mencari rute tercepat di dalam satu organisasi/AS (Link State), sedangkan BGP menukar rute antar ISP/AS",
+        "OSPF hanya bekerja pada kabel fiber optik bawah laut, sedangkan BGP hanya mengatur koneksi Wi-Fi lokal",
+        "OSPF menggantikan fungsi DNS untuk menerjemahkan domain, sedangkan BGP menggantikan fungsi DHCP di LAN",
+        "OSPF dipakai untuk mengenkripsi data web HTTPS, sedangkan BGP mengatur batas ukuran paket MTU router"
+      ],
+      "correctIndex": 0,
+      "explanation": "OSPF adalah IGP internal satu jaringan/AS berbasis Link State; BGP adalah EGP antar Autonomous System yang membentuk internet global."
+    },
+    {
+      "id": "q4",
+      "prompt": "Hasil tes Windows menunjukkan: ping -f -l 1464 128.116.97.3 gagal (Packet needs to be fragmented), sedangkan ping -f -l 1452 128.116.97.3 sukses 100%. Berapakah MTU IPv4 efektif maksimal pada jalur itu?",
+      "options": [
+        "1452 byte karena angka parameter -l pada perintah ping Windows langsung menunjukkan nilai MTU",
+        "1492 byte karena setiap koneksi fiber optik rumahan pasti dapat membawa paket 1492 byte penuh",
+        "1500 byte karena header ICMP akan dikurangi secara otomatis ketika melewati perangkat router ISP",
+        "1480 byte karena payload 1452 byte ditambah 20 byte header IPv4 dan 8 byte header ICMP berjumlah 1480"
+      ],
+      "correctIndex": 3,
+      "explanation": "Overhead IPv4 (20 byte) + ICMP (8 byte) = 28 byte, sehingga payload maksimum 1452 byte berarti MTU efektif = 1480 byte."
+    },
+    {
+      "id": "q5",
+      "prompt": "Pada suatu jaringan rumah, akses ke YouTube berjalan mulus 100 ms, sedangkan Discord dan Roblox timeout. Pengecekan DNS menunjukkan YouTube punya record AAAA sementara Discord dan Roblox tidak. Kesimpulan paling logis:",
+      "options": [
+        "DNS lokal memblokir semua situs yang tidak memakai HTTPS sehingga aplikasi game gagal menghubungi server",
+        "YouTube dapat melewati jalur Native IPv6 yang sehat, sedangkan Discord/Roblox terpaksa lewat jalur IPv4 bermasalah",
+        "Komputer hanya bisa membuka satu situs video pada satu waktu karena bandwidth Wi-Fi habis tersedot YouTube",
+        "Protokol TLS 1.3 mewajibkan setiap aplikasi chat dan game memiliki alamat IPv6 sebelum bisa membuka koneksi"
+      ],
+      "correctIndex": 1,
+      "explanation": "Layanan ber-record AAAA memanfaatkan Native IPv6 yang menghindari CGNAT/hop IPv4 macet; layanan IPv4-only terdampak langsung gangguan IPv4."
+    },
+    {
+      "id": "q6",
+      "prompt": "Mengapa mengaktifkan Cloudflare WARP (endpoint IPv6) berhasil memulihkan Discord dan Roblox saat backbone IPv4 ISP mengalami packet loss 40-80%?",
+      "options": [
+        "WARP menambah daya sinyal optik fiber di belakang ONT dari -25.69 dBm menjadi -19 dBm secara perangkat lunak",
+        "WARP mengubah alamat IP server Discord menjadi alamat lokal 192.168.18.x sehingga tidak melewati modem ISP",
+        "WARP membungkus paket IPv4 di dalam tunnel terenkripsi via jalur IPv6 ISP yang sehat (~24 ms) menuju PoP terdekat",
+        "WARP menghapus kebutuhan akan protokol TCP sehingga seluruh paket game dan web dikirim tanpa pengecekan error"
+      ],
+      "correctIndex": 2,
+      "explanation": "Tunnel MASQUE/WireGuard lewat IPv6 membawa trafik IPv4 melewati hop IPv4 ISP yang macet sebelum keluar di PoP Cloudflare yang sehat."
+    },
+    {
+      "id": "q7",
+      "prompt": "Perusahaan ingin memblokir serangan SQL Injection dan bot scraper pada endpoint API /login di port 443, namun tidak ingin mengganggu port 22 untuk admin. Alat yang paling tepat di layer aplikasi adalah:",
+      "options": [
+        "WAF (Web Application Firewall) yang memeriksa pola permintaan HTTP/HTTPS di Layer 7",
+        "Switch Layer 2 yang hanya menyaring paket berdasarkan daftar MAC Address kartu jaringan",
+        "ICMP Ping Filter yang memutus seluruh pesan diagnostik Time Exceeded dari semua negara",
+        "Hub Ethernet yang menyiarkan ulang semua permintaan SQL ke seluruh server secara merata"
+      ],
+      "correctIndex": 0,
+      "explanation": "Firewall L3/L4 hanya melihat IP dan Port (443 tetap terbuka); membedah isi request SQLi/XSS pada HTTP membutuhkan WAF Layer 7."
+    }
+  ]
+}

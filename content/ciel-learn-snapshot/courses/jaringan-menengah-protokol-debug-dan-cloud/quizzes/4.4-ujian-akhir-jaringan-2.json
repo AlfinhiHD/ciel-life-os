@@ -1,0 +1,106 @@
+{
+  "id": "4.4",
+  "title": "Ujian Akhir Jaringan 2: Protokol, Debugging Nyata & Cloud/K8s",
+  "quizRole": "final",
+  "passingScore": 75,
+  "durationSeconds": 480,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Saat menjalankan tracert ke server luar negeri, hop ke-6 menampilkan '* * * Request timed out', tetapi hop ke-7 sampai tujuan (hop ke-12) semuanya membalas cepat di 22 ms tanpa loss. Interpretasi yang benar adalah:",
+      "options": [
+        "Kabel fiber optik bawah laut terputus di hop ke-6 sehingga semua koneksi HTTPS ke tujuan pasti gagal total",
+        "Router pada hop ke-6 membatasi atau memblokir balasan ICMP ke pengirim, tetapi tetap normal meneruskan trafik",
+        "Waktu hidup paket (TTL) sudah mencapai nol sebelum sampai ke tujuan sehingga paket berputar tanpa henti",
+        "Server DNS gagal memberikan alamat IPv4 sehingga perintah tracert terpaksa melompati satu jaringan ISP"
+      ],
+      "correctIndex": 1,
+      "explanation": "Timeout terisolasi di satu hop tengah sementara hop sesudahnya sehat menandakan rate-limit ICMP pada router tersebut, bukan packet loss nyata."
+    },
+    {
+      "id": "q2",
+      "prompt": "Pada insiden jaringan kantor, ping ke 1.1.1.1 dan curl -6 ke Google sukses dalam 30 ms, tetapi seluruh situs HTTPS IPv4 macet pada tahap TLS ClientHello. Kombinasi pengecekan paling relevan adalah:",
+      "options": [
+        "Menguji ukuran paket dengan ping -f -l (deteksi MTU black hole) serta mengecek hop IPv4 via tracert dan curl -4",
+        "Mengganti semua kabel UTP Cat6 menjadi kabel Cat5 agar panjang paket Ethernet otomatis turun ke 1000 byte",
+        "Menonaktifkan seluruh aturan HTTPS port 443 di Windows Firewall agar paket tidak melewati pengecekan sertifikat",
+        "Menyalakan DHCPv6 server tambahan pada Access Point kedua agar perangkat menerima dua alamat fe80::1 cadangan"
+      ],
+      "correctIndex": 0,
+      "explanation": "Kegagalan spesifik saat TLS ClientHello (paket besar) pada IPv4 mengharuskan uji MTU DF dan penelusuran hop IPv4 terpisah dari IPv6."
+    },
+    {
+      "id": "q3",
+      "prompt": "Di dalam arsitektur Cloud VPC, tim backend menaruh server database PostgreSQL (port 5432) di Private Subnet. Agar aplikasi bisa mengunduh patch OS dari internet tanpa membuka DB ke publik, konfigurasi yang benar adalah:",
+      "options": [
+        "Menambahkan rute 0.0.0.0/0 pada Private Subnet langsung menuju Internet Gateway agar koneksi dua arah lancar",
+        "Memberikan IPv4 publik statis kepada server PostgreSQL lalu mengandalkan password database yang sangat panjang",
+        "Menaruh NAT Gateway di Public Subnet lalu mengarahkan rute 0.0.0.0/0 Private Subnet menuju NAT Gateway tersebut",
+        "Menghapus seluruh Security Group pada subnet database supaya proses pembaruan sistem tidak terhambat firewall"
+      ],
+      "correctIndex": 2,
+      "explanation": "NAT Gateway di Public Subnet memungkinkan traffic keluar satu arah (outbound) dari Private Subnet tanpa mengizinkan koneksi masuk langsung dari internet."
+    },
+    {
+      "id": "q4",
+      "prompt": "Kamu menjalankan container API di port 3000 dalam jaringan Docker mode bridge pada sebuah VM, lalu ingin browser luar bisa mengaksesnya di port 8080 host. Solusi yang tepat:",
+      "options": [
+        "Mengunci IP internal container tersebut ke 127.0.0.1 di dalam kode front-end milik pengguna di internet",
+        "Mengubah kategori kabel UTP pada VM agar port 3000 otomatis dikenali sebagai standar HTTPS oleh browser",
+        "Menambahkan record DNS CNAME yang mengarahkan langsung ke alamat MAC virtual milik kartu jaringan container",
+        "Melakukan port mapping (-p 8080:3000) agar trafik masuk ke port 8080 host diteruskan ke port 3000 container"
+      ],
+      "correctIndex": 3,
+      "explanation": "Docker bridge mengisolasi jaringan container; port mapping (-p host:container) menerjemahkan trafik dari luar menuju port internal container."
+    },
+    {
+      "id": "q5",
+      "prompt": "Di klaster Kubernetes, sebuah Pod database baru saja restart dan otomatis mendapat IP internal baru. Mengapa Pod web frontend tidak perlu diubah kodenya setiap kali hal itu terjadi?",
+      "options": [
+        "Karena Pod web menghubungi nama DNS stabil milik Kubernetes Service (CoreDNS) yang melacak Pod sehat otomatis",
+        "Karena setiap Pod di Kubernetes dijamin secara permanen mempertahankan alamat IP yang sama seumur hidup klaster",
+        "Karena Ingress controller selalu menyimpan salinan database lengkap agar frontend tidak perlu terhubung lagi",
+        "Karena protokol ARP pada switch fisik rumah otomatis menebak alamat MAC terbaru dari container yang restart"
+      ],
+      "correctIndex": 0,
+      "explanation": "Pod bersifat ephemeral; Kubernetes Service + CoreDNS menyediakan endpoint IP virtual dan nama DNS stabil yang merutekan ke Pod sehat."
+    },
+    {
+      "id": "q6",
+      "prompt": "Dua Pod di namespace berbeda di dalam Kubernetes mendadak tidak bisa saling terhubung setelah tim keamanan melakukan deployment baru. Dua komponen paling pertama yang wajib diperiksa adalah:",
+      "options": [
+        "Panjang kabel patchcord fiber SC/APC di rak server dan suhu laser optik OLT di kantor pusat",
+        "Aturan NetworkPolicy lintas namespace (atau eBPF Cilium) serta resolusi nama layanan pada CoreDNS",
+        "Pengaturan lebar channel Wi-Fi 2.4 GHz (20 vs 40 MHz) dan urutan warna T568B pada laptop developer",
+        "Versi protokol SSL 2.0 di browser pengguna akhir dan alamat APIPA 169.254.x.x pada router rumah"
+      ],
+      "correctIndex": 1,
+      "explanation": "Dalam klaster Kubernetes, isolasi gagal komunikasi lintas namespace paling sering disebabkan oleh NetworkPolicy atau gangguan CoreDNS."
+    },
+    {
+      "id": "q7",
+      "prompt": "Bagaimana prinsip keamanan Zero Trust berbeda dari model keamanan jaringan kantor tradisional berbasis perimeter VPN?",
+      "options": [
+        "Zero Trust mematikan seluruh enkripsi TLS internal agar beban CPU di Load Balancer berkurang drastis",
+        "Zero Trust mengizinkan siapa pun yang sudah tersambung ke Wi-Fi kantor untuk mengakses seluruh database tanpa login",
+        "Zero Trust menganggap trafik internal maupun eksternal tidak otomatis dipercaya: setiap request wajib autentikasi dan mTLS",
+        "Zero Trust hanya melindungi kabel fisik ruang server dan menyerahkan keamanan API ke aturan NAT router"
+      ],
+      "correctIndex": 2,
+      "explanation": "Zero Trust menerapkan prinsip never trust, always verify; setiap koneksi layanan diverifikasi identitas dan otorisasinya secara konsisten (mis. mTLS)."
+    },
+    {
+      "id": "q8",
+      "prompt": "Pada layanan AI LLM streaming yang digunakan ribuan pengguna, metrik Time To First Token (TTFT) dan kecepatan aliran token selanjutnya (throughput) masing-masing paling dipengaruhi oleh:",
+      "options": [
+        "TTFT ditentukan ukuran blok CIDR subnet, sedangkan throughput ditentukan panjang label nama domain di DNS",
+        "TTFT ditentukan lebar pipa bandwidth saja, sedangkan throughput hanya ditentukan jumlah port firewall aktif",
+        "Keduanya hanya bergantung pada versi Windows pengguna dan tidak dipengaruhi jarak server atau interkonek GPU",
+        "TTFT sangat dipengaruhi latency (jarak/edge inference), sedangkan aliran token & sinkronisasi GPU butuh bandwidth tinggi"
+      ],
+      "correctIndex": 3,
+      "explanation": "Latency menentukan seberapa cepat token pertama tiba (TTFT); bandwidth (dan interkonek seperti InfiniBand/RoCE antar GPU) menopang throughput tinggi."
+    }
+  ]
+}
