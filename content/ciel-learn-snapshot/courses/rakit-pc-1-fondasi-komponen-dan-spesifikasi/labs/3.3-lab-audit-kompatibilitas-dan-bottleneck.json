@@ -1,0 +1,43 @@
+{
+  "id": "3.3",
+  "title": "Lab Praktik: Audit Kompatibilitas, Bottleneck & Watt PSU (JSON)",
+  "prompt": "Seorang teman mengirim daftar rakitan ini untuk monitor 1080p 240Hz: CPU AMD Ryzen 5 7500F (AM5, 65W), Motherboard B550M (AM4, DDR4), RAM DDR4 32GB (2x16GB), GPU NVIDIA RTX 5070 12GB (250W TDP), Casing mATX Airflow Mesh, dan PSU 500W tanpa sertifikasi. Tugasmu: isi JSON audit berikut dengan menemukan ketidakcocokan socket/RAM, merekomendasikan chipset & memori yang benar, menghitung beban daya + PSU aman, dan memberi catatan bottleneck/keseimbangan.",
+  "starterSql": "{\n  \"targetMonitor\": \"1080p 240Hz\",\n  \"platformFix\": {\n    \"cpu\": \"AMD Ryzen 5 7500F\",\n    \"requiredSocket\": \"TODO_SOCKET\",\n    \"recommendedChipset\": \"TODO_CHIPSET\",\n    \"requiredRamType\": \"TODO_RAM_TYPE\",\n    \"installSlotsForDualChannel\": \"TODO_SLOTS\"\n  },\n  \"powerAndCoolingCheck\": {\n    \"estimatedSystemWatt\": 0,\n    \"recommendedPsuWatt\": 0,\n    \"psuCertification\": \"TODO_CERT\",\n    \"mustEnableInBios\": [\"TODO_BIOS_1\", \"TODO_BIOS_2\"]\n  },\n  \"bottleneckNote\": \"TODO_DIAGNOSA_KESEIMBANGAN\",\n  \"cableTargetPort\": \"TODO_COLOK_KABEL\"\n}",
+  "expectedHints": [
+    "platformFix: Ryzen 5 7500F wajib memakai requiredSocket AM5, recommendedChipset B650M (atau B650/B850), requiredRamType DDR5 (ideal 6000MHz CL30), dan installSlotsForDualChannel A2+B2.",
+    "powerAndCoolingCheck: estimatedSystemWatt = 65 + 250 + 95 = 410W (sekitar 400-420W). Dengan margin 1.45x dan GPU 250W, recommendedPsuWatt minimal 750W (750 atau 850), psuCertification 80+ Gold (tier aman / ATX 3.0/3.1).",
+    "mustEnableInBios: sebutkan EXPO/XMP (untuk speed RAM penuh) dan Resizable BAR.",
+    "bottleneckNote: jelaskan bahwa di 1080p 240Hz, RTX 5070 sangat lega/overkill (CPU atau monitor 1080p jadi batas di AAA; lebih seimbang dengan RX 9060 XT / RTX 5060 atau naik ke 1440p / Ryzen 7 7800X3D).",
+    "cableTargetPort: colok kabel DisplayPort 1.4 langsung ke port GPU (bukan motherboard, karena 7500F tidak memiliki iGPU)."
+  ],
+  "checks": [
+    {
+      "label": "Format berupa JSON valid dan dapat di-parse",
+      "requireValidJson": true
+    },
+    {
+      "label": "Mengoreksi socket AM5, chipset B650/B850, dan tipe RAM DDR5",
+      "mustMatch": "\"requiredSocket\"\\s*:\\s*\"[^\"]*am5[^\"]*\"[\\s\\S]*\"recommendedChipset\"\\s*:\\s*\"[^\"]*(b650|b850|x670|x870)[^\"]*\"[\\s\\S]*\"requiredRamType\"\\s*:\\s*\"[^\"]*ddr5[^\"]*\""
+    },
+    {
+      "label": "Menyebut slot dual channel A2 dan B2",
+      "mustMatch": "\"installSlotsForDualChannel\"\\s*:\\s*\"[^\"]*a2[^\"\\n]*b2[^\"]*\""
+    },
+    {
+      "label": "Rekomendasi PSU minimal 750W (750 atau 850) dan sertifikasi 80+ Gold",
+      "mustMatch": "\"recommendedPsuWatt\"\\s*:\\s*(750|850)[\\s\\S]*\"psuCertification\"\\s*:\\s*\"[^\"]*gold[^\"]*\""
+    },
+    {
+      "label": "Mencantumkan aktivasi EXPO/XMP dan Resizable BAR di BIOS",
+      "mustMatch": "(expo|xmp)[\\s\\S]*(resizable|rebar)|(resizable|rebar)[\\s\\S]*(expo|xmp)"
+    },
+    {
+      "label": "Mengarahkan kabel layar langsung ke port GPU (bukan motherboard)",
+      "mustMatch": "\"cableTargetPort\"\\s*:\\s*\"[^\"]*(gpu|vga|displayport|dp)[^\"]*\""
+    },
+    {
+      "label": "Bebas dari placeholder TODO_",
+      "mustNotMatch": "TODO_"
+    }
+  ]
+}

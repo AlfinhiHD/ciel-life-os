@@ -1,0 +1,82 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Diagnostik: Monitor, Mouse, Keyboard & Ergonomi Desktop",
+  "quizRole": "pretest",
+  "passingScore": 60,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Apa keunggulan utama panel IPS (seperti pada Lenovo Legion 24-10) dibandingkan panel TN untuk penggunaan campuran coding, nonton, dan gaming 240Hz?",
+      "options": [
+        "Akurasi warna dan sudut pandang jauh lebih baik sambil tetap menawarkan waktu respons cepat",
+        "Mampu menghasilkan kontras hitam sempurna setara panel OLED dengan risiko burn-in nol",
+        "Otomatis menaikkan FPS game di dalam kartu grafis hingga dua kali lipat tanpa setting apa pun",
+        "Tidak memerlukan kabel video DisplayPort atau HDMI untuk menampilkan resolusi 1080p 240Hz"
+      ],
+      "correctIndex": 0,
+      "explanation": "Fast IPS memadukan reproduksi warna akurat (99% sRGB), sudut pandang luas 178 derajat, dan respons gerak cepat."
+    },
+    {
+      "id": "q2",
+      "prompt": "Jika dua pemain memakai nilai eDPI yang sama (misal 280 eDPI: 800 DPI x 0.35 vs 1600 DPI x 0.175), maka jarak geser mouse di meja untuk berputar 360 derajat (cm/360) akan:",
+      "options": [
+        "Berbeda dua kali lipat karena angka DPI sensor otomatis mengunci sudut kamera Windows",
+        "Sama persis karena eDPI adalah hasil perkalian DPI dengan sensitivitas di dalam game",
+        "Tergantung pada kapasitas memori VRAM kartu grafis yang sedang terpasang di motherboard",
+        "Berubah drastis apabila lampu RGB pada mouse dimatikan lewat aplikasi driver resmi"
+      ],
+      "correctIndex": 1,
+      "explanation": "eDPI = DPI x in-game sens. Selama hasil kalinya sama pada game yang sama, jarak fisik cm/360 akan identik."
+    },
+    {
+      "id": "q3",
+      "prompt": "Gaya pegang mouse di mana pangkal telapak menyentuh bagian belakang mouse sementara jari melengkung seperti cakar disebut:",
+      "options": [
+        "Palm Grip penuh untuk ukuran mouse besar ergonomis",
+        "Claw Grip yang mengandalkan punuk (hump) belakang untuk mengunci kendali",
+        "Fingertip Grip di mana hanya ujung jari yang bersentuhan dengan bodi mouse",
+        "Side Grip yang menekan tombol makro samping menggunakan seluruh pergelangan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Claw Grip memadukan kontak pangkal telapak di punuk belakang mouse dengan jari melengkung untuk flick dan micro-adjustment seimbang."
+    },
+    {
+      "id": "q4",
+      "prompt": "Apa arti fitur 'Hot-Swap 3/5-pin' pada keyboard mechanical Ajazz AK820 V2 75% milikmu?",
+      "options": [
+        "Kabel USB Type-C dapat diubah menjadi antena Wi-Fi 6 untuk koneksi PC tanpa router",
+        "Tombol spasi dapat diprogram ulang menjadi tombol power untuk menyalakan PSU casing",
+        "Switch tombol dapat dicabut dan diganti jenis lain tanpa perlu menyolder PCB papan ketik",
+        "Ukuran layout keyboard dapat dipanjangkan secara fisik dari 75% menjadi full-size 100%"
+      ],
+      "correctIndex": 2,
+      "explanation": "Socket hot-swap 3/5-pin memungkinkan penggantian switch linear/tactile/silent kapan saja hanya dengan switch puller."
+    },
+    {
+      "id": "q5",
+      "prompt": "Mengapa kursi ergonomis berbahan full mesh dengan lumbar support lebih disarankan daripada kursi plastik atau kursi gaming kulit sintetis untuk duduk berjam-jam?",
+      "options": [
+        "Karena kursi mesh memancarkan sinyal Bluetooth ke mouse wireless untuk memangkas latensi",
+        "Karena jaring mesh adem di iklim tropis dan lumbar support menopang lengkungan tulang belakang",
+        "Karena kursi mesh secara otomatis memperbaiki ukuran font teks yang buram pada panel monitor",
+        "Karena kursi gaming kulit sintetis tidak kompatibel dengan meja kayu standar setinggi 75 cm"
+      ],
+      "correctIndex": 1,
+      "explanation": "Sirkulasi udara mesh mencegah panas/keringat sementara lumbar support menjaga kurva alami pinggang saat duduk 6-8 jam."
+    },
+    {
+      "id": "q6",
+      "prompt": "Setelah PC baru pertama kali dinyalakan dengan monitor 240Hz, layar terasa masih agak patah seperti 60Hz. Pengaturan pertama yang perlu dicek adalah:",
+      "options": [
+        "Mengganti wallpaper desktop menjadi warna hitam polos agar frame rate naik otomatis",
+        "Memeriksa Advanced Display Settings di Windows karena default sering terkunci di 60Hz",
+        "Menurunkan kapasitas RAM di BIOS menjadi setengah supaya jalur DisplayPort lebih lega",
+        "Mencabut kabel listrik PSU lalu menukarnya dengan kabel daya monitor sebelah kiri"
+      ],
+      "correctIndex": 1,
+      "explanation": "Windows sering menyetel monitor baru di 60Hz secara bawaan; pengguna wajib mengubahnya ke 240Hz di Settings > Display > Advanced Display."
+    }
+  ]
+}

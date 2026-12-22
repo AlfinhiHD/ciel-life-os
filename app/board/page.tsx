@@ -8,6 +8,7 @@ import {
   Check,
   Plus,
   RefreshCw,
+  Timer,
   Trash2,
   X,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import { CielShell } from "@/components/CielShell";
 import { showCielToast } from "@/components/CielToast";
 import { EmptyState } from "@/components/EmptyState";
 import { MimikyuDatePicker } from "@/components/MimikyuDatePicker";
+import { usePomodoro } from "@/components/PomodoroProvider";
 import { ScrollTabs } from "@/components/ScrollTabs";
 import type { TaskCategory, TaskRecord, TaskStatus } from "@/lib/types";
 
@@ -97,6 +99,7 @@ interface TaskCardProps {
   isFocusColumn: boolean;
   onOpen: (task: TaskRecord) => void;
   onMove: (task: TaskRecord, status: TaskStatus) => void;
+  onStartFocus?: (task: TaskRecord) => void;
   hideAvatarOnMobile?: boolean;
 }
 
@@ -105,6 +108,7 @@ function TaskCard({
   isFocusColumn,
   onOpen,
   onMove,
+  onStartFocus,
   hideAvatarOnMobile = false,
 }: TaskCardProps) {
   const progressPct = getTaskProgressPct(task);
@@ -165,6 +169,21 @@ function TaskCard({
       </div>
 
       <div className="flex flex-wrap gap-1 pt-0.5 md:pt-0 md:max-h-0 md:overflow-hidden md:opacity-0 md:group-hover:max-h-12 md:group-hover:pt-1 md:group-hover:opacity-100 md:group-focus-within:max-h-12 md:group-focus-within:pt-1 md:group-focus-within:opacity-100 transition-all motion-reduce:transition-none">
+        {task.status !== "done" && onStartFocus ? (
+          <button
+            type="button"
+            data-pomodoro-trigger="true"
+            onClick={(e) => {
+              e.stopPropagation();
+              onStartFocus(task);
+            }}
+            title={`Mulai sesi fokus untuk ${task.title}`}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] hover:border-[var(--amber)] text-[10px] font-semibold text-[var(--amber)] focus-visible:outline-2 focus-visible:outline-[var(--amber)] cursor-pointer transition-colors motion-reduce:transition-none"
+          >
+            <Timer className="w-2.5 h-2.5" aria-hidden="true" />
+            <span>Fokus</span>
+          </button>
+        ) : null}
         {COLUMNS.filter((c) => c.status !== task.status).map((dest) => (
           <button
             key={dest.status}
@@ -185,6 +204,7 @@ function TaskCard({
 }
 
 export default function BoardPage() {
+  const pomodoro = usePomodoro();
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -765,6 +785,13 @@ export default function BoardPage() {
                           onMove={(task, next) =>
                             persistTask({ ...task, status: next })
                           }
+                          onStartFocus={(task) =>
+                            pomodoro.startFocusFor({
+                              linkedType: "task",
+                              linkedId: task.id,
+                              label: task.title,
+                            })
+                          }
                         />
                       ))
                     )}
@@ -794,6 +821,13 @@ export default function BoardPage() {
                   onOpen={openTaskModal}
                   onMove={(task, next) =>
                     persistTask({ ...task, status: next })
+                  }
+                  onStartFocus={(task) =>
+                    pomodoro.startFocusFor({
+                      linkedType: "task",
+                      linkedId: task.id,
+                      label: task.title,
+                    })
                   }
                 />
               ))
@@ -826,6 +860,23 @@ export default function BoardPage() {
               </div>
 
               <div className="flex items-center gap-2 ml-auto">
+                {selectedTask.status !== "done" ? (
+                  <button
+                    type="button"
+                    data-pomodoro-trigger="true"
+                    onClick={() =>
+                      pomodoro.startFocusFor({
+                        linkedType: "task",
+                        linkedId: selectedTask.id,
+                        label: selectedTask.title,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--amber-tint)] border border-[var(--amber-border)] hover:border-[var(--amber)] text-[11px] font-semibold text-[var(--amber)] cursor-pointer transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                  >
+                    <Timer className="w-3 h-3" aria-hidden="true" />
+                    <span>Fokus</span>
+                  </button>
+                ) : null}
                 <MimikyuDatePicker
                   value={selectedTask.dueDate || ""}
                   onChange={(d) =>

@@ -634,13 +634,13 @@ export function FinanceClient({ initialOverview, initialTheme }: FinanceClientPr
               if (!confirm("Hapus catatan transaksi ini? Saldo dompet terkait akan disesuaikan otomatis.")) return;
               void executeMutation(txId, { action: "delete_tx", txId }, "Transaksi dihapus.");
             }}
-            onMoveDate={(txId, date, time) => {
-              void executeMutation(
+            onMoveDate={(txId, date, time) =>
+              executeMutation(
                 `move_${txId}`,
                 { action: "move_tx_date", txId, date, time },
                 "Waktu transaksi dipindah."
-              );
-            }}
+              )
+            }
           />
         )}
 

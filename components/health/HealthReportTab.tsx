@@ -2,17 +2,19 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
   Dumbbell,
+  Loader2,
   Minus,
   Plus,
   Save,
   Trash2,
 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
+import { MimikyuDatePicker } from "@/components/MimikyuDatePicker";
+import { MimikyuTimePicker } from "@/components/MimikyuTimePicker";
 import type {
   HealthHistoryDay,
   HealthWeeklySummary,
@@ -188,14 +190,16 @@ export function HealthReportTab({
 
         <div className="flex flex-wrap items-center gap-2">
           {loading && (
-            <span className="rounded-full border border-[var(--amber-border)] bg-[var(--amber-tint)] px-2.5 py-1 text-[10px] font-mono text-[var(--amber)]">
-              Memuat...
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--amber-border)] bg-[var(--amber-tint)] px-2.5 py-1 text-[10px] font-mono text-[var(--amber)]">
+              <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+              Memuat tanggal...
             </span>
           )}
           <button
             type="button"
+            disabled={loading}
             onClick={() => onShiftWeek(-7)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />7 Hari Lalu
           </button>
@@ -204,9 +208,9 @@ export function HealthReportTab({
           </span>
           <button
             type="button"
-            disabled={endDate >= todayIso}
+            disabled={loading || endDate >= todayIso}
             onClick={() => onShiftWeek(7)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             Berikutnya
             <ChevronRight className="w-3.5 h-3.5" />
@@ -214,8 +218,9 @@ export function HealthReportTab({
           {endDate !== todayIso && (
             <button
               type="button"
+              disabled={loading}
               onClick={() => onJumpToDate(todayIso)}
-              className="rounded-xl bg-[var(--amber)] px-3 py-1.5 text-xs font-semibold text-[var(--amber-ink)] cursor-pointer"
+              className="rounded-xl bg-[var(--amber)] px-3 py-1.5 text-xs font-semibold text-[var(--amber-ink)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               Hari Ini
             </button>
@@ -495,22 +500,30 @@ export function HealthReportTab({
                 Pilih hari untuk melihat detail atau mengisi tanggal kosong.
               </p>
             </div>
-            <label className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--inset)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Isi tgl:</span>
-              <input
-                type="date"
-                max={todayIso}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] text-[var(--text-muted)]">Isi tgl:</span>
+              <MimikyuDatePicker
                 value={selectedDate}
-                onChange={(e) => {
-                  if (e.target.value) onJumpToDate(e.target.value);
+                onChange={(v) => {
+                  if (v) onJumpToDate(v);
                 }}
-                className="bg-transparent font-mono text-[var(--text-primary)] focus:outline-none"
+                max={todayIso}
+                presetMode="past"
+                clearable={false}
+                size="sm"
+                disabled={loading}
+                ariaLabel="Pilih tanggal riwayat"
               />
-            </label>
+            </div>
           </div>
 
-          <div className="space-y-2">
+          <div className={`relative space-y-2 transition-opacity ${loading ? "opacity-60 pointer-events-none" : ""}`}>
+            {loading && (
+              <div className="flex items-center justify-center gap-1.5 rounded-xl border border-[var(--amber-border)] bg-[var(--amber-tint)] px-3 py-2 text-[11px] font-mono text-[var(--amber)]">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                <span>Memuat riwayat periode...</span>
+              </div>
+            )}
             {days.map((day) => {
               const { primary } = formatWibDateShort(day.date, todayIso);
               const over = day.smokingCount > day.smokingQuota;
@@ -565,7 +578,21 @@ export function HealthReportTab({
         </section>
 
         {/* Right: Editor Tanggal Terpilih */}
-        <section className="lg:col-span-7 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] space-y-4">
+        <section className="relative lg:col-span-7 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] space-y-4">
+          {loading && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="absolute inset-0 z-10 rounded-3xl bg-[var(--surface)]/75 backdrop-blur-[1px] flex flex-col items-center justify-center gap-2 text-xs font-medium text-[var(--amber)]"
+            >
+              <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+              <span>
+                {selectedDay?.date !== selectedDate
+                  ? `Memuat data tanggal ${selectedDate}...`
+                  : "Menyegarkan data tanggal..."}
+              </span>
+            </div>
+          )}
           {!draft || !selectedDay ? (
             <EmptyState
               title="Pilih tanggal di daftar sebelah kiri"
@@ -742,21 +769,25 @@ export function HealthReportTab({
               </div>
 
               {/* Tidur & Air Minum */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <label className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--elevated)] p-3 space-y-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--elevated)] p-3 space-y-1.5">
                   <span className="block text-[10px] font-mono uppercase text-[var(--text-muted)]">
                     JAM TIDUR
                   </span>
-                  <input
-                    type="time"
+                  <MimikyuTimePicker
                     value={draft.bedtimeHhmm}
-                    onChange={(e) => {
+                    onChange={(v) => {
                       setDraftDirty(true);
-                      setDraft((d) => (d ? { ...d, bedtimeHhmm: e.target.value } : d));
+                      setDraft((d) => (d ? { ...d, bedtimeHhmm: v } : d));
                     }}
-                    className="w-full bg-transparent text-xs font-mono text-[var(--text-primary)] focus:outline-none"
+                    presetMode="sleep"
+                    clearable
+                    size="sm"
+                    fullWidth
+                    ariaLabel="Jam tidur"
+                    placeholder="Belum diisi"
                   />
-                </label>
+                </div>
 
                 <label className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--elevated)] p-3 space-y-1">
                   <span className="block text-[10px] font-mono uppercase text-[var(--text-muted)]">

@@ -1,0 +1,106 @@
+{
+  "id": "3.4",
+  "title": "Ujian Akhir Course 1: Fondasi Komponen & Anti-Bottleneck",
+  "quizRole": "final",
+  "passingScore": 75,
+  "durationSeconds": 480,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Seorang teman memakai CPU Ryzen 5 5600 dan ingin memasang GPU RTX 5070 (Rp16,5 jt) khusus untuk bermain game di monitor 1080p 240Hz. Evaluasi terbaikmu adalah:",
+      "options": [
+        "Pasangan sudah paling ideal karena harga GPU yang mahal selalu menaikkan FPS dua kali lipat",
+        "Terjadi risiko CPU bottleneck berat di 1080p; lebih seimbang alihkan dana ke platform AM5/X3D atau GPU kelas menengah",
+        "Ganti SSD NVMe Gen4 menjadi Gen5 terlebih dahulu supaya bottleneck CPU langsung hilang total",
+        "Cukup tambahkan dua keping RAM lagi menjadi 64GB agar beban render 3D berpindah ke motherboard"
+      ],
+      "correctIndex": 1,
+      "explanation": "Pada resolusi 1080p 240Hz, Ryzen 5 5600 akan membatasi potensi penuh RTX 5070. Dana lebih efektif diseimbangkan antara CPU dan GPU."
+    },
+    {
+      "id": "q2",
+      "prompt": "Saat memantau overlay game AAA, kamu melihat utilisasi GPU bertahan 98%, CPU hanya 48%, suhu GPU 69 C, dan FPS stabil di 95 FPS. Diagnosa yang paling akurat:",
+      "options": [
+        "Sistem mengalami kerusakan thermal throttling parah dan harus segera mengganti casing baru",
+        "Sistem berada dalam kondisi GPU-bound yang sehat dan wajar untuk beban grafis AAA berat",
+        "Sistem mengalami CPU bottleneck ekstrem karena angka utilisasi CPU masih di bawah 50%",
+        "Kabel DisplayPort tercolok ke port motherboard sehingga GPU tidak bisa mencapai suhu optimal"
+      ],
+      "correctIndex": 1,
+      "explanation": "GPU bekerja 98% di suhu aman menandakan seluruh potensi kartu grafis sedang terpakai penuh; ini kondisi ideal untuk game AAA."
+    },
+    {
+      "id": "q3",
+      "prompt": "Untuk menghitung waktu maksimal (frame budget) agar layar 240Hz menerima frame baru tepat waktu tiap siklus, angkanya adalah:",
+      "options": [
+        "16.67 ms per frame karena monitor modern selalu mengikuti standar 60Hz sebagai dasar",
+        "10.00 ms per frame tanpa memandang apakah resolusi layar berada di 1080p atau 4K",
+        "4.17 ms per frame hasil pembagian 1000 ms dengan 240 siklus refresh rate tiap detik",
+        "1.00 ms per frame mengikuti angka polling rate standar mouse wireless di port USB"
+      ],
+      "correctIndex": 2,
+      "explanation": "1000 ms / 240Hz = 4.17 ms per frame. Inilah alasan latensi CPU dan L3 Cache sangat terasa pada target 240Hz."
+    },
+    {
+      "id": "q4",
+      "prompt": "Mana pasangan alasan paling tepat mengapa PSU 650W-750W 80+ Gold Tier aman (ATX 3.0/3.1) dipilih dibanding PSU '750W' tanpa sertifikasi dan proteksi jelas?",
+      "options": [
+        "Sertifikasi Gold menjamin daya tahan lonjakan singkat GPU dan proteksi OCP/OVP/SCP melindungi seluruh part",
+        "PSU Gold secara otomatis meningkatkan boost clock kartu grafis hingga 30% di atas spesifikasi pabrik",
+        "PSU Gold mengurangi ukuran file instalasi game di SSD NVMe sehingga kapasitas lebih hemat",
+        "PSU non-Gold tidak mendukung penggunaan keyboard mechanical dan monitor dengan refresh rate 240Hz"
+      ],
+      "correctIndex": 0,
+      "explanation": "Kualitas komponen internal, proteksi kelistrikan lengkap, dan ketahanan transient spike (ATX 3.0/3.1) adalah alasan utama memilih PSU terpercaya."
+    },
+    {
+      "id": "q5",
+      "prompt": "Bagaimana susunan kipas casing mesh yang direkomendasikan untuk menghasilkan tekanan udara positif (minim debu dan suhu adem)?",
+      "options": [
+        "Seluruh kipas depan dan belakang diatur meniup keluar agar casing menjadi ruang hampa udara",
+        "Pasang 2-3 kipas intake di panel depan mesh dan 1 kipas exhaust di belakang (intake > exhaust)",
+        "Lepas seluruh kipas belakang dan tutup panel mesh depan memakai lakban supaya suara senyap",
+        "Pasang 1 kipas intake depan dan 3 kipas exhaust kencang di belakang agar debu tertarik dari bawah"
+      ],
+      "correctIndex": 1,
+      "explanation": "Jumlah/aliran kipas intake lebih besar daripada exhaust menciptakan tekanan positif sehingga udara masuk melewati filter debu depan."
+    },
+    {
+      "id": "q6",
+      "prompt": "Kamu ingin membangun PC all-rounder di akhir 2026 dengan CPU 10C/16T, RAM 32GB, dan GPU 12-16GB VRAM tanpa terkena lonjakan harga DDR5 yang mencapai Rp8,4-11,9 juta. Opsi paling rasional adalah:",
+      "options": [
+        "AMD Ryzen 5 5600 dengan B650M DDR5 dan RAM DDR4 32GB untuk memangkas biaya platform",
+        "Intel Core i5-14400F dengan motherboard B760M DDR4 dan RAM DDR4 32GB (2x16GB) 3200MHz",
+        "AMD Ryzen 7 7800X3D dengan motherboard A520M dan PSU 450W agar total harga tetap di bawah 15 juta",
+        "Intel Core i5-12400F dengan RAM DDR5 1x8GB single channel agar menghemat tiga slot memori"
+      ],
+      "correctIndex": 1,
+      "explanation": "i5-14400F + B760M DDR4 + 32GB DDR4 menghadirkan 10C/16T dan 32GB RAM sambil menghemat Rp4 juta lebih di masa krisis harga DDR5 2026."
+    },
+    {
+      "id": "q7",
+      "prompt": "Setelah bermain 15 menit, FPS game mendadak anjlok dari 240 FPS ke 110 FPS berulang kali. Saat dicek software monitoring, suhu CPU menyentuh 99 C. Tindakan pertama yang tepat:",
+      "options": [
+        "Membeli monitor 60Hz baru supaya angka penurunan frame rate tidak terlihat oleh mata",
+        "Memeriksa pemasangan CPU cooler, thermal paste (termasuk stiker plastik alas), dan aliran udara casing",
+        "Mengaktifkan pengaturan Ray Tracing penuh agar sebagian panas CPU berpindah ke panel monitor",
+        "Menurunkan pengaturan polling rate mouse ke 125Hz agar suhu inti CPU langsung turun ke 50 C"
+      ],
+      "correctIndex": 1,
+      "explanation": "FPS drop periodik saat suhu CPU menyentuh 95-100 C adalah gejala klasik thermal throttling akibat masalah pendingin atau airflow."
+    },
+    {
+      "id": "q8",
+      "prompt": "Pernyataan mana yang benar tentang garansi komponen CPU 'Tray' dibanding 'Box' di toko komputer Indonesia?",
+      "options": [
+        "CPU Tray selalu merupakan barang bekas pakai yang kecepatannya dibatasi 50% oleh pabrik",
+        "CPU Tray hadir tanpa kotak ritel resmi dan mengandalkan garansi distributor/toko dengan harga lebih hemat",
+        "CPU Box hanya kompatibel dengan RAM DDR5 sedangkan CPU Tray dikunci khusus untuk RAM DDR4",
+        "CPU Tray memiliki jumlah core lebih sedikit dibandingkan seri Box dengan nama model yang sama"
+      ],
+      "correctIndex": 1,
+      "explanation": "Performa CPU Tray dan Box identik 100%. Bedanya hanya pada kemasan ritel serta jalur dan durasi garansi (distributor/toko vs resmi penuh)."
+    }
+  ]
+}

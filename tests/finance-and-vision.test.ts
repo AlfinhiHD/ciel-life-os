@@ -16,6 +16,8 @@ import {
   parseAmount,
   simulateWantSavings,
   toHomeFinanceSlice,
+  toWibParts,
+  VARIABLE_BUCKETS,
   type DiabloTransaction,
   type DiabloWallet,
 } from "../lib/finance.ts";
@@ -830,4 +832,63 @@ test("early payday rolls cycle forward cleanly, resets prior-cycle paid bills, a
   });
   assert.equal(ovNoRollover.cycle.key, "2026-12");
   assert.equal(ovNoRollover.cycle.isEarlyPayday, false);
+});
+
+test("fallbackAnalyzeMessage maps multi-domain marlong + smoking + bakmie + andani piutang on cash yesterday night", () => {
+  const ref = new Date("2026-12-22T14:00:00+07:00");
+  const wallets: DiabloWallet[] = [
+    { id: "cash", name: "Cash", balance: 150000, role: "daily" },
+    { id: "bni", name: "BNI", balance: 1000000, role: "daily" },
+    { id: "saqu", name: "Bank Saqu", balance: 500000, role: "saving" },
+  ];
+  const msg = [
+    "kemarin malem aku beli marlong isi 12 37.2k dan kemarin aku habis 4 batang rokok",
+    "terus makan malam bakmie jawa + kulit 22k + 2 kerupuk 2k, sama bayarin andani dulu alias andani utang aku bakmie 18k pake cash semua",
+  ].join("\n");
+
+  const res = fallbackAnalyzeMessage(msg, { wallets }, [], ref);
+  assert.equal(res.action, "EXECUTE_OPS");
+  assert.equal(res.transactions.length, 3);
+
+  const marlong = res.transactions.find((t) => /marlong/i.test(t.item));
+  assert.ok(marlong, "marlong tx missing");
+  assert.equal(marlong.amount, 37200);
+  assert.equal(marlong.category, "Jajan & Kopi");
+  assert.equal(marlong.intent, "WANT");
+  assert.equal(marlong.walletId, "cash");
+  assert.doesNotMatch(marlong.item, /habis|batang|rokok/i);
+  assert.match(marlong.item, /12/);
+  const rokokBucket = VARIABLE_BUCKETS.find((b) => b.key === "rokok");
+  assert.ok(rokokBucket?.re.test(marlong.item));
+
+  const bakmie = res.transactions.find((t) => /bakmie/i.test(t.item));
+  assert.ok(bakmie, "bakmie tx missing");
+  assert.equal(bakmie.amount, 22000);
+  assert.equal(bakmie.category, "Makan Pokok");
+  assert.equal(bakmie.intent, "NEED");
+  assert.equal(bakmie.walletId, "cash");
+
+  const kerupuk = res.transactions.find((t) => /kerupuk/i.test(t.item));
+  assert.ok(kerupuk, "kerupuk tx missing");
+  assert.equal(kerupuk.amount, 2000);
+  assert.equal(kerupuk.category, "Makan Pokok");
+  assert.equal(kerupuk.intent, "NEED");
+  assert.equal(kerupuk.walletId, "cash");
+
+  for (const tx of res.transactions) {
+    const w = toWibParts(tx.createdAt);
+    assert.equal(`${w.year}-${String(w.month + 1).padStart(2, "0")}-${String(w.date).padStart(2, "0")}`, "2026-12-21");
+    assert.equal(w.hour, 20);
+    assert.equal(w.minute, 30);
+    assert.equal(tx.timeKnown, true);
+  }
+
+  assert.equal(res.debtUpdates.length, 1);
+  const piutang = res.debtUpdates[0];
+  assert.equal(piutang.op, "add");
+  assert.equal(piutang.type, "piutang");
+  assert.equal(piutang.person, "Andani");
+  assert.equal(piutang.amount, 18000);
+  assert.match(piutang.note, /bakmie/i);
+  assert.equal(piutang.walletId, "cash");
 });

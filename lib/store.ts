@@ -3,6 +3,7 @@ import { queryRows, isNeonConfigured } from "./db.ts";
 import {
   DEMO_CHAT_MESSAGES,
   DEMO_DASHBOARD_SNAPSHOT,
+  DEMO_FOCUS_SESSIONS,
 } from "./demo-data.ts";
 import {
   buildFinanceOverview,
@@ -49,6 +50,13 @@ import {
 } from "./nutrition.ts";
 import { fetchDailyPrayerSchedule } from "./sholat.ts";
 import { getWibParts } from "./time-theme.ts";
+import {
+  summarizeFocusSessions,
+  type FocusSessionRecord,
+  type FocusSummary,
+  type PomodoroLinkType,
+  type PomodoroMode,
+} from "./pomodoro.ts";
 import type {
   AgendaEventRecord,
   ChatMessageRecord,
@@ -118,6 +126,7 @@ export async function getDashboardSnapshot(
     widgetRows,
     financeOv,
     catalog,
+    focusSummary,
   ] = await Promise.all([
     queryRows<{
       display_name: string;
@@ -336,6 +345,14 @@ export async function getDashboardSnapshot(
     ),
     getFinanceOverview(userId, false),
     getLearnCatalog().catch(() => []),
+    getFocusSummaryAndRecent(userId, false, 1)
+      .then((r) => r.summary)
+      .catch(() => ({
+        sessionsToday: 0,
+        minutesToday: 0,
+        sessions7d: 0,
+        minutes7d: 0,
+      })),
   ]);
 
   const u = userRows?.[0];
@@ -581,6 +598,7 @@ export async function getDashboardSnapshot(
       fiberG: Number(s.fiber_g),
       useCount: s.use_count,
     })),
+    focus: focusSummary,
     dailyScore,
     stageQuote:
       '"Fokus target hari ini: catat kalori TKPI, jaga rokok di bawah kuota, & rapikan task Kanban!"',
@@ -3615,6 +3633,170 @@ export async function saveLearnFolders(
     [userId, JSON.stringify(clean)]
   );
   return clean;
+}
+
+let focusSessionsTableReady = false;
+
+async function ensureFocusSessionsTable(): Promise<void> {
+  if (focusSessionsTableReady) return;
+  await queryRows(
+    `CREATE TABLE IF NOT EXISTS life.focus_sessions (
+       id TEXT NOT NULL,
+       user_id TEXT NOT NULL,
+       mode TEXT NOT NULL DEFAULT 'focus',
+       planned_min INT NOT NULL DEFAULT 25,
+       actual_min INT NOT NULL DEFAULT 0,
+       status TEXT NOT NULL DEFAULT 'completed',
+       linked_type TEXT NOT NULL DEFAULT 'free',
+       linked_id TEXT NOT NULL DEFAULT '',
+       label TEXT NOT NULL DEFAULT '',
+       started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+       ended_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+       PRIMARY KEY (user_id, id)
+     )`
+  );
+  await queryRows(
+    `CREATE INDEX IF NOT EXISTS idx_life_focus_sessions_user_time
+       ON life.focus_sessions (user_id, ended_at DESC)`
+  );
+  focusSessionsTableReady = true;
+}
+
+function shiftIsoDate(isoDate: string, deltaDays: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, (d || 1) + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+export async function insertFocusSession(params: {
+  userId: string;
+  mode: PomodoroMode;
+  plannedMin: number;
+  actualMin: number;
+  status: "completed" | "cancelled";
+  linkedType: PomodoroLinkType;
+  linkedId?: string;
+  label?: string;
+  startedAt: string;
+  endedAt: string;
+}): Promise<FocusSessionRecord> {
+  await ensureFocusSessionsTable();
+  const id = newId("pomo");
+  const linkedId = (params.linkedId || "").trim().slice(0, 120);
+  const label = (params.label || "").trim().slice(0, 140);
+  await queryRows(
+    `INSERT INTO life.focus_sessions
+       (id, user_id, mode, planned_min, actual_min, status, linked_type, linked_id, label, started_at, ended_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11::timestamptz)`,
+    [
+      id,
+      params.userId,
+      params.mode,
+      params.plannedMin,
+      params.actualMin,
+      params.status,
+      params.linkedType,
+      linkedId,
+      label,
+      params.startedAt,
+      params.endedAt,
+    ]
+  );
+  return {
+    id,
+    mode: params.mode,
+    plannedMin: params.plannedMin,
+    actualMin: params.actualMin,
+    status: params.status,
+    linkedType: params.linkedType,
+    linkedId,
+    label,
+    startedAt: params.startedAt,
+    endedAt: params.endedAt,
+  };
+}
+
+export async function getFocusSummaryAndRecent(
+  userId: string,
+  isDemo: boolean,
+  limit = 8
+): Promise<{ summary: FocusSummary; recent: FocusSessionRecord[] }> {
+  if (isDemo || !isNeonConfigured()) {
+    return {
+      summary: DEMO_DASHBOARD_SNAPSHOT.focus || {
+        sessionsToday: 2,
+        minutesToday: 50,
+        sessions7d: 9,
+        minutes7d: 250,
+      },
+      recent: DEMO_FOCUS_SESSIONS.slice(0, limit),
+    };
+  }
+  await ensureFocusSessionsTable();
+  const { isoDate } = getWibParts();
+  const start7d = shiftIsoDate(isoDate, -6);
+
+  const [statRows, recentRows] = await Promise.all([
+    queryRows<{
+      mode: string;
+      actual_min: number;
+      status: string;
+      wib_date: string;
+    }>(
+      `SELECT mode, actual_min, status,
+              to_char((ended_at AT TIME ZONE 'Asia/Jakarta')::date, 'YYYY-MM-DD') AS wib_date
+       FROM life.focus_sessions
+       WHERE user_id = $1
+         AND (ended_at AT TIME ZONE 'Asia/Jakarta')::date >= $2::date
+       ORDER BY ended_at DESC`,
+      [userId, start7d]
+    ),
+    queryRows<{
+      id: string;
+      mode: PomodoroMode;
+      planned_min: number;
+      actual_min: number;
+      status: "completed" | "cancelled";
+      linked_type: PomodoroLinkType;
+      linked_id: string;
+      label: string;
+      started_at: Date;
+      ended_at: Date;
+    }>(
+      `SELECT id, mode, planned_min, actual_min, status, linked_type, linked_id, label, started_at, ended_at
+       FROM life.focus_sessions
+       WHERE user_id = $1
+       ORDER BY ended_at DESC
+       LIMIT $2`,
+      [userId, Math.max(1, Math.min(30, limit))]
+    ),
+  ]);
+
+  const summary = summarizeFocusSessions(
+    (statRows || []).map((r) => ({
+      mode: r.mode,
+      actualMin: Number(r.actual_min) || 0,
+      status: r.status,
+      wibDate: r.wib_date,
+    })),
+    isoDate,
+    start7d
+  );
+
+  const recent: FocusSessionRecord[] = (recentRows || []).map((r) => ({
+    id: r.id,
+    mode: r.mode,
+    plannedMin: Number(r.planned_min) || 25,
+    actualMin: Number(r.actual_min) || 0,
+    status: r.status,
+    linkedType: r.linked_type,
+    linkedId: r.linked_id || "",
+    label: r.label || "",
+    startedAt: new Date(r.started_at).toISOString(),
+    endedAt: new Date(r.ended_at).toISOString(),
+  }));
+
+  return { summary, recent };
 }
 
 export async function listBestQuizScoresByCourse(

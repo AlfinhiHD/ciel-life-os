@@ -202,7 +202,7 @@ export function matchTkpiPreset(text: string): TkpiPreset | null {
 }
 
 const NON_FOOD_CROSSLOG_RE =
-  /\b(?:rokok|surya|sampoerna|marlboro|gudang\s*garam|djarum|camel|esse|dunhill|vape|pod|liquid|cartridge|bensin|pertalite|pertamax|parkir|tol|ojol|laundry|sabun|shampo|shampoo|tisu|tissue|galon|obat|vitamin|kabel|charger|baju|sepatu|celana|buku|voucher|topup|top\s*up|pulsa|kuota|listrik|token|netflix|spotify|kos|kost|wifi|internet)\b/i;
+  /\b(?:rokok|surya|sampoerna|marlboro|marlong|gudang\s*garam|djarum|camel|esse|dunhill|vape|pod|liquid|cartridge|bensin|pertalite|pertamax|parkir|tol|ojol|laundry|sabun|shampo|shampoo|tisu|tissue|galon|obat|vitamin|kabel|charger|baju|sepatu|celana|buku|voucher|topup|top\s*up|pulsa|kuota|listrik|token|netflix|spotify|kos|kost|wifi|internet)\b/i;
 
 const GENERIC_MEAL_WRAPPER_RE =
   /\b(?:makan|makanan|sarapan|pagi|siang|sore|malam|malem|subuh|lunch|dinner|breakfast|brunch|jajan|jajanan|cemilan|camilan|snack|ngemil|minum|minuman|beli|pesen|pesan|order|gofood|grabfood|shopeefood|di|ke|dan|dengan|plus|sama|pakai|pake|untuk|buat|tadi|ini|hari|kemarin|warteg|kantin|resto|warung)\b/gi;
@@ -211,7 +211,7 @@ const BARE_GENERIC_FOOD_RE =
   /^(?:kopi|coffee|ngopi|teh|es\s+teh|air|air\s+putih|minum|jajan|snack|cemilan|camilan|makan|lauk|gorengan|makanan|minuman)$/;
 
 const SPECIFIC_FOOD_DETAIL_RE =
-  /\b(?:nasi|ayam|telur|telor|daging|sapi|ikan|lele|udang|cumi|bebek|tahu|tempe|mie|mi|bihun|kwetiau|bakso|soto|rawon|gulai|rendang|sate|sop|sup|bubur|lontong|ketupat|gado|ketoprak|pecel|penyet|geprek|bakar|goreng|rebus|kukus|panggang|tumis|sayur|kangkung|bayam|brokoli|salad|pasta|spaghetti|ramen|udon|sushi|katsu|teriyaki|basil|burger|pizza|kebab|sandwich|roti|toast|croissant|donat|martabak|pempek|siomay|batagor|dimsum|cilok|cireng|seblak|lumpia|risoles|pastel|pisang|apel|jeruk|mangga|alpukat|pepaya|semangka|yogurt|oat|oatmeal|granola|susu|latte|cappuccino|americano|espresso|mocha|matcha|boba|thai\s*tea|jus|smoothie|es\s*krim|gelato|coklat|cokelat|kue|cake|brownies|cookies|puding|kentang|fries|steak|salmon|tuna|dada|paha|fillet|wagyu|chicken|beef|egg|rice|noodle|bowl|bento|wrap|taco|burrito|curry|kari|laksa|pho|bibimbap|bulgogi|kimchi|gula\s*aren|indomie|sarden|kornet|sosis|nugget|bakmi|kwetiaw|capcay|fuyunghai|nasgor|miegor)\b/i;
+  /\b(?:nasi|ayam|telur|telor|daging|sapi|ikan|lele|udang|cumi|bebek|tahu|tempe|mie|mi|bakmie|bakmi|bihun|kwetiau|bakso|soto|rawon|gulai|rendang|sate|sop|sup|bubur|lontong|ketupat|gado|ketoprak|pecel|penyet|geprek|bakar|goreng|rebus|kukus|panggang|tumis|sayur|kangkung|bayam|brokoli|salad|pasta|spaghetti|ramen|udon|sushi|katsu|teriyaki|basil|burger|pizza|kebab|sandwich|roti|toast|croissant|donat|martabak|pempek|siomay|batagor|dimsum|cilok|cireng|seblak|lumpia|risoles|pastel|kerupuk|krupuk|kulit|ceker|usus|pisang|apel|jeruk|mangga|alpukat|pepaya|semangka|yogurt|oat|oatmeal|granola|susu|latte|cappuccino|americano|espresso|mocha|matcha|boba|thai\s*tea|jus|smoothie|es\s*krim|gelato|coklat|cokelat|kue|cake|brownies|cookies|puding|kentang|fries|steak|salmon|tuna|dada|paha|fillet|wagyu|chicken|beef|egg|rice|noodle|bowl|bento|wrap|taco|burrito|curry|kari|laksa|pho|bibimbap|bulgogi|kimchi|gula\s*aren|indomie|sarden|kornet|sosis|nugget|kwetiaw|capcay|fuyunghai|nasgor|miegor)\b/i;
 
 /**
  * Determine whether a Finance expense item describes a specific/detailed meal or drink

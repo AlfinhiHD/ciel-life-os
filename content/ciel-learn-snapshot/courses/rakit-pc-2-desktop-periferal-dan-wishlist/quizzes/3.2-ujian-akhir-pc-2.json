@@ -1,0 +1,106 @@
+{
+  "id": "3.2",
+  "title": "Ujian Akhir Course 2: Desktop, Periferal, Belanja & First Boot",
+  "quizRole": "final",
+  "passingScore": 75,
+  "durationSeconds": 480,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Kamu sudah memiliki monitor Lenovo Legion 24-10 (1080p IPS 240Hz) dan keyboard Ajazz AK820 V2 75%. Apabila ada dana ekstra Rp2,2 juta di luar PC tower, alokasi upgrade periferal yang paling berdampak adalah:",
+      "options": [
+        "Mengganti keyboard Ajazz AK820 V2 dengan keyboard full-size membran karena lebih banyak tombol",
+        "Mengganti kursi plastik ke kursi ergonomis mesh dan mouse Fantech lama ke mouse wireless PAW3395",
+        "Membeli monitor TN 1080p 144Hz tambahan untuk menggantikan panel Fast IPS 240Hz milikmu",
+        "Membeli kabel HDMI berlapis emas Rp2 juta dengan klaim mampu menaikkan FPS GPU di game AAA"
+      ],
+      "correctIndex": 1,
+      "explanation": "Monitor dan keyboard sudah sangat solid; kursi mesh (kesehatan) dan mouse wireless ringan (akurasi 240Hz) memberi dampak nyata terbesar."
+    },
+    {
+      "id": "q2",
+      "prompt": "Setelah menyambungkan Lenovo Legion 24-10 ke kartu grafis RTX 5060 memakai DisplayPort 1.4, kamu melihat opsi Overdrive di menu monitor. Jika diset ke level paling ekstrem (OD Level 4) lalu muncul halo putih di belakang objek bergerak, tindakan terbaiknya:",
+      "options": [
+        "Menurunkan Overdrive ke Level 2 atau Level 3 agar gerak tajam tanpa efek inverse ghosting",
+        "Mengganti RAM dari 32GB menjadi 64GB karena halo putih menandakan kekurangan memori sistem",
+        "Mengaktifkan mode penghemat daya baterai pada Windows supaya tegangan piksel turun ke 60Hz",
+        "Mencabut kabel DisplayPort 1.4 lalu menyambungkannya ke port HDMI di panel belakang motherboard"
+      ],
+      "correctIndex": 0,
+      "explanation": "Overdrive yang terlalu agresif memicu overshoot/inverse ghosting; Level 2-3 biasanya titik paling bersih untuk Fast IPS."
+    },
+    {
+      "id": "q3",
+      "prompt": "Ketika pertama kali menekan tombol power PC rakitan baru berprosesor Ryzen 5 7500F, kipas menyala semua tetapi layar Lenovo Legion 24-10 tetap hitam bertuliskan 'No Signal'. Langkah cek paling cepat adalah:",
+      "options": [
+        "Langsung memformat ulang SSD NVMe baru menggunakan flashdisk Linux sebelum masuk ke BIOS",
+        "Memastikan kabel DisplayPort tercolok ke port GPU (bukan mobo) dan RAM terpasang klik di A2+B2",
+        "Membongkar seluruh pasta termal CPU lalu menggantinya dengan cairan pendingin AIO 360mm",
+        "Menekan tombol reset pabrik pada keyboard Ajazz AK820 V2 agar sinyal USB kembali sinkron"
+      ],
+      "correctIndex": 1,
+      "explanation": "Dua penyebab No Signal paling sering: kabel layar salah colok ke port motherboard (7500F tanpa iGPU) atau keping RAM belum mengunci penuh."
+    },
+    {
+      "id": "q4",
+      "prompt": "Temanmu bilang mouse wireless 48g dengan sensor PAW3395 tidak cocok dipakai di monitor 240Hz karena 'mouse wireless pasti delay berat dibanding mouse kabel murah'. Tanggapan berbasis fakta:",
+      "options": [
+        "Benar, seluruh koneksi wireless 2.4GHz memiliki jeda minimal 50 ms sehingga mustahil dipakai esports",
+        "Salah, wireless 2.4GHz modern berdongle memiliki latensi ~1 ms atau kurang, setara bahkan melampaui kabel",
+        "Benar, kecuali mouse wireless tersebut tersambung langsung ke port DisplayPort 1.4 pada monitor",
+        "Salah hanya jika DPI mouse dinaikkan minimal hingga 26.000 DPI agar transmisi radio lebih cepat"
+      ],
+      "correctIndex": 1,
+      "explanation": "Wireless 2.4GHz modern (seperti VXE R1 Pro / Scyrox) bekerja pada latensi sub-milidetik yang setara kabel, tanpa tarikan kabel (cable drag)."
+    },
+    {
+      "id": "q5",
+      "prompt": "Apa alasan fitur 'Enhance Pointer Precision' pada pengaturan Mouse Windows wajib dimatikan untuk bermain game FPS kompetitif?",
+      "options": [
+        "Karena fitur tersebut menaikkan polling rate otomatis ke 8000Hz yang menguras baterai dalam 2 jam",
+        "Karena fitur tersebut menambahkan akselerasi kursor tidak konsisten sehingga merusak muscle memory",
+        "Karena fitur tersebut mengunci kecepatan klik kiri mouse agar tidak melewati 60 klik per menit",
+        "Karena fitur tersebut hanya kompatibel dengan monitor panel OLED dan menyebabkan flicker di IPS"
+      ],
+      "correctIndex": 1,
+      "explanation": "Enhance Pointer Precision adalah akselerasi mouse berbasis kecepatan geser; mematikannya menjaga rasio jarak fisik ke gerakan layar tetap 1:1 konsisten."
+    },
+    {
+      "id": "q6",
+      "prompt": "Dalam skenario belanja PC Desember 2026, mengapa video unboxing tanpa jeda dan menyimpan dus/nota resmi penting banget saat membeli komponen bernilai jutaan?",
+      "options": [
+        "Karena driver resmi GPU hanya dapat diunduh setelah memindai kode QR pada video unboxing",
+        "Sebagai bukti klaim garansi distributor/toko bila ada kerusakan fisik saat kirim atau klaim bertahun-tahun",
+        "Karena motherboard B650M menolak menjalankan profil EXPO apabila nomor seri kotak tidak terdaftar",
+        "Agar harga jual kembali kipas casing tetap naik dua kali lipat setiap tahun di marketplace lokal"
+      ],
+      "correctIndex": 1,
+      "explanation": "Video unboxing tanpa putus melindungi pembeli jika terjadi cacat pengiriman (pin bengkok/pecah), dan dus/nota menjadi syarat utama klaim garansi."
+    },
+    {
+      "id": "q7",
+      "prompt": "Setelah 1 minggu memakai PC baru, kamu sadar performa game sudah oke tetapi alt-tab terasa lambat. Saat dicek Task Manager, RAM terbaca 4800 MT/s dan Windows masih berjalan di 60Hz. Solusi yang tepat:",
+      "options": [
+        "Beli kabel DisplayPort kedua lalu colok kedua-duanya sekaligus dari GPU ke monitor 240Hz",
+        "Aktifkan EXPO/XMP di BIOS untuk menaikkan RAM ke 6000 MT/s dan ubah Display Settings Windows ke 240Hz",
+        "Pindahkan instalasi Windows dari SSD NVMe Gen4 ke hard disk eksternal agar alokasi memori lega",
+        "Turunkan tingkat kecerahan monitor Legion 24-10 ke 20% supaya beban pemrosesan GPU berkurang"
+      ],
+      "correctIndex": 1,
+      "explanation": "Dua setting klasik yang sering terlupa setelah first boot adalah EXPO/XMP di BIOS dan refresh rate 240Hz di Advanced Display Settings Windows."
+    },
+    {
+      "id": "q8",
+      "prompt": "Pernyataan mana yang paling tepat terkait keunggulan nyata dari tombol '+ Wishlist' di Ciel Learn dibandingkan mencatat daftar harga PC secara acak?",
+      "options": [
+        "Tombol tersebut langsung membeli dan memesan komponen ke kurir marketplace tanpa konfirmasi",
+        "Menyimpan nama part, harga aktual Des 2026, prioritas, dan catatan ke Wishlist Finance agar progres nabung terukur",
+        "Otomatis menurunkan harga VGA di toko EnterKomputer mengikuti saldo tabungan bulanan di aplikasi",
+        "Mengubah saldo dana darurat di akun bank menjadi voucher diskon komponen hardware secara instan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Widget terhubung ke POST /api/finance (action add_wishlist) untuk mencatat rencana belanja nyata dan mencegah pembelian impulsif."
+    }
+  ]
+}

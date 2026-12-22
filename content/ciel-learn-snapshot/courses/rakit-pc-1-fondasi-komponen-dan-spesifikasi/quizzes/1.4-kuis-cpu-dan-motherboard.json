@@ -1,0 +1,94 @@
+{
+  "id": "1.4",
+  "title": "Kuis Evaluasi: CPU, Kode Seri & Kompatibilitas Motherboard",
+  "quizRole": "eval",
+  "passingScore": 75,
+  "durationSeconds": 420,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Kamu membandingkan dua CPU: satu bertuliskan 5.0 GHz (arsitektur 4 tahun lalu) dan satu lagi 4.7 GHz (arsitektur baru Zen 5). Mengapa CPU 4.7 GHz bisa jauh lebih kencang di game?",
+      "options": [
+        "Karena motherboard AM5 selalu menggandakan angka GHz menjadi dua kali lipat di Windows",
+        "Karena IPC (Instructions Per Clock) arsitektur baru menyelesaikan lebih banyak kerja tiap detak",
+        "Karena CPU dengan clock lebih rendah otomatis memiliki ukuran kipas pendingin lebih besar",
+        "Karena angka GHz di bawah 5.0 mengunci suhu di bawah 40 derajat tanpa memerlukan pasta termal"
+      ],
+      "correctIndex": 1,
+      "explanation": "Performa real = Clock Speed x IPC. Arsitektur baru (IPC tinggi) memproses lebih banyak instruksi per siklus dibanding generasi lama."
+    },
+    {
+      "id": "q2",
+      "prompt": "Temanmu ingin rakit PC gaming 1080p 240Hz dengan CPU AMD Ryzen 5 7500F. Kombinasi motherboard dan RAM mana yang benar-benar kompatibel?",
+      "options": [
+        "Motherboard B550M (AM4) dengan RAM DDR4 32GB (2x16GB) 3200MHz",
+        "Motherboard B760M (LGA1700) dengan RAM DDR5 32GB (2x16GB) 6000MHz",
+        "Motherboard B650M (AM5) dengan RAM DDR5 32GB (2x16GB) 6000MHz CL30",
+        "Motherboard B650M (AM5) dengan RAM DDR4 32GB (2x16GB) 3200MHz"
+      ],
+      "correctIndex": 2,
+      "explanation": "Ryzen 5 7500F memakai socket AM5 sehingga wajib dipasangkan dengan motherboard seri 600/800 (seperti B650M) dan memori DDR5."
+    },
+    {
+      "id": "q3",
+      "prompt": "Apa konsekuensi langsung memilih CPU berakhiran huruf 'F' seperti Core i5-14400F atau Ryzen 5 7500F saat PC baru selesai dirakit?",
+      "options": [
+        "CPU tidak memiliki kartu grafis bawaan (iGPU), sehingga kabel monitor wajib dicolok ke GPU",
+        "Kecepatan boost clock CPU dikunci permanen di 3.0 GHz sampai driver resmi selesai dipasang",
+        "Slot RAM kedua dan keempat pada motherboard otomatis nonaktif hingga diaktifkan dari BIOS",
+        "Kipas pendingin bawaan tidak dapat dipasang dan wajib langsung memakai liquid cooler AIO"
+      ],
+      "correctIndex": 0,
+      "explanation": "Akhiran 'F' menandakan tidak ada iGPU terintegrasi. Tanpa kartu grafis terpisah (atau jika salah colok ke port mobo), layar tidak akan menampilkan sinyal."
+    },
+    {
+      "id": "q4",
+      "prompt": "Untuk pemain game kompetitif 1080p 240Hz, alasan utama Ryzen 7 7800X3D terkenal unggul jauh menjaga 1% low FPS tetap mulus adalah:",
+      "options": [
+        "Memiliki total 16 core fisik dengan arsitektur hybrid P-Core dan E-Core seperti server",
+        "Memakai tumpukan 3D V-Cache 96MB yang memangkas waktu tunggu CPU mengambil data dari RAM",
+        "Menggunakan memori internal GDDR7 sebesar 16GB yang terpasang langsung di dalam socket AM5",
+        "Menurunkan resolusi game secara otomatis menjadi 720p ketika adegan pertempuran menjadi padat"
+      ],
+      "correctIndex": 1,
+      "explanation": "L3 Cache ekstra besar (96MB) menyimpan banyak data game langsung di dalam chip CPU sehingga frame time lebih stabil di skenario ramai."
+    },
+    {
+      "id": "q5",
+      "prompt": "Mengapa seorang perakit yang memakai motherboard berukuran ATX tidak bisa memasangnya ke dalam casing Montech AIR 100 (mATX)?",
+      "options": [
+        "Karena casing mATX tidak memiliki lubang kabel untuk power supply bersertifikasi 80+ Gold",
+        "Karena tinggi PCB motherboard ATX lebih panjang sehingga melebihi ruang dalam casing mATX",
+        "Karena panel mesh di depan casing mATX hanya dirancang untuk prosesor Intel generasi lama",
+        "Karena casing mATX hanya mendukung kartu grafis berukuran single-fan tanpa kabel daya tambahan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Casing mATX hanya muat motherboard mATX dan Mini-ITX; motherboard ATX standar lebih tinggi dan lubang bautnya tidak muat."
+    },
+    {
+      "id": "q6",
+      "prompt": "Saat membersihkan PC, seseorang memindahkan kartu grafis dari slot PCIe x16 paling atas ke slot panjang di bagian paling bawah agar tidak menutupi slot M.2. Apa dampak teknisnya?",
+      "options": [
+        "Suhu GPU menjadi dua kali lebih panas karena udara segar tidak dapat menyentuh kipas depan",
+        "Performa GPU berpotensi turun karena slot bawah umumnya hanya berjalur x4 melewati chipset",
+        "Kapasitas VRAM kartu grafis otomatis terbaca setengah di Task Manager Windows 11",
+        "Refresh rate monitor langsung turun ke 60Hz meskipun sudah memakai kabel DisplayPort 1.4"
+      ],
+      "correctIndex": 1,
+      "explanation": "Slot PCIe x16 paling atas terhubung langsung ke CPU dengan bandwidth penuh; slot bawah biasanya berbagi jalur x4 melalui chipset."
+    },
+    {
+      "id": "q7",
+      "prompt": "Kapan pilihan motherboard LGA1700 (B760M DDR4) + Intel Core i5-14400F menjadi langkah lebih rasional dibanding langsung masuk ke AM5 B650M DDR5 di akhir 2026?",
+      "options": [
+        "Ketika pengguna berencana mengganti CPU ke Ryzen 7 7800X3D enam bulan lagi tanpa ganti mobo",
+        "Ketika pengguna ingin memangkas biaya RAM besar saat krisis DDR5 sambil tetap dapat 10 core multitasking",
+        "Ketika pengguna membutuhkan fitur AMD EXPO eksklusif agar modul RAM DDR5 berjalan pada 6000 MT/s",
+        "Ketika pengguna wajib memakai socket yang mendukung hingga lima generasi prosesor baru di masa depan"
+      ],
+      "correctIndex": 1,
+      "explanation": "LGA1700 B760M DDR4 menawarkan 10C/16T kuat untuk gaming & Docker sambil menghemat Rp4 juta lebih dari harga RAM DDR5 32GB di 2026."
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "slug": "rakit-pc-2-desktop-periferal-dan-wishlist",
+  "title": "Hardware & Rakit PC 2: Monitor, Mouse, Keyboard, Ergonomi & Wishlist",
+  "dueDate": "2027-02-28",
+  "voiceDrillNextPhase": false,
+  "prerequisite": {
+    "courseSlug": "rakit-pc-1-fondasi-komponen-dan-spesifikasi",
+    "mode": "soft",
+    "requiredQuizIds": ["3.4"],
+    "minQuizScore": 75,
+    "summary": "Disarankan menuntaskan Rakit PC 1 dulu agar istilah CPU, GPU, RAM, PSU, dan bottleneck sudah matang sebelum memilih periferal dan blueprint belanja."
+  },
+  "tracks": [
+    {
+      "id": "track-0",
+      "title": "Pre-Test Diagnostik Awal",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Diagnostik: Monitor, Mouse, Keyboard & Ergonomi Desktop",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": false,
+          "passingScore": 60,
+          "durationMin": 6,
+          "dueDate": "2027-02-21",
+          "file": "quizzes/0.1-pretest-diagnostik-pc-2.json"
+        }
+      ]
+    },
+    {
+      "id": "track-1",
+      "title": "Desktop & Periferal: Monitor, Mouse, Keyboard & Ergonomi",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "Monitor Desktop: IPS vs VA vs TN vs OLED, Hz, GtG/MPRT & Bedah Legion 24-10",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-02-22",
+          "file": "modules/1.1-monitor-panel-ips-hz-response-dan-bedah-legion.md",
+          "sources": [
+            {
+              "title": "Lenovo Legion 24-10 Product Specifications (PSREF)",
+              "url": "https://psref.lenovo.com/Product/Legion_24_10",
+              "type": "docs"
+            },
+            {
+              "title": "RTINGS: IPS vs VA vs TN Monitor Panel Types",
+              "url": "https://www.rtings.com/monitor/learn/ips-vs-va-vs-tn",
+              "type": "article"
+            },
+            {
+              "title": "VESA DisplayPort Standard",
+              "url": "https://www.displayport.org/",
+              "type": "docs"
+            },
+            {
+              "title": "HDMI 2.1 Specification Overview",
+              "url": "https://www.hdmi.org/spec/hdmi2_1",
+              "type": "docs"
+            },
+            {
+              "title": "Blur Busters Refresh Rate & Motion FAQ",
+              "url": "https://blurbusters.com/faq/120hz-monitors/",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "1.2",
+          "title": "Mouse Gaming: Grip (Palm/Claw/Fingertip), DPI/eDPI, Polling Rate & Sensor",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-02-23",
+          "file": "modules/1.2-mouse-grip-dpi-polling-sensor-dan-bobot.md",
+          "sources": [
+            {
+              "title": "RTINGS: How to Choose a Gaming Mouse (Grip, Weight & Sensor)",
+              "url": "https://www.rtings.com/mouse/learn/how-to-choose",
+              "type": "article"
+            },
+            {
+              "title": "EnterKomputer Hardware Pricelist Reference",
+              "url": "https://www.enterkomputer.com/",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "1.3",
+          "title": "Keyboard Mechanical (Bedah Ajazz AK820 V2) & Ergonomi Kursi Mesh",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-02-24",
+          "file": "modules/1.3-keyboard-switch-layout-dan-ergonomi-kursi-desktop.md",
+          "sources": [
+            {
+              "title": "RTINGS: Mechanical Keyboard Switches Guide",
+              "url": "https://www.rtings.com/keyboard/learn/mechanical-switches",
+              "type": "article"
+            },
+            {
+              "title": "Ajazz Indonesia (AK820 Series Reference)",
+              "url": "https://ajazz.id/",
+              "type": "docs"
+            }
+          ]
+        },
+        {
+          "id": "1.4",
+          "title": "Kuis Evaluasi: Monitor, Mouse, Keyboard & Ergonomi Desktop",
+          "type": "quiz",
+          "quizRole": "eval",
+          "passingScore": 75,
+          "durationMin": 8,
+          "dueDate": "2027-02-25",
+          "file": "quizzes/1.4-kuis-monitor-mouse-keyboard-ergonomi.json"
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "Blueprint Belanja, Add to Wishlist & First Boot Ringkas",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "Strategi Belanja Des 2026 & Blueprint PC + Peripheral (Add to Wishlist)",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-02-26",
+          "file": "modules/2.1-strategi-belanja-dan-blueprint-wishlist-pc.md",
+          "sources": [
+            {
+              "title": "EnterKomputer Hardware Pricelist Reference",
+              "url": "https://www.enterkomputer.com/",
+              "type": "article"
+            },
+            {
+              "title": "Lenovo Legion 24-10 Product Specifications (PSREF)",
+              "url": "https://psref.lenovo.com/Product/Legion_24_10",
+              "type": "docs"
+            }
+          ]
+        },
+        {
+          "id": "2.2",
+          "title": "Ringkasan Rakit Fisik & 5 Setting Wajib First Boot",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2027-02-27",
+          "file": "modules/2.2-ringkasan-rakit-dan-setup-wajib-first-boot.md",
+          "sources": [
+            {
+              "title": "VESA DisplayPort Standard",
+              "url": "https://www.displayport.org/",
+              "type": "docs"
+            },
+            {
+              "title": "Intel ATX 3.0 / 3.1 PSU Design Guide",
+              "url": "https://www.intel.com/content/www/us/en/gaming/resources/power-supply-guide.html",
+              "type": "docs"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "Lab Perancangan Blueprint & Ujian Akhir",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "Lab Praktik: Rancang Blueprint PC + Periferal & Hitung PSU (JSON)",
+          "type": "lab",
+          "durationMin": 18,
+          "dueDate": "2027-02-28",
+          "file": "labs/3.1-lab-rancang-blueprint-pc-dan-periferal.json"
+        },
+        {
+          "id": "3.2",
+          "title": "Ujian Akhir Course 2: Desktop, Periferal, Belanja & First Boot",
+          "type": "quiz",
+          "quizRole": "final",
+          "passingScore": 75,
+          "durationMin": 10,
+          "dueDate": "2027-02-28",
+          "file": "quizzes/3.2-ujian-akhir-pc-2.json"
+        }
+      ]
+    }
+  ]
+}

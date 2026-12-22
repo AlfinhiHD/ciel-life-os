@@ -126,3 +126,30 @@ test("parseHealthChatMessage parses multi-line health backfill (sleep, habits, w
   // Casual food opinion should NOT auto-log
   assert.equal(parseHealthChatMessage("aku suka makan ayam goreng", REF_NOW), null);
 });
+
+test("parseHealthChatMessage parses multi-domain marlong + smoking + bakmie + andani talangan cleanly", () => {
+  const ref = new Date("2026-12-22T14:00:00+07:00");
+  const msg = [
+    "kemarin malem aku beli marlong isi 12 37.2k dan kemarin aku habis 4 batang rokok",
+    "terus makan malam bakmie jawa + kulit 22k + 2 kerupuk 2k, sama bayarin andani dulu alias andani utang aku bakmie 18k pake cash semua",
+  ].join("\n");
+
+  const parsed = parseHealthChatMessage(msg, ref);
+  assert.ok(parsed && parsed.kind === "log_actions");
+  assert.equal(parsed.primaryDate.isoDate, "2026-12-21");
+
+  // Smoking: +4 sticks yesterday, triggerNote must NOT echo "habis 4 batang rokok"
+  assert.equal(parsed.smokingEntries.length, 1);
+  assert.equal(parsed.smokingEntries[0].isoDate, "2026-12-21");
+  assert.equal(parsed.smokingEntries[0].countDelta, 4);
+  assert.equal(parsed.smokingEntries[0].triggerNote, "chat_backfill");
+
+  // Food: ONLY user's bakmie jawa + kulit + 2 kerupuk (NOT marlong, NOT Andani's bakmie)
+  assert.equal(parsed.foodRequests.length, 1);
+  assert.equal(parsed.foodRequests[0].isoDate, "2026-12-21");
+  assert.equal(parsed.foodRequests[0].mealSlot, "dinner");
+  assert.match(parsed.foodRequests[0].query, /bakmie jawa/i);
+  assert.match(parsed.foodRequests[0].query, /kulit/i);
+  assert.match(parsed.foodRequests[0].query, /kerupuk/i);
+  assert.doesNotMatch(parsed.foodRequests[0].query, /andani|marlong|cash|semua/i);
+});

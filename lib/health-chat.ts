@@ -150,7 +150,7 @@ const PRAYER_LIST: PrayerStatusItem["name"][] = [
 ];
 
 const FOOD_DETAIL_RE =
-  /\b(?:nasi|ayam|telur|telor|daging|sapi|ikan|lele|udang|cumi|bebek|tahu|tempe|mie|mi|bihun|kwetiau|bakso|soto|rawon|gulai|rendang|sate|sop|sup|bubur|lontong|ketupat|gado|ketoprak|pecel|penyet|geprek|bakar|goreng|rebus|kukus|panggang|tumis|sayur|kangkung|bayam|brokoli|salad|pasta|spaghetti|ramen|udon|sushi|katsu|teriyaki|burger|pizza|kebab|sandwich|roti|toast|croissant|donat|martabak|pempek|siomay|batagor|dimsum|cilok|cireng|seblak|pisang|apel|jeruk|mangga|alpukat|yogurt|oat|oatmeal|granola|susu|latte|cappuccino|americano|espresso|matcha|boba|jus|smoothie|es\s*krim|gelato|coklat|cokelat|kue|brownies|cookies|kentang|steak|salmon|tuna|dada|paha|indomie|warteg|padang|nasgor|miegor)\b/i;
+  /\b(?:nasi|ayam|telur|telor|daging|sapi|ikan|lele|udang|cumi|bebek|tahu|tempe|mie|mi|bakmie|bakmi|bihun|kwetiau|bakso|soto|rawon|gulai|rendang|sate|sop|sup|bubur|lontong|ketupat|gado|ketoprak|pecel|penyet|geprek|bakar|goreng|rebus|kukus|panggang|tumis|sayur|kangkung|bayam|brokoli|salad|pasta|spaghetti|ramen|udon|sushi|katsu|teriyaki|burger|pizza|kebab|sandwich|roti|toast|croissant|donat|martabak|pempek|siomay|batagor|dimsum|cilok|cireng|seblak|kerupuk|krupuk|kulit|ceker|usus|pisang|apel|jeruk|mangga|alpukat|yogurt|oat|oatmeal|granola|susu|latte|cappuccino|americano|espresso|matcha|boba|jus|smoothie|es\s*krim|gelato|coklat|cokelat|kue|brownies|cookies|kentang|steak|salmon|tuna|dada|paha|indomie|warteg|padang|nasgor|miegor)\b/i;
 
 const MONEY_TOKEN_RE =
   /(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta)\b|\brp\.?\s*[\d.,]+/gi;
@@ -336,7 +336,9 @@ function extractSmokingFromLine(
   if (parenNotes.length > 0) {
     defaultNote = parenNotes.join("; ");
   } else {
-    const reasonMatch = masked.match(/\b(?:habis|stres|bosan|karena|pas|abis)\s+([^,;\n]+)/i);
+    const reasonMatch = masked.match(
+      /\b(?:habis(?!\s+\d+\s*(?:batang|btg|x|bungkus|bks)\b)|stres|bosan|karena|pas|abis(?!\s+\d+\s*(?:batang|btg|x|bungkus|bks)\b))\s+([^,;\n]+)/i
+    );
     if (reasonMatch) defaultNote = reasonMatch[0].trim();
   }
 
@@ -683,6 +685,14 @@ function extractFoodRequestsFromLine(
     ) {
       continue;
     }
+    // Never count someone else's meal / debt talangan as the user's own calorie intake
+    if (
+      /\b(?:bayarin|beliin|talangin|nalangin|pinjemin|minjemin|traktir|utang|hutang|piutang)\b/i.test(
+        lower
+      )
+    ) {
+      continue;
+    }
     if (/\b\d+(?:[.,]\d+)?\s*(?:ml|liter|gelas|kg|cm|km|menit|mnt)\b/i.test(lower) && !FOOD_DETAIL_RE.test(lower)) {
       continue;
     }
@@ -690,6 +700,14 @@ function extractFoodRequestsFromLine(
     const cleanClause = maskDateAndMoneyTokens(clause)
       .replace(/^[-*•]\s*/, "")
       .replace(/\b(?:jam|pukul)\s*\d{1,2}(?:[:.]\d{2})?/gi, " ")
+      .replace(/^(?:(?:terus|trs|lalu|kemudian|sama|dan|juga)\s+)+/i, "")
+      .replace(
+        /\s+(?:pake|pakai|via|dari|dr)\s+(?:cash|tunai|bni|wondr|wonder|saqu|saku|shopeepay|shoppepay|spay|spaylater|paylater|spl|qris|dana|transfer|tf)(?:\s+semua(?:nya)?)?\s*$/i,
+        ""
+      )
+      .replace(/\s+semua(?:nya)?\s*$/i, "")
+      .replace(/\s*\+\s*/g, " + ")
+      .replace(/^(?:\+\s*)+|(?:\s*\+)+$/g, "")
       .replace(/\s+/g, " ")
       .trim();
     if (!cleanClause) continue;
@@ -840,6 +858,9 @@ export function parseHealthChatMessage(
     }
 
     const lineDateCandidate = resolveHealthDate(workingLine, refDate);
+    if (lineDateCandidate.matched) {
+      currentDate = lineDateCandidate;
+    }
     const lineDate = lineDateCandidate.matched ? lineDateCandidate : currentDate;
     const isoDate = lineDate.isoDate;
 
@@ -920,6 +941,7 @@ export interface HealthChatExecutionResult {
     hiddenCalorieQuestion?: string;
   };
   loggedCount: number;
+  loggedFoodCount: number;
 }
 
 const HABIT_LABELS: Record<ParsedHabitEntry["kind"], string> = {
@@ -943,14 +965,21 @@ export async function executeHealthChatMessage(params: {
   refDate?: Date;
   byokGeminiKey?: string | null;
   source?: "web" | "telegram";
+  allowFinanceTopic?: boolean;
 }): Promise<HealthChatExecutionResult | null> {
-  if (params.topic !== "health" && params.topic !== "general" && params.topic !== "briefing") {
+  if (
+    params.topic !== "health" &&
+    params.topic !== "general" &&
+    params.topic !== "briefing" &&
+    !(params.topic === "finance" && params.allowFinanceTopic)
+  ) {
     return null;
   }
 
   const refDate = params.refDate || new Date();
   const plan = parseHealthChatMessage(params.text, refDate);
   if (!plan) return null;
+  if (params.topic === "finance" && plan.kind !== "log_actions") return null;
 
   if (params.isDemo) {
     if (plan.kind === "query_smoking") {
@@ -959,6 +988,7 @@ export async function executeHealthChatMessage(params: {
         targetIsoDate: plan.date.isoDate,
         targetDateLabel: plan.date.label,
         loggedCount: 0,
+        loggedFoodCount: 0,
         replyText: `Simulasi #health (Demo) — Riwayat Rokok ${plan.date.label}:\n• Total: 1 / 4 batang\n• Contoh format backfill: "kemarin rokok 3 batang" atau "kemarin rokok jam 09:00, 14:30, 21:00".`,
       };
     }
@@ -968,6 +998,7 @@ export async function executeHealthChatMessage(params: {
         targetIsoDate: plan.date.isoDate,
         targetDateLabel: plan.date.label,
         loggedCount: 0,
+        loggedFoodCount: 0,
         replyText: `Simulasi Rekap Health ${plan.date.label} (Demo):\n• Rokok: 1/4 btg\n• Kalori: 1.485 / 2.050 kcal\n• Tidur: 6j 45m`,
       };
     }
@@ -994,6 +1025,7 @@ export async function executeHealthChatMessage(params: {
       targetIsoDate: plan.primaryDate.isoDate,
       targetDateLabel: plan.primaryDate.label,
       loggedCount: demoLines.length,
+      loggedFoodCount: plan.foodRequests.length,
       replyText: `Simulasi Backfill #health · ${plan.primaryDate.label} (Demo):\n${demoLines.join("\n")}`,
     };
   }
@@ -1007,6 +1039,7 @@ export async function executeHealthChatMessage(params: {
         targetIsoDate: res.isoDate,
         targetDateLabel: plan.date.label,
         loggedCount: 0,
+        loggedFoodCount: 0,
         replyText:
           `Riwayat Rokok · ${plan.date.label}:\nBelum ada catatan (0 / ${res.quota} btg).\n` +
           `Mau backfill? Ketik mis. "kemarin rokok 3 batang" atau "kemarin rokok jam 09:00, 14:30, 21:00".`,
@@ -1027,6 +1060,7 @@ export async function executeHealthChatMessage(params: {
       targetIsoDate: res.isoDate,
       targetDateLabel: plan.date.label,
       loggedCount: 0,
+      loggedFoodCount: 0,
       replyText: `Riwayat Rokok · ${plan.date.label}:\n${rowsText}\n\nTotal: ${res.totalSticks} / ${res.quota} btg`,
     };
   }
@@ -1059,6 +1093,7 @@ export async function executeHealthChatMessage(params: {
       targetIsoDate: sum.isoDate,
       targetDateLabel: plan.date.label,
       loggedCount: 0,
+      loggedFoodCount: 0,
       replyText: lines.join("\n"),
     };
   }
@@ -1067,6 +1102,7 @@ export async function executeHealthChatMessage(params: {
   const summaryLines: string[] = [];
   let primaryFoodId: string | undefined;
   let foodMeta: HealthChatExecutionResult["foodMeta"];
+  let loggedFoodCount = 0;
   const sourceLabel = params.source || "web";
 
   if (plan.smokingEntries.length > 0) {
@@ -1232,6 +1268,7 @@ Balas HANYA JSON valid:
         source: sourceLabel === "telegram" ? "telegram" : "web_chat",
         loggedAt: f.loggedAt,
       });
+      loggedFoodCount += 1;
       if (!primaryFoodId) {
         primaryFoodId = saved.id;
         foodMeta = est;
@@ -1251,6 +1288,7 @@ Balas HANYA JSON valid:
     primaryFoodId,
     foodMeta,
     loggedCount: summaryLines.length,
+    loggedFoodCount,
     replyText: `Tercatat ke Health · ${plan.primaryDate.label}:\n${summaryLines.join("\n")}`,
   };
 }

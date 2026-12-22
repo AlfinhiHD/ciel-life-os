@@ -1,4 +1,31 @@
-import type { ChatMessageRecord, DashboardSnapshot } from "./types";
+import type { ChatMessageRecord, DashboardSnapshot, FocusSessionRecord } from "./types";
+
+export const DEMO_FOCUS_SESSIONS: FocusSessionRecord[] = [
+  {
+    id: "pomo-demo-1",
+    mode: "focus",
+    plannedMin: 25,
+    actualMin: 25,
+    status: "completed",
+    linkedType: "task",
+    linkedId: "task-1",
+    label: "Refactor Auth Middleware API",
+    startedAt: "2026-12-10T09:00:00+07:00",
+    endedAt: "2026-12-10T09:25:00+07:00",
+  },
+  {
+    id: "pomo-demo-2",
+    mode: "focus",
+    plannedMin: 25,
+    actualMin: 25,
+    status: "completed",
+    linkedType: "course",
+    linkedId: "react-web-apps",
+    label: "React 2.4 · Ecosystem",
+    startedAt: "2026-12-10T10:10:00+07:00",
+    endedAt: "2026-12-10T10:35:00+07:00",
+  },
+];
 
 export const DEMO_DASHBOARD_SNAPSHOT: DashboardSnapshot = {
   isDemo: true,
@@ -251,6 +278,12 @@ export const DEMO_DASHBOARD_SNAPSHOT: DashboardSnapshot = {
     },
   ],
   dailyScore: 82,
+  focus: {
+    sessionsToday: 2,
+    minutesToday: 50,
+    sessions7d: 9,
+    minutes7d: 250,
+  },
   widgetLayout: [
     { id: "calories", visible: true },
     { id: "learn", visible: true },

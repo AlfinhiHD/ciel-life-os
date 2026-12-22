@@ -1,6 +1,7 @@
 import { getCourseProgress } from "./learn-sort.ts";
 
-export type LearnFolderColor = "amber" | "sage" | "coral" | "neutral";
+export type LearnFolderColorPreset = "amber" | "sage" | "coral" | "neutral";
+export type LearnFolderColor = LearnFolderColorPreset | `#${string}`;
 
 export interface LearnFolder {
   id: string;
@@ -90,18 +91,49 @@ export const DEFAULT_LEARN_FOLDERS: LearnFolder[] = [
       "jaringan-menengah-protokol-debug-dan-cloud",
     ],
   },
+  {
+    id: "folder-hardware-pc",
+    name: "Hardware & Rakit PC",
+    color: "amber",
+    courseSlugs: [
+      "rakit-pc-1-fondasi-komponen-dan-spesifikasi",
+      "rakit-pc-2-desktop-periferal-dan-wishlist",
+    ],
+  },
 ];
 
-const VALID_FOLDER_COLORS = new Set<LearnFolderColor>([
+const VALID_FOLDER_COLORS = new Set<LearnFolderColorPreset>([
   "amber",
   "sage",
   "coral",
   "neutral",
 ]);
 
-function normalizeFolderColor(raw: unknown): LearnFolderColor {
-  if (typeof raw === "string" && VALID_FOLDER_COLORS.has(raw as LearnFolderColor)) {
-    return raw as LearnFolderColor;
+export function isValidHexColor(raw: string): boolean {
+  return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw.trim());
+}
+
+export function normalizeHexColor(raw: string): `#${string}` | null {
+  const s = raw.trim();
+  const short = /^#([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$/.exec(s);
+  if (short) {
+    return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`.toUpperCase() as `#${string}`;
+  }
+  const full = /^#([0-9a-fA-F]{6})$/.exec(s);
+  if (full) {
+    return `#${full[1]}`.toUpperCase() as `#${string}`;
+  }
+  return null;
+}
+
+export function normalizeFolderColor(raw: unknown): LearnFolderColor {
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (VALID_FOLDER_COLORS.has(trimmed as LearnFolderColorPreset)) {
+      return trimmed as LearnFolderColorPreset;
+    }
+    const hex = normalizeHexColor(trimmed);
+    if (hex) return hex;
   }
   return "amber";
 }
@@ -126,6 +158,7 @@ export function getDefaultLearnFolders(): LearnFolder[] {
 export function sanitizeLearnFolders(raw: unknown): LearnFolder[] {
   if (!Array.isArray(raw)) return [];
   const seenIds = new Set<string>();
+  const assignedSlugs = new Set<string>();
   const result: LearnFolder[] = [];
 
   for (const entry of raw) {
@@ -151,8 +184,12 @@ export function sanitizeLearnFolders(raw: unknown): LearnFolder[] {
     const slugSet = new Set<string>();
     if (Array.isArray(obj.courseSlugs)) {
       for (const s of obj.courseSlugs) {
-        if (typeof s === "string" && s.trim().length > 0) {
-          slugSet.add(s.trim());
+        if (typeof s === "string") {
+          const cleanSlug = s.trim();
+          if (cleanSlug.length > 0 && !assignedSlugs.has(cleanSlug)) {
+            slugSet.add(cleanSlug);
+            assignedSlugs.add(cleanSlug);
+          }
         }
       }
     }
@@ -175,28 +212,49 @@ export function upsertLearnFolder(
     name: string;
     color: LearnFolderColor;
     courseSlugs: string[];
-  }
+  },
+  opts: { allowMove?: boolean } = {}
 ): LearnFolder[] {
   const name = input.name.trim().slice(0, 48);
   if (!name) return folders;
   const color = normalizeFolderColor(input.color);
-  const cleanSlugs = Array.from(
+  const dedupedSlugs = Array.from(
     new Set(input.courseSlugs.map((s) => s.trim()).filter(Boolean))
   );
+  const isEditing = Boolean(input.id && folders.some((f) => f.id === input.id));
 
-  if (input.id && folders.some((f) => f.id === input.id)) {
-    return folders.map((f) =>
+  const ownedByOther = new Set<string>();
+  for (const f of folders) {
+    if (isEditing && f.id === input.id) continue;
+    for (const s of f.courseSlugs) ownedByOther.add(s);
+  }
+
+  const cleanSlugs = opts.allowMove
+    ? dedupedSlugs
+    : dedupedSlugs.filter((s) => !ownedByOther.has(s));
+  const moveSet = opts.allowMove ? new Set(cleanSlugs) : null;
+
+  const baseFolders = moveSet
+    ? folders.map((f) =>
+        isEditing && f.id === input.id
+          ? f
+          : { ...f, courseSlugs: f.courseSlugs.filter((s) => !moveSet.has(s)) }
+      )
+    : folders;
+
+  if (isEditing) {
+    return baseFolders.map((f) =>
       f.id === input.id ? { ...f, name, color, courseSlugs: cleanSlugs } : f
     );
   }
 
-  const existingIds = new Set(folders.map((f) => f.id));
+  const existingIds = new Set(baseFolders.map((f) => f.id));
   let nextId = input.id?.trim() || makeFolderId(name);
   while (existingIds.has(nextId)) {
     nextId = makeFolderId(name);
   }
 
-  return [...folders, { id: nextId, name, color, courseSlugs: cleanSlugs }];
+  return [...baseFolders, { id: nextId, name, color, courseSlugs: cleanSlugs }];
 }
 
 export function deleteLearnFolder(
@@ -206,6 +264,7 @@ export function deleteLearnFolder(
   return folders.filter((f) => f.id !== folderId);
 }
 
+/** 1-click exclusive move/remove: each course belongs to at most one folder. */
 export function toggleCourseInFolder(
   folders: LearnFolder[],
   folderId: string,
@@ -213,14 +272,15 @@ export function toggleCourseInFolder(
 ): LearnFolder[] {
   const slug = courseSlug.trim();
   if (!slug) return folders;
+  const target = folders.find((f) => f.id === folderId);
+  if (!target) return folders;
+  const alreadyInTarget = target.courseSlugs.includes(slug);
   return folders.map((f) => {
-    if (f.id !== folderId) return f;
-    const exists = f.courseSlugs.includes(slug);
+    const without = f.courseSlugs.filter((s) => s !== slug);
+    if (f.id !== folderId) return { ...f, courseSlugs: without };
     return {
       ...f,
-      courseSlugs: exists
-        ? f.courseSlugs.filter((s) => s !== slug)
-        : [...f.courseSlugs, slug],
+      courseSlugs: alreadyInTarget ? without : [...without, slug],
     };
   });
 }

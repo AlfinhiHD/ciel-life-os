@@ -1,3 +1,7 @@
+import type { FocusSessionRecord, FocusSummary } from "./pomodoro";
+
+export type { FocusSessionRecord, FocusSummary };
+
 export type ChatTopic = "briefing" | "health" | "finance" | "learn" | "general";
 
 export type TaskCategory = "Kantor" | "Project" | "Learn" | "Personal" | "Deadline";
@@ -214,6 +218,7 @@ export interface DashboardSnapshot {
   agendas: AgendaEventRecord[];
   mealsToday: FoodLogRecord[];
   savedMeals: SavedMealRecord[];
+  focus?: FocusSummary;
   dailyScore: number;
   stageQuote: string;
 }

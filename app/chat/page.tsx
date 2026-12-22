@@ -88,7 +88,10 @@ function mergePolledMessages(
   const localOnly = prev.filter(
     (m) =>
       !incomingIds.has(m.id) &&
-      (m.id.startsWith("recap_") || m.id.startsWith("u_") || m.id.startsWith("c_"))
+      (m.id.startsWith("recap_") ||
+        m.id.startsWith("u_") ||
+        m.id.startsWith("u_opt_") ||
+        m.id.startsWith("c_"))
   );
 
   const nextServer = incoming.map((msg) => {
@@ -246,6 +249,7 @@ export default function ChatPage() {
   const [imageB64, setImageB64] = useState("");
   const [imageMime, setImageMime] = useState("image/jpeg");
   const [sending, setSending] = useState(false);
+  const [sendingKind, setSendingKind] = useState<"text" | "image">("text");
   const [summarizing, setSummarizing] = useState(false);
   const [warning, setWarning] = useState("");
   const [notice, setNotice] = useState("");
@@ -254,6 +258,7 @@ export default function ChatPage() {
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fetchSeqRef = useRef(0);
 
   const flashNotice = useCallback((msg: string) => {
@@ -468,7 +473,7 @@ export default function ChatPage() {
     };
   }, [isDemo, topic]);
 
-  // Auto-scroll to latest message on load/append
+  // Auto-scroll to latest message on load/append/sending
   useEffect(() => {
     const reduced =
       typeof window !== "undefined" &&
@@ -477,7 +482,15 @@ export default function ChatPage() {
       behavior: reduced ? "auto" : "smooth",
       block: "end",
     });
-  }, [messages.length, topic]);
+  }, [messages.length, topic, sending]);
+
+  // Auto-resize chat textarea up to ~5-6 lines
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  }, [input]);
 
   const topicCounts = useMemo(() => {
     const counts: Record<ChatTopic | "all", number> = {
@@ -550,7 +563,7 @@ export default function ChatPage() {
         topic: "briefing",
         sender: "ciel",
         source: "web",
-        body: `Rekap Cepat (0 Token):\n• Kalori: ${snap.calories.caloriesIn.toLocaleString("id-ID")} / Base ${snap.calories.baselineTdee.toLocaleString("id-ID")} kcal (Net ${snap.calories.netDelta})\n• Rokok: ${snap.habits.smokingToday}/${snap.habits.smokingQuota} btg\n• Jatah Kas Diablo: Rp ${snap.finance.safeToSpendDaily.toLocaleString("id-ID")}`,
+        body: `Rekap Cepat (0 Token):\n• Kalori: ${snap.calories.caloriesIn.toLocaleString("id-ID")} / Base ${snap.calories.baselineTdee.toLocaleString("id-ID")} kcal (Net ${snap.calories.netDelta})\n• Rokok: ${snap.habits.smokingToday}/${snap.habits.smokingQuota} btg\n• Jatah Kas Diablo: Rp ${snap.finance.safeToSpendDaily.toLocaleString("id-ID")}\n• Fokus Pomodoro: ${snap.focus?.sessionsToday ?? 0} sesi (${snap.focus?.minutesToday ?? 0} mnt)`,
         createdAt: new Date().toISOString(),
       };
       setAllMessages((prev) => [...prev, msg]);
@@ -722,27 +735,112 @@ export default function ChatPage() {
     }
   }
 
-  async function handleSend(e: React.FormEvent) {
-    e.preventDefault();
+  function replaceOptimisticMessage(
+    optimisticId: string,
+    realUserMsg: ChatMessageRecord | undefined,
+    cielMsg: ChatMessageRecord | undefined
+  ) {
+    const applyList = (prev: ChatMessageRecord[], filterTopic: boolean) => {
+      const next: ChatMessageRecord[] = [];
+      let replaced = false;
+      for (const m of prev) {
+        if (m.id === optimisticId) {
+          replaced = true;
+          if (realUserMsg) {
+            next.push(realUserMsg);
+          } else {
+            next.push({
+              ...m,
+              metadata: { ...(m.metadata || {}), optimistic: false },
+            });
+          }
+          continue;
+        }
+        next.push(m);
+      }
+      if (!replaced && realUserMsg && (!filterTopic || topic === "all" || realUserMsg.topic === topic)) {
+        next.push(realUserMsg);
+      }
+      if (
+        cielMsg &&
+        !next.some((m) => m.id === cielMsg.id) &&
+        (!filterTopic || topic === "all" || cielMsg.topic === topic)
+      ) {
+        next.push(cielMsg);
+      }
+      return next;
+    };
+
+    setAllMessages((prev) => applyList(prev, false));
+    setMessages((prev) => applyList(prev, true));
+  }
+
+  function markOptimisticFailed(optimisticId: string, retryText: string) {
+    const patch = (prev: ChatMessageRecord[]) =>
+      prev.map((m) =>
+        m.id === optimisticId
+          ? {
+              ...m,
+              metadata: {
+                ...(m.metadata || {}),
+                optimistic: false,
+                failed: true,
+                retryText,
+              },
+            }
+          : m
+      );
+    setAllMessages(patch);
+    setMessages(patch);
+  }
+
+  function removeMessageById(id: string) {
+    setAllMessages((prev) => prev.filter((m) => m.id !== id));
+    setMessages((prev) => prev.filter((m) => m.id !== id));
+  }
+
+  async function submitMessage() {
     if ((!input.trim() && !imageB64) || sending) return;
-    setSending(true);
-    setWarning("");
 
     const trimmed = input.trim();
+    const previewUrl = imageB64;
+    const mime = imageMime;
     const targetTopic: ChatTopic =
-      topic === "all" ? (imageB64 ? "health" : "general") : topic;
+      topic === "all" ? (previewUrl ? "health" : "general") : topic;
     const byok = window.localStorage.getItem("ciel_byok_gemini") || undefined;
+    const optimisticId = `u_opt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const optimisticUserMsg: ChatMessageRecord = {
+      id: optimisticId,
+      topic: targetTopic,
+      sender: "user",
+      source: "web",
+      body: trimmed || "[Foto makanan / struk]",
+      metadata: {
+        optimistic: true,
+        ...(previewUrl ? { localPreviewUrl: previewUrl } : {}),
+      },
+      createdAt: new Date().toISOString(),
+    };
+
+    // Immediately clear composer and show optimistic bubble + loading indicator
+    setInput("");
+    if (textareaRef.current) textareaRef.current.style.height = "auto";
+    setImageB64("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    setWarning("");
+    setSendingKind(previewUrl ? "image" : "text");
+    setSending(true);
+    appendMessages([optimisticUserMsg]);
 
     try {
-      if (imageB64) {
-        const previewUrl = imageB64;
+      if (previewUrl) {
         const scanRes = await fetch("/api/scan-meal", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             text: trimmed,
             imageBase64: previewUrl,
-            imageMimeType: imageMime,
+            imageMimeType: mime,
             saveToLog: true,
             byokGeminiKey: byok,
           }),
@@ -801,7 +899,7 @@ export default function ChatPage() {
             : undefined,
           createdAt: new Date().toISOString(),
         };
-        appendMessages([userMsg, cielMsg]);
+        replaceOptimisticMessage(optimisticId, userMsg, cielMsg);
         if (est) {
           setSnapshot((prev) =>
             prev
@@ -838,10 +936,7 @@ export default function ChatPage() {
           throw new Error(json.error || "Gagal mengirim pesan.");
         }
 
-        appendMessages([
-          ...(json.userMessage ? [json.userMessage] : []),
-          ...(json.cielMessage ? [json.cielMessage] : []),
-        ]);
+        replaceOptimisticMessage(optimisticId, json.userMessage, json.cielMessage);
         const metaCal = asFiniteNumber(json.cielMessage?.metadata?.calories);
         const metaProt = asFiniteNumber(json.cielMessage?.metadata?.proteinG) ?? 0;
         const metaHealthDate =
@@ -864,7 +959,15 @@ export default function ChatPage() {
               : prev
           );
         }
-        if (json.cielMessage?.metadata?.healthLogged) {
+        const metaFinDelta = asFiniteNumber(json.cielMessage?.metadata?.financeDelta);
+        const metaDebtsLogged = Array.isArray(json.cielMessage?.metadata?.debtsLogged)
+          ? json.cielMessage.metadata.debtsLogged
+          : [];
+        if (
+          json.cielMessage?.metadata?.healthLogged ||
+          (metaFinDelta !== undefined && metaFinDelta !== 0) ||
+          metaDebtsLogged.length > 0
+        ) {
           fetch("/api/dashboard")
             .then((r) => (r.ok ? r.json() : null))
             .then((d: DashboardSnapshot | null) => {
@@ -874,17 +977,19 @@ export default function ChatPage() {
         }
         if (json.softQuotaWarning) setWarning(json.softQuotaWarning);
       }
-
-      setInput("");
-      setImageB64("");
-      if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (err) {
+      markOptimisticFailed(optimisticId, trimmed);
       setWarning(
         err instanceof Error ? err.message : "Pesan gagal dikirim. Coba lagi."
       );
     } finally {
       setSending(false);
     }
+  }
+
+  function handleSend(e: React.FormEvent) {
+    e.preventDefault();
+    void submitMessage();
   }
 
   const activeTopicTitle = topic === "all" ? "Semua" : `#${topic}`;
@@ -1217,9 +1322,21 @@ export default function ChatPage() {
                   const wibTime = formatWibTime(m.createdAt);
 
                   if (isUser) {
+                    const isOptimistic = Boolean(m.metadata?.optimistic);
+                    const isFailed = Boolean(m.metadata?.failed);
+                    const retryText =
+                      typeof m.metadata?.retryText === "string"
+                        ? m.metadata.retryText
+                        : m.body;
                     return (
                       <div key={m.id} className="flex justify-end">
-                        <article className="rounded-2xl bg-[var(--elevated)] border border-[var(--border-default)] p-3 max-w-[82%] space-y-2">
+                        <article
+                          className={`rounded-2xl border p-3 max-w-[82%] space-y-2 transition-opacity ${
+                            isFailed
+                              ? "bg-[var(--coral-tint)] border-[var(--coral-border)]"
+                              : "bg-[var(--elevated)] border-[var(--border-default)]"
+                          } ${isOptimistic ? "opacity-85" : ""}`}
+                        >
                           {imgSrc ? (
                             <img
                               src={imgSrc}
@@ -1230,21 +1347,61 @@ export default function ChatPage() {
                           <p className="whitespace-pre-wrap text-xs md:text-[13px] font-medium leading-relaxed text-[var(--text-primary)]">
                             {m.body}
                           </p>
-                          <div className="text-[10px] font-mono text-[var(--text-muted)] flex flex-wrap items-center justify-end gap-1.5 tabular-nums">
-                            <span>{wibTime} WIB</span>
-                            <span>·</span>
-                            <span>
-                              {m.source === "telegram"
-                                ? "Mirror TG"
-                                : "Via Web PWA"}
-                            </span>
-                            {m.telegramFileId ? (
-                              <>
-                                <span>·</span>
-                                <span>Storage: file_id (0 MB)</span>
-                              </>
-                            ) : null}
-                          </div>
+                          {isFailed ? (
+                            <div className="flex flex-wrap items-center justify-end gap-1.5 pt-0.5">
+                              <span className="text-[10px] font-semibold text-[var(--coral)]">
+                                Gagal terkirim
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (retryText && retryText !== "[Foto makanan / struk]") {
+                                    setInput(retryText);
+                                  }
+                                  if (localPreviewUrl) {
+                                    setImageB64(localPreviewUrl);
+                                  }
+                                  removeMessageById(m.id);
+                                  textareaRef.current?.focus();
+                                }}
+                                className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-[10px] font-semibold text-[var(--text-primary)] cursor-pointer hover:border-[var(--amber)]"
+                              >
+                                Kembalikan ke input
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeMessageById(m.id)}
+                                className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--coral-border)] text-[10px] font-semibold text-[var(--coral)] cursor-pointer"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="text-[10px] font-mono text-[var(--text-muted)] flex flex-wrap items-center justify-end gap-1.5 tabular-nums">
+                              {isOptimistic ? (
+                                <span className="inline-flex items-center gap-1 text-[var(--amber)]">
+                                  <Loader2 className="w-2.5 h-2.5 animate-spin" aria-hidden="true" />
+                                  <span>Mengirim...</span>
+                                </span>
+                              ) : (
+                                <>
+                                  <span>{wibTime} WIB</span>
+                                  <span>·</span>
+                                  <span>
+                                    {m.source === "telegram"
+                                      ? "Mirror TG"
+                                      : "Via Web PWA"}
+                                  </span>
+                                </>
+                              )}
+                              {m.telegramFileId ? (
+                                <>
+                                  <span>·</span>
+                                  <span>Storage: file_id (0 MB)</span>
+                                </>
+                              ) : null}
+                            </div>
+                          )}
                         </article>
                       </div>
                     );
@@ -1271,10 +1428,18 @@ export default function ChatPage() {
                       ].filter((v): v is string => Boolean(v))
                     : [];
 
+                  const debtsLogged = Array.isArray(m.metadata?.debtsLogged)
+                    ? (m.metadata.debtsLogged as Array<{
+                        type?: string;
+                        person?: string;
+                        amount?: number | null;
+                      }>)
+                    : [];
+
                   return (
                     <div key={m.id} className="flex justify-start">
                       <article className="rounded-2xl bg-[var(--inset)] border border-[var(--border-subtle)] p-3 max-w-[86%] space-y-2">
-                        {mealMeta || m.metadata?.healthLogged ? (
+                        {mealMeta || m.metadata?.healthLogged || debtsLogged.length > 0 ? (
                           <div className="flex flex-wrap items-center gap-1.5">
                             {m.metadata?.healthLogged ? (
                               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[11px] font-medium text-[var(--sage)]">
@@ -1297,6 +1462,32 @@ export default function ChatPage() {
                                 Auto Kas: {formatKasBadge(mealMeta.financeDelta)}
                               </span>
                             ) : null}
+                            {debtsLogged.map((d, dIdx) => {
+                              const isPiutang = d.type === "piutang";
+                              const amtText =
+                                typeof d.amount === "number" && d.amount > 0
+                                  ? d.amount >= 1000 && d.amount % 1000 === 0
+                                    ? `${isPiutang ? "+" : "-"}${Math.round(d.amount / 1000)}rb`
+                                    : `${isPiutang ? "+" : "-"}Rp ${d.amount.toLocaleString("id-ID")}`
+                                  : "?";
+                              return (
+                                <span
+                                  key={`${m.id}-debt-${dIdx}`}
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium tabular-nums ${
+                                    isPiutang
+                                      ? "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)]"
+                                      : "bg-[var(--coral-tint)] border-[var(--coral-border)] text-[var(--coral)]"
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full ${
+                                      isPiutang ? "bg-[var(--sage)]" : "bg-[var(--coral)]"
+                                    }`}
+                                  />
+                                  {isPiutang ? "Piutang" : "Utang"}: {d.person || "-"} {amtText}
+                                </span>
+                              );
+                            })}
                           </div>
                         ) : null}
 
@@ -1407,6 +1598,23 @@ export default function ChatPage() {
                   );
                 })
               )}
+              {sending ? (
+                <div className="flex justify-start" role="status" aria-live="polite">
+                  <article className="rounded-2xl bg-[var(--inset)] border border-[var(--amber-border)] px-3.5 py-2.5 max-w-[82%] flex items-center gap-2.5">
+                    <img
+                      src="/assets/ciel-avatar.png"
+                      alt="Ciel"
+                      className="w-6 h-6 rounded-full border border-[var(--amber-border)] object-cover shrink-0 motion-safe:animate-pulse"
+                    />
+                    <Loader2 className="w-3.5 h-3.5 text-[var(--amber)] animate-spin shrink-0" aria-hidden="true" />
+                    <span className="text-xs text-[var(--text-secondary)]">
+                      {sendingKind === "image"
+                        ? "Menganalisis foto makanan (TKPI)..."
+                        : "Ciel sedang memproses..."}
+                    </span>
+                  </article>
+                </div>
+              ) : null}
               <div ref={bottomRef} />
             </div>
 
@@ -1440,9 +1648,9 @@ export default function ChatPage() {
 
               <form
                 onSubmit={handleSend}
-                className="flex items-center gap-1.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] focus-within:border-[var(--amber)] p-1.5 transition-colors"
+                className="flex items-end gap-1.5 rounded-2xl bg-[var(--inset)] border border-[var(--border-default)] focus-within:border-[var(--amber)] p-1.5 transition-colors"
               >
-                <label className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[var(--elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer shrink-0 transition-colors focus-within:outline-2 focus-within:outline-[var(--amber)]">
+                <label className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[var(--elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer shrink-0 transition-colors focus-within:outline-2 focus-within:outline-[var(--amber)] mb-0.5">
                   <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>+ Foto</span>
                   <input
@@ -1461,19 +1669,26 @@ export default function ChatPage() {
                   />
                 </label>
 
-                <input
-                  type="text"
+                <textarea
+                  ref={textareaRef}
+                  rows={1}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ketik pesan, foto makan, atau /craving..."
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      void submitMessage();
+                    }
+                  }}
+                  placeholder="Ketik pesan (Enter kirim · Shift+Enter baris baru)..."
                   aria-label="Pesan ke Ciel"
-                  className="flex-1 min-w-0 bg-transparent px-2 py-1 text-xs md:text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                  className="flex-1 min-w-0 max-h-[140px] resize-none overflow-y-auto bg-transparent px-2 py-1.5 text-xs md:text-[13px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
                 />
 
                 <button
                   type="submit"
                   disabled={sending || (!input.trim() && !imageB64)}
-                  className="px-4 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0 transition-opacity focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                  className="px-4 py-1.5 rounded-full bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0 transition-opacity focus-visible:outline-2 focus-visible:outline-[var(--amber)] mb-0.5"
                 >
                   {sending ? "Kirim..." : "Kirim"}
                 </button>

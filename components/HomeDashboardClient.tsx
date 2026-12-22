@@ -17,6 +17,7 @@ import {
   Plus,
   RotateCcw,
   ScanLine,
+  Timer,
   Trash2,
   Upload,
   X,
@@ -26,6 +27,7 @@ import { showCielToast } from "./CielToast";
 import { EmptyState } from "./EmptyState";
 import { MimikyuDatePicker } from "./MimikyuDatePicker";
 import { MiniRing, PaceRing } from "./PaceRing";
+import { usePomodoro } from "./PomodoroProvider";
 import { formatRupiah } from "@/lib/finance";
 import {
   applyAndPersistStageView,
@@ -279,6 +281,7 @@ function buildQuickPreviewHint(
 }
 
 export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
+  const pomodoro = usePomodoro();
   const [data, setData] = useState<DashboardSnapshot>(initialData);
   const [themePref, setThemePref] = useState<string>(initialData.user.timeTheme);
   const [wibDateLabel, setWibDateLabel] = useState("");
@@ -1840,6 +1843,26 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           >
             Customize Widget +
           </button>
+          <button
+            type="button"
+            data-pomodoro-trigger="true"
+            onClick={pomodoro.toggleOpen}
+            title="Buka Pomodoro Fokus"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-mono tabular-nums cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--amber)] transition-colors motion-reduce:transition-none ${
+              pomodoro.state.status !== "idle"
+                ? pomodoro.state.mode === "focus"
+                  ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] font-semibold"
+                  : "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)] font-semibold"
+                : "bg-[var(--surface)] border-[var(--border-subtle)] hover:border-[var(--amber-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {pomodoro.state.status !== "idle"
+                ? pomodoro.formattedTime
+                : `${pomodoro.summary.sessionsToday || data.focus?.sessionsToday || 0} sesi`}
+            </span>
+          </button>
           <span
             suppressHydrationWarning
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-secondary)]"
@@ -1882,6 +1905,24 @@ export function HomeDashboardClient({ initialData }: HomeDashboardClientProps) {
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            data-pomodoro-trigger="true"
+            onClick={pomodoro.toggleOpen}
+            aria-label="Buka Pomodoro Fokus"
+            className={`h-8 px-2.5 rounded-full border inline-flex items-center gap-1 text-[11px] font-mono tabular-nums cursor-pointer transition-colors motion-reduce:transition-none ${
+              pomodoro.state.status !== "idle"
+                ? pomodoro.state.mode === "focus"
+                  ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] font-semibold"
+                  : "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)] font-semibold"
+                : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]"
+            }`}
+          >
+            <Timer className="w-3.5 h-3.5" aria-hidden="true" />
+            {pomodoro.state.status !== "idle" ? (
+              <span>{pomodoro.formattedTime}</span>
+            ) : null}
+          </button>
           <button
             type="button"
             onClick={() => setQuickModalOpen(true)}

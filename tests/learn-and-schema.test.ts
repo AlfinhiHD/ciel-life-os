@@ -42,6 +42,15 @@ import {
   parseUciInfoLine,
   selectCalibratedUciMove,
 } from "../lib/chess-engine.ts";
+import {
+  PC_BUILD_TIERS,
+  PC_PERIPHERAL_UPGRADES,
+  buildBundleWishlistPayload,
+  buildWishlistPayload,
+  computeBottleneckSimulation,
+  computeEdpiMetrics,
+  summarizeBuildSelection,
+} from "../lib/pc-build-data.ts";
 
 test("db/schema.sql defines health.* and life.* schemas without modifying public.*", () => {
   const sql = fs.readFileSync(path.join(process.cwd(), "db", "schema.sql"), "utf8");
@@ -152,6 +161,8 @@ test("getCourseBundleWithContents preloads course detail and all item contents",
     ["chess-opening-road-to-1200", 14],
     ["jaringan-dasar-kabel-lan-dan-ip", 13],
     ["jaringan-menengah-protokol-debug-dan-cloud", 13],
+    ["rakit-pc-1-fondasi-komponen-dan-spesifikasi", 12],
+    ["rakit-pc-2-desktop-periferal-dan-wishlist", 9],
   ] as const) {
     const richCourse = await getCourseBundleWithContents(slug);
     assert.equal(richCourse.course.slug, slug);
@@ -655,9 +666,9 @@ test("sortCatalogCourses sorts by due date, alphabet, progress, and hours determ
   );
 });
 
-test("all 13 courses include 0.1 pretest, hard prerequisite gating, and synced snapshot", async () => {
+test("all 15 courses include 0.1 pretest, hard prerequisite gating, and synced snapshot", async () => {
   const catalog = await getLearnCatalog();
-  assert.equal(catalog.length, 13);
+  assert.equal(catalog.length, 15);
 
   const hardPart2Slugs = new Set([
     "ai-mastery-agent-dan-mcp",
@@ -890,17 +901,20 @@ test("evaluateCourseItemGates and pickInitialCourseItem enforce gating pre-test 
 
 test("learn folder CRUD helpers sanitize, deduplicate, toggle, and preserve empty state", () => {
   const defaults = getDefaultLearnFolders();
-  assert.equal(defaults.length, 4);
+  assert.equal(defaults.length, 5);
   assert.equal(defaults[0].name, "AI Mastery");
   assert.ok(defaults[0].courseSlugs.includes("ai-mastery-nol-ke-mahir"));
+  assert.equal(defaults[4].id, "folder-hardware-pc");
+  assert.ok(defaults[4].courseSlugs.includes("rakit-pc-1-fondasi-komponen-dan-spesifikasi"));
+  assert.ok(defaults[4].courseSlugs.includes("rakit-pc-2-desktop-periferal-dan-wishlist"));
 
   const created = upsertLearnFolder(defaults, {
     name: "  Riset Baru  ",
     color: "sage",
     courseSlugs: ["react-web-apps", "react-web-apps", "postgres-neon-sql"],
   });
-  assert.equal(created.length, 5);
-  const newest = created[4];
+  assert.equal(created.length, 6);
+  const newest = created[5];
   assert.equal(newest.name, "Riset Baru");
   assert.deepEqual(newest.courseSlugs, ["react-web-apps", "postgres-neon-sql"]);
 
@@ -910,14 +924,14 @@ test("learn folder CRUD helpers sanitize, deduplicate, toggle, and preserve empt
     color: "coral",
     courseSlugs: ["react-web-apps"],
   });
-  assert.equal(updated.length, 5);
-  assert.equal(updated[4].name, "Fullstack Core");
-  assert.equal(updated[4].color, "coral");
+  assert.equal(updated.length, 6);
+  assert.equal(updated[5].name, "Fullstack Core");
+  assert.equal(updated[5].color, "coral");
 
   const toggledOn = toggleCourseInFolder(updated, newest.id, "english-speaking");
-  assert.ok(toggledOn[4].courseSlugs.includes("english-speaking"));
+  assert.ok(toggledOn[5].courseSlugs.includes("english-speaking"));
   const toggledOff = toggleCourseInFolder(toggledOn, newest.id, "react-web-apps");
-  assert.ok(!toggledOff[4].courseSlugs.includes("react-web-apps"));
+  assert.ok(!toggledOff[5].courseSlugs.includes("react-web-apps"));
 
   assert.equal(getFoldersForCourse(toggledOff, "english-speaking").length, 1);
   assert.deepEqual(
@@ -926,7 +940,7 @@ test("learn folder CRUD helpers sanitize, deduplicate, toggle, and preserve empt
   );
 
   const deleted = deleteLearnFolder(toggledOff, newest.id);
-  assert.equal(deleted.length, 4);
+  assert.equal(deleted.length, 5);
 
   assert.deepEqual(sanitizeLearnFolders([]), []);
   const sanitized = sanitizeLearnFolders([
@@ -939,6 +953,45 @@ test("learn folder CRUD helpers sanitize, deduplicate, toggle, and preserve empt
   assert.equal(sanitized[0].color, "amber");
   assert.deepEqual(sanitized[0].courseSlugs, ["x"]);
   assert.notEqual(sanitized[0].id, sanitized[1].id);
+
+  // Custom hex colors normalized; invalid falls back to amber; duplicates across folders deduped (first wins)
+  const hexAndExclusive = sanitizeLearnFolders([
+    { id: "f1", name: "Hex 6", color: "#8b5cf6", courseSlugs: ["shared-slug", "only-f1"] },
+    { id: "f2", name: "Hex 3", color: "#0f0", courseSlugs: ["shared-slug", "only-f2"] },
+    { id: "f3", name: "Bad Color", color: "not-a-color", courseSlugs: ["only-f1", "only-f3"] },
+  ]);
+  assert.equal(hexAndExclusive[0].color, "#8B5CF6");
+  assert.equal(hexAndExclusive[1].color, "#00FF00");
+  assert.equal(hexAndExclusive[2].color, "amber");
+  assert.deepEqual(hexAndExclusive[0].courseSlugs, ["shared-slug", "only-f1"]);
+  assert.deepEqual(hexAndExclusive[1].courseSlugs, ["only-f2"]);
+  assert.deepEqual(hexAndExclusive[2].courseSlugs, ["only-f3"]);
+
+  // upsertLearnFolder blocks slugs owned by another folder unless allowMove: true
+  const blockedAdd = upsertLearnFolder(hexAndExclusive, {
+    name: "New Folder",
+    color: "#FF00AA",
+    courseSlugs: ["only-f1", "brand-new"],
+  });
+  assert.deepEqual(blockedAdd[0].courseSlugs, ["shared-slug", "only-f1"]);
+  assert.deepEqual(blockedAdd[3].courseSlugs, ["brand-new"]);
+
+  const movedAdd = upsertLearnFolder(
+    hexAndExclusive,
+    {
+      name: "Moved Folder",
+      color: "#10B981",
+      courseSlugs: ["only-f1", "brand-new"],
+    },
+    { allowMove: true }
+  );
+  assert.deepEqual(movedAdd[0].courseSlugs, ["shared-slug"]);
+  assert.deepEqual(movedAdd[3].courseSlugs, ["only-f1", "brand-new"]);
+
+  // toggleCourseInFolder performs 1-click exclusive move between folders
+  const movedOneClick = toggleCourseInFolder(movedAdd, "f2", "only-f1");
+  assert.ok(!movedOneClick[3].courseSlugs.includes("only-f1"));
+  assert.ok(movedOneClick[1].courseSlugs.includes("only-f1"));
 });
 
 test("parseMarkdownBlocks parses interactive blocks, focal diagram nodes, and networking courses use Dual-Mode visuals", async () => {
@@ -1033,4 +1086,146 @@ test("parseMarkdownBlocks parses interactive blocks, focal diagram nodes, and ne
       }
     }
   }
+});
+
+test("rakit-pc courses use Dual-Mode visuals, real PNG sketchnotes, valid deterministic labs, and no em-dash/Notion", async () => {
+  for (const [slug, expectedArticles, labFile, sampleGoodLab] of [
+    [
+      "rakit-pc-1-fondasi-komponen-dan-spesifikasi",
+      7,
+      "labs/3.3-lab-audit-kompatibilitas-dan-bottleneck.json",
+      JSON.stringify({
+        targetMonitor: "1080p 240Hz",
+        platformFix: {
+          cpu: "AMD Ryzen 5 7500F",
+          requiredSocket: "AM5",
+          recommendedChipset: "B650M",
+          requiredRamType: "DDR5",
+          installSlotsForDualChannel: "A2+B2",
+        },
+        powerAndCoolingCheck: {
+          estimatedSystemWatt: 410,
+          recommendedPsuWatt: 750,
+          psuCertification: "80+ Gold ATX 3.1",
+          mustEnableInBios: ["EXPO", "Resizable BAR"],
+        },
+        bottleneckNote: "RTX 5070 terlalu lega di 1080p 240Hz; lebih seimbang dengan RX 9060 XT atau naik ke 7800X3D.",
+        cableTargetPort: "DisplayPort 1.4 ke port GPU",
+      }),
+    ],
+    [
+      "rakit-pc-2-desktop-periferal-dan-wishlist",
+      5,
+      "labs/3.1-lab-rancang-blueprint-pc-dan-periferal.json",
+      JSON.stringify({
+        existingGearKept: ["Lenovo Legion 24-10 (1080p IPS 240Hz)", "Ajazz AK820 V2 75%"],
+        strategy: "LGA1700 DDR4 Sweet Spot",
+        pcBuild: {
+          cpu: "Intel Core i5-14400F",
+          motherboard: "B760M DDR4",
+          ram: "32GB DDR4 3200MHz",
+          gpu: "RX 9060 XT 16GB",
+          ssd: "NVMe Gen4 1TB",
+          psuWatt: 750,
+          psuRating: "80+ Gold",
+          caseType: "Airflow Mesh",
+        },
+        peripheralUpgrade: {
+          chair: "Pexio Hervey Ergonomic Mesh",
+          mouse: "VXE R1 Pro PAW3395",
+          mouseGrip: "claw",
+        },
+        firstBootChecklist: ["Colok DP 1.4 ke GPU", "Aktifkan XMP di BIOS", "Set 240Hz di Windows", "Driver resmi"],
+      }),
+    ],
+  ] as const) {
+    const bundle = await getCourseBundleWithContents(slug);
+    const articles = bundle.course.tracks
+      .flatMap((t) => t.items)
+      .filter((it) => it.type === "article");
+    assert.equal(articles.length, expectedArticles, `${slug} article count mismatch`);
+
+    for (const art of articles) {
+      const md = bundle.itemsContent[art.file];
+      assert.ok(!/\u2014/.test(md), `${slug}/${art.file} must not contain em-dash`);
+      assert.ok(!/notion/i.test(md), `${slug}/${art.file} must not reference Notion`);
+      const parsed = parseMarkdownBlocks(md);
+      assert.ok(
+        parsed.some((b) => b.kind === "interactive"),
+        `${slug}/${art.file} must include at least 1 interactive block`
+      );
+      for (const b of parsed) {
+        if (b.kind === "image") {
+          assert.ok(!b.src.endsWith(".svg"), `${slug}/${art.file} must not use SVG: ${b.src}`);
+          if (b.src.startsWith("/assets/")) {
+            const diskPath = path.join(process.cwd(), "public", b.src.replace(/^\//, ""));
+            assert.ok(fs.existsSync(diskPath), `Missing PNG asset: ${diskPath}`);
+            if (b.src.endsWith(".png")) {
+              const header = fs.readFileSync(diskPath).subarray(0, 4);
+              assert.deepEqual([...header], [0x89, 0x50, 0x4e, 0x47], `Must be real PNG: ${diskPath}`);
+            }
+          }
+        }
+      }
+    }
+
+    const labData = JSON.parse(bundle.itemsContent[labFile]) as LearnLabData;
+    const failRes = evaluateLabChecksDeterministic(labData, labData.starterSql);
+    assert.equal(failRes.passed, false, `${slug}/${labFile} starterSql must fail checks`);
+    const passRes = evaluateLabChecksDeterministic(labData, sampleGoodLab);
+    assert.equal(
+      passRes.passed,
+      true,
+      `${slug}/${labFile} sample answer failed: ${JSON.stringify(passRes.items.filter((i) => !i.ok))}`
+    );
+  }
+});
+
+test("pc-build-data pure helpers compute bottleneck, eDPI, totals, and sanitized wishlist payloads", () => {
+  const cpuHeavy = computeBottleneckSimulation("ryzen-5-5600", "rtx-5070", "1080p-240");
+  assert.equal(cpuHeavy.verdict, "cpu-bottleneck");
+  assert.ok(cpuHeavy.recommendedPsuWatt >= 750);
+
+  const gpuHeavy = computeBottleneckSimulation("ryzen-7-7800x3d", "rx-6600-xt", "4k-60");
+  assert.equal(gpuHeavy.verdict, "gpu-bottleneck");
+
+  const edpiA = computeEdpiMetrics(800, 0.35);
+  const edpiB = computeEdpiMetrics(1600, 0.175);
+  assert.equal(edpiA.edpi, 280);
+  assert.equal(edpiB.edpi, 280);
+  assert.equal(edpiA.cmPer360Val, edpiB.cmPer360Val);
+  assert.equal(edpiA.category, "Sweet Spot Kompetitif");
+
+  for (const tier of PC_BUILD_TIERS) {
+    const defSel = Object.fromEntries(tier.slots.map((s) => [s.slotId, s.defaultOptionId]));
+    const summary = summarizeBuildSelection(tier.slots, defSel);
+    assert.ok(summary.totalPriceIdr > 10_000_000, `${tier.id} total price must be realistic`);
+    assert.ok(summary.totalWatt > 200, `${tier.id} total watt must be positive`);
+    assert.ok(summary.recommendedPsuWatt >= 550);
+
+    const bundlePayload = buildBundleWishlistPayload(tier.title, summary);
+    assert.equal(bundlePayload.action, "add_wishlist");
+    assert.equal(bundlePayload.price, summary.totalPriceIdr);
+    assert.ok(bundlePayload.note.length <= 200);
+    assert.ok(bundlePayload.url.length <= 300);
+  }
+
+  const periphSel = Object.fromEntries(PC_PERIPHERAL_UPGRADES.map((s) => [s.slotId, s.defaultOptionId]));
+  const periphSummary = summarizeBuildSelection(PC_PERIPHERAL_UPGRADES, periphSel);
+  assert.equal(periphSummary.totalWatt, 0);
+  assert.equal(periphSummary.recommendedPsuWatt, 0);
+  assert.ok(periphSummary.totalPriceIdr >= 2_000_000);
+
+  const singlePayload = buildWishlistPayload({
+    name: "X".repeat(160),
+    priceIdr: 850000.4,
+    priority: "high",
+    note: "N".repeat(250),
+    url: `https://example.com/${"a".repeat(320)}`,
+  });
+  assert.equal(singlePayload.action, "add_wishlist");
+  assert.equal(singlePayload.name.length, 120);
+  assert.equal(singlePayload.price, 850000);
+  assert.equal(singlePayload.note.length, 200);
+  assert.equal(singlePayload.url.length, 300);
 });

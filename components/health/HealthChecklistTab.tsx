@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   Bell,
-  Calendar,
   Check,
   ChevronDown,
   ChevronUp,
@@ -17,6 +16,8 @@ import {
   Plus,
   Send,
 } from "lucide-react";
+import { MimikyuDatePicker } from "@/components/MimikyuDatePicker";
+import { MimikyuTimePicker } from "@/components/MimikyuTimePicker";
 import { PaceRing } from "@/components/PaceRing";
 import type { DashboardSnapshot, HealthHistoryDay, PrayerStatusItem } from "@/lib/types";
 import {
@@ -547,12 +548,12 @@ export function HealthChecklistTab({
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <input
-                      type="time"
+                    <MimikyuTimePicker
                       value={bedtimeInput}
-                      onChange={(e) => onChangeBedtimeInput(e.target.value)}
-                      aria-label="Jam tidur malam ini"
-                      className="rounded-xl border border-[var(--border-default)] bg-[var(--inset)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
+                      onChange={onChangeBedtimeInput}
+                      presetMode="sleep"
+                      size="sm"
+                      ariaLabel="Jam tidur malam ini"
                     />
                     <button
                       type="button"
@@ -611,12 +612,13 @@ export function HealthChecklistTab({
                       placeholder="Catatan singkat (opsional)"
                       className="sm:col-span-2 rounded-xl border border-[var(--border-default)] bg-[var(--inset)] px-3 py-2 text-xs text-[var(--text-primary)]"
                     />
-                    <input
-                      type="date"
+                    <MimikyuDatePicker
                       value={careDueDate}
-                      onChange={(e) => setCareDueDate(e.target.value)}
-                      aria-label="Tanggal target pengingat H-1"
-                      className="rounded-xl border border-[var(--border-default)] bg-[var(--inset)] px-3 py-2 text-xs font-mono text-[var(--text-primary)]"
+                      onChange={setCareDueDate}
+                      presetMode="future"
+                      placeholder="Tgl pengingat H-1"
+                      fullWidth
+                      ariaLabel="Tanggal target pengingat H-1"
                     />
                   </div>
                   <div className="flex justify-end gap-2">
@@ -675,16 +677,15 @@ export function HealthChecklistTab({
                         </button>
 
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <label className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--inset)] px-2 py-1 text-[10px] font-mono text-[var(--text-secondary)]">
-                            <Calendar className="w-3 h-3" />
-                            <input
-                              type="date"
-                              value={item.dueDate || ""}
-                              onChange={(e) => void onScheduleCareReminder(item.id, e.target.value)}
-                              aria-label={`Atur tanggal pengingat H-1 ${item.title}`}
-                              className="bg-transparent text-[10px] font-mono text-[var(--text-primary)] focus:outline-none w-24"
-                            />
-                          </label>
+                          <MimikyuDatePicker
+                            value={item.dueDate || ""}
+                            onChange={(v) => void onScheduleCareReminder(item.id, v)}
+                            presetMode="future"
+                            size="sm"
+                            placeholder="Atur tgl"
+                            clearable={false}
+                            ariaLabel={`Atur tanggal pengingat H-1 ${item.title}`}
+                          />
                           {item.note && (
                             <button
                               type="button"

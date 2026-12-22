@@ -6,13 +6,14 @@ import {
 } from "@/lib/auth";
 import { generateCielText, normalizeImageMimeType } from "@/lib/ai/provider";
 import { isNeonConfigured } from "@/lib/db";
-import { hasExpenseNominal } from "@/lib/finance-ai";
 import {
   handleFinanceTelegramCallback,
   handleFinanceTelegramMessage,
+  handleFinanceWebMessage,
+  hasFinanceOrDebtSignal,
   isFinanceSlashCommand,
 } from "@/lib/finance-bot";
-import { executeHealthChatMessage, resolveHealthDate } from "@/lib/health-chat";
+import { executeHealthChatMessage } from "@/lib/health-chat";
 import { parseAiFoodScanJson } from "@/lib/nutrition";
 import {
   addSavedMealFromFood,
@@ -21,7 +22,6 @@ import {
   halveFoodLog,
   insertChatMessage,
   insertFoodLog,
-  recordFinanceTransaction,
   recordHabitCheckin,
 } from "@/lib/store";
 import {
@@ -30,7 +30,6 @@ import {
   resolveTopicFromThreadId,
   sendTelegramMessage,
 } from "@/lib/telegram";
-import { getWibParts } from "@/lib/time-theme";
 
 export const maxDuration = 30;
 
@@ -271,7 +270,55 @@ export async function POST(req: NextRequest) {
   }
 
   // Route ALL #finance messages & finance slash commands to the full Ciel Finance engine
+  // Also run Health log extraction first when a text message contains health actions (skipping duplicate food cross-log)
   if (isNeonConfigured() && (topic === "finance" || isFinanceSlashCommand(text))) {
+    const msgTime = msg.date ? new Date(msg.date * 1000) : new Date();
+    let healthFoodLogged = false;
+    if (text && !isFinanceSlashCommand(text)) {
+      const healthRes = await executeHealthChatMessage({
+        userId,
+        text,
+        topic,
+        isDemo: false,
+        refDate: msgTime,
+        source: "telegram",
+        allowFinanceTopic: true,
+      });
+      if (healthRes?.handled && healthRes.loggedCount > 0) {
+        healthFoodLogged = healthRes.loggedFoodCount > 0;
+        const hMeta: Record<string, unknown> = {
+          healthLogged: true,
+          healthDate: healthRes.targetIsoDate,
+          healthDateLabel: healthRes.targetDateLabel,
+          ...(healthRes.foodMeta
+            ? {
+                title: healthRes.foodMeta.title,
+                calories: healthRes.foodMeta.calories,
+                proteinG: healthRes.foodMeta.proteinG,
+                carbsG: healthRes.foodMeta.carbsG,
+                fatG: healthRes.foodMeta.fatG,
+                fiberG: healthRes.foodMeta.fiberG,
+                foodId: healthRes.primaryFoodId,
+                tkpiGrounded: true,
+                autoLogged: Boolean(healthRes.primaryFoodId),
+              }
+            : {}),
+        };
+        await insertChatMessage({
+          userId,
+          topic: "health",
+          sender: "ciel",
+          source: "telegram",
+          body: healthRes.replyText,
+          metadata: hMeta,
+        });
+        await sendTelegramMessage({
+          chatId: msg.chat.id,
+          messageThreadId: msg.message_thread_id,
+          text: healthRes.replyText,
+        });
+      }
+    }
     const imgData = largestPhoto ? await downloadTelegramPhotoBase64(largestPhoto) : null;
     await handleFinanceTelegramMessage({
       userId,
@@ -285,7 +332,8 @@ export async function POST(req: NextRequest) {
       photoBase64: imgData?.base64 || null,
       photoMimeType: imgData?.mimeType || "image/jpeg",
       photoFileId: largestPhoto,
-      messageTime: msg.date ? new Date(msg.date * 1000) : new Date(),
+      messageTime: msgTime,
+      skipFoodCrossLog: healthFoodLogged,
     });
     return NextResponse.json({ ok: true });
   }
@@ -300,7 +348,7 @@ export async function POST(req: NextRequest) {
     await sendTelegramMessage({
       chatId: msg.chat.id,
       messageThreadId: msg.message_thread_id,
-      text: `Rekap Hari Ini (0 Token):\n• Kalori Masuk: ${snap.calories.caloriesIn} / Base ${snap.calories.baselineTdee} kcal (${netText})\n• Protein: ${snap.calories.proteinG}/${snap.calories.proteinTargetG}g\n• Rokok: ${snap.habits.smokingToday}/${snap.habits.smokingQuota} btg\n• Jatah Kas: Rp ${snap.finance.safeToSpendDaily.toLocaleString("id-ID")}`,
+      text: `Rekap Hari Ini (0 Token):\n• Kalori Masuk: ${snap.calories.caloriesIn} / Base ${snap.calories.baselineTdee} kcal (${netText})\n• Protein: ${snap.calories.proteinG}/${snap.calories.proteinTargetG}g\n• Rokok: ${snap.habits.smokingToday}/${snap.habits.smokingQuota} btg\n• Jatah Kas: Rp ${snap.finance.safeToSpendDaily.toLocaleString("id-ID")}\n• Fokus Pomodoro: ${snap.focus?.sessionsToday ?? 0} sesi (${snap.focus?.minutesToday ?? 0} mnt)`,
     });
     return NextResponse.json({ ok: true });
   }
@@ -378,10 +426,8 @@ export async function POST(req: NextRequest) {
   let reply = "";
   let replyMarkup: unknown;
   const replyMeta: Record<string, unknown> = {};
-  const hasMoneyToken = hasExpenseNominal(text);
+  const hasMoneyOrDebt = hasFinanceOrDebtSignal(text);
   const msgTime = msg.date ? new Date(msg.date * 1000) : new Date();
-  const resolvedDate = resolveHealthDate(text, msgTime);
-  const { isoDate: todayWibIso } = getWibParts(msgTime);
 
   if (topic === "finance") {
     reply = "Database Neon belum aktif untuk mencatat transaksi finance.";
@@ -469,23 +515,17 @@ export async function POST(req: NextRequest) {
           autoLogged: Boolean(healthRes.primaryFoodId),
         });
       }
-      if (isNeonConfigured() && hasMoneyToken && (topic === "health" || topic === "general")) {
-        const finDate =
-          resolvedDate.matched && resolvedDate.isoDate !== todayWibIso
-            ? resolvedDate.date
-            : undefined;
-        const fin = await recordFinanceTransaction({
+      if (isNeonConfigured() && hasMoneyOrDebt && (topic === "health" || topic === "general")) {
+        const finWeb = await handleFinanceWebMessage({
           userId,
           text,
-          source: "telegram_crosslog",
-          createdAt: finDate,
+          messageTime: msgTime,
+          skipFoodCrossLog: healthRes.loggedFoodCount > 0,
         });
-        if (fin.ok && fin.transaction) {
-          replyMeta.financeDelta =
-            fin.transaction.type === "income"
-              ? fin.transaction.amount
-              : -fin.transaction.amount;
-          reply += `\nCashflow -Rp ${Math.abs(Number(replyMeta.financeDelta)).toLocaleString("id-ID")} ikut dicatat.`;
+        if (finWeb.replyText) {
+          reply += `\n\n${finWeb.replyText}`;
+          if (finWeb.financeDelta !== 0) replyMeta.financeDelta = finWeb.financeDelta;
+          if (finWeb.debtsLogged.length > 0) replyMeta.debtsLogged = finWeb.debtsLogged;
         }
       }
       if (healthRes.primaryFoodId) {
@@ -496,28 +536,38 @@ export async function POST(req: NextRequest) {
         };
       }
     } else {
-      if (isNeonConfigured() && hasMoneyToken && (topic === "general" || topic === "health")) {
-        const finDate =
-          resolvedDate.matched && resolvedDate.isoDate !== todayWibIso
-            ? resolvedDate.date
-            : undefined;
-        const fin = await recordFinanceTransaction({
+      if (isNeonConfigured() && hasMoneyOrDebt && (topic === "general" || topic === "health")) {
+        const finWeb = await handleFinanceWebMessage({
           userId,
           text,
-          source: "telegram_crosslog",
-          createdAt: finDate,
+          messageTime: msgTime,
         });
-        if (fin.ok && fin.transaction) {
-          replyMeta.financeDelta =
-            fin.transaction.type === "income"
-              ? fin.transaction.amount
-              : -fin.transaction.amount;
+        if (finWeb.replyText) {
+          reply = finWeb.replyText;
+          if (finWeb.financeDelta !== 0) replyMeta.financeDelta = finWeb.financeDelta;
+          if (finWeb.debtsLogged.length > 0) replyMeta.debtsLogged = finWeb.debtsLogged;
+          if (finWeb.crossLoggedFoods[0]) {
+            const f = finWeb.crossLoggedFoods[0];
+            Object.assign(replyMeta, {
+              title: f.title,
+              calories: f.calories,
+              proteinG: f.proteinG,
+              carbsG: f.carbsG,
+              fatG: f.fatG,
+              fiberG: f.fiberG,
+              foodId: f.id,
+              tkpiGrounded: true,
+              autoLogged: true,
+            });
+          }
         }
       }
-      const ai = await generateCielText({
-        prompt: `[Telegram #${topic}] ${text || "User mengirim pesan ke Ciel"}`,
-      });
-      reply = ai.text;
+      if (!reply) {
+        const ai = await generateCielText({
+          prompt: `[Telegram #${topic}] ${text || "User mengirim pesan ke Ciel"}`,
+        });
+        reply = ai.text;
+      }
     }
   }
 

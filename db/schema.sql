@@ -198,6 +198,24 @@ CREATE TABLE IF NOT EXISTS life.learning_folders (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS life.focus_sessions (
+  id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  mode TEXT NOT NULL DEFAULT 'focus',
+  planned_min INT NOT NULL DEFAULT 25,
+  actual_min INT NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'completed',
+  linked_type TEXT NOT NULL DEFAULT 'free',
+  linked_id TEXT NOT NULL DEFAULT '',
+  label TEXT NOT NULL DEFAULT '',
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ended_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_life_focus_sessions_user_time
+  ON life.focus_sessions (user_id, ended_at DESC);
+
 -- ============================================================================
 -- SCHEMA: health (Anthropometry, Nutrition, Habits, Smoking, Sleep, Workouts)
 -- ============================================================================

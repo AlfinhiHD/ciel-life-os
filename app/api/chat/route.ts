@@ -2,16 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { DEMO_USER_ID, readSessionFromRequest } from "@/lib/auth";
 import { isNeonConfigured } from "@/lib/db";
 import { generateCielText } from "@/lib/ai/provider";
-import { parseFinanceQuickText } from "@/lib/finance";
+import { DEMO_DASHBOARD_SNAPSHOT } from "@/lib/demo-data";
+import type { DiabloWallet } from "@/lib/finance";
+import { fallbackAnalyzeMessage } from "@/lib/finance-ai";
 import {
   handleFinanceWebMessage,
+  hasFinanceOrDebtSignal,
   isFinanceSlashCommand,
   type CrossLoggedFoodSummary,
+  type LoggedDebtSummary,
 } from "@/lib/finance-bot";
-import {
-  executeHealthChatMessage,
-  resolveHealthDate,
-} from "@/lib/health-chat";
+import { executeHealthChatMessage } from "@/lib/health-chat";
 import {
   insertChatMessage,
   listChatMessages,
@@ -21,10 +22,19 @@ import {
   getTopicThreadMap,
   sendTelegramMessage,
 } from "@/lib/telegram";
-import { getWibParts } from "@/lib/time-theme";
 import type { ChatTopic } from "@/lib/types";
 
 export const maxDuration = 30;
+
+const DEMO_WALLETS: DiabloWallet[] = (
+  DEMO_DASHBOARD_SNAPSHOT.finance.walletsPreview || []
+).map((w) => ({
+  id: w.id,
+  name: w.name,
+  balance: w.balance,
+  role: w.role,
+  locked: w.locked,
+}));
 
 export async function GET(req: NextRequest) {
   const session = readSessionFromRequest(req);
@@ -57,65 +67,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Pesan tidak boleh kosong." }, { status: 400 });
   }
 
-  const isFinanceRoute = topic === "finance" || isFinanceSlashCommand(text);
-  const quickFin = parseFinanceQuickText(text, []);
-  const amountRp = quickFin?.amount || 0;
-  const resolvedDate = resolveHealthDate(text);
-  const { isoDate: todayWibIso } = getWibParts();
+  const isFinanceSlash = isFinanceSlashCommand(text);
+  const shouldRunFinance =
+    !text.startsWith("/rokok") &&
+    !text.startsWith("/rekap") &&
+    (topic === "finance" || hasFinanceOrDebtSignal(text));
 
-  let replyText = "";
-  let telegramReplyText = "";
+  let replyParts: string[] = [];
+  let telegramReplyParts: string[] = [];
   let provider: string = "deterministic";
   let softQuotaWarning: string | undefined;
   let foodId = "";
   let financeDelta = 0;
   let crossLoggedFood: CrossLoggedFoodSummary | null = null;
+  let debtsLogged: LoggedDebtSummary[] = [];
   let healthResult: Awaited<ReturnType<typeof executeHealthChatMessage>> = null;
 
-  if (isFinanceRoute) {
-    if (!isDemo) {
-      const finWeb = await handleFinanceWebMessage({
-        userId,
-        text,
-        messageTime: new Date(),
-      });
-      if (finWeb.replyText) {
-        replyText = finWeb.replyText;
-        telegramReplyText = finWeb.rawTelegramText;
-        financeDelta = finWeb.financeDelta;
-        crossLoggedFood = finWeb.crossLoggedFoods[0] || null;
-        provider = "diablo_finance";
-      } else {
-        const fin = await recordFinanceTransaction({ userId, text, source: "ciel_chat" });
-        if (fin.ok && fin.transaction) {
-          financeDelta =
-            fin.transaction.type === "income"
-              ? fin.transaction.amount
-              : -fin.transaction.amount;
-          replyText = fin.reply;
-        } else {
-          const ai = await generateCielText({
-            prompt: `[Topic: #finance] User berkata: ${text}`,
-            byokGeminiKey: body.byokGeminiKey,
-          });
-          replyText = ai.text;
-          provider = ai.provider;
-          softQuotaWarning = ai.softQuotaWarning;
-        }
-      }
-    } else if (isNeonConfigured()) {
-      const signedPrefix = quickFin?.type === "income" ? "+" : "-";
-      replyText =
-        amountRp > 0
-          ? `Simulasi #finance (Demo): ${signedPrefix}Rp ${amountRp.toLocaleString("id-ID")} · ${quickFin?.item || text} dicatat ke Diablo.`
-          : "Simulasi #finance (Demo): siap catat transaksi, ketik nominal mis. 'kopi 15.540 spay' atau 'kopi 22k pakai ShopeePay'.";
-      financeDelta =
-        amountRp > 0 ? (quickFin?.type === "income" ? amountRp : -amountRp) : 0;
-    } else {
-      replyText =
-        "Database Neon belum aktif. Aktifkan DATABASE_URL atau gunakan Try Live Demo untuk simulasi Finance.";
-    }
-  } else {
+  // 1. Check Health actions/queries (allowHealth inside #finance when logging actions!)
+  if (!isFinanceSlash) {
     healthResult = await executeHealthChatMessage({
       userId,
       text,
@@ -123,25 +92,103 @@ export async function POST(req: NextRequest) {
       isDemo,
       byokGeminiKey: body.byokGeminiKey,
       source: "web",
+      allowFinanceTopic: true,
     });
-
     if (healthResult?.handled) {
-      replyText = healthResult.replyText;
+      replyParts.push(healthResult.replyText);
+      telegramReplyParts.push(healthResult.replyText);
       foodId = healthResult.primaryFoodId || "";
-      if (amountRp > 0 && (topic === "health" || topic === "general")) {
-        replyText += `\nCashflow -Rp ${amountRp.toLocaleString("id-ID")} ikut dicatat.`;
-      }
-    } else {
-      const ai = await generateCielText({
-        prompt: `[Topic: #${topic}] User berkata: ${text}`,
-        byokGeminiKey: body.byokGeminiKey,
-      });
-      replyText = ai.text;
-      provider = ai.provider;
-      softQuotaWarning = ai.softQuotaWarning;
     }
   }
 
+  const hasHealthFood = Boolean(
+    healthResult?.foodMeta || (healthResult?.handled && healthResult.loggedFoodCount > 0)
+  );
+  const hasHealthHandled = Boolean(healthResult?.handled);
+
+  // 2. Run Finance & Utang/Piutang engine whenever topic is #finance or message contains money/debt cues
+  if (shouldRunFinance) {
+    if (!isDemo) {
+      const finWeb = await handleFinanceWebMessage({
+        userId,
+        text,
+        messageTime: new Date(),
+        skipFoodCrossLog: hasHealthFood,
+      });
+      if (finWeb.replyText) {
+        replyParts.push(finWeb.replyText);
+        telegramReplyParts.push(finWeb.rawTelegramText || finWeb.replyText);
+        financeDelta = finWeb.financeDelta;
+        crossLoggedFood = finWeb.crossLoggedFoods[0] || null;
+        debtsLogged = finWeb.debtsLogged;
+        provider = hasHealthHandled ? "multi_domain" : "diablo_finance";
+      } else if (!hasHealthHandled) {
+        const fin = await recordFinanceTransaction({ userId, text, source: "ciel_chat" });
+        if (fin.ok && fin.transaction) {
+          financeDelta =
+            fin.transaction.type === "income"
+              ? fin.transaction.amount
+              : -fin.transaction.amount;
+          replyParts.push(fin.reply);
+          telegramReplyParts.push(fin.reply);
+        }
+      }
+    } else if (isNeonConfigured()) {
+      const analysis = fallbackAnalyzeMessage(text, { wallets: DEMO_WALLETS }, [], new Date());
+      const demoFinLines: string[] = [];
+      for (const tx of analysis.transactions) {
+        const signed = tx.type === "income" ? tx.amount : -tx.amount;
+        financeDelta += signed;
+        const wLabel = tx.walletName || tx.walletId || "Pilih dompet";
+        demoFinLines.push(
+          `• ${tx.type === "income" ? "+" : "-"}Rp ${tx.amount.toLocaleString("id-ID")} · ${tx.item} (${tx.category} · ${tx.intent} · ${wLabel})`
+        );
+      }
+      for (const d of analysis.debtUpdates) {
+        if (d.op === "add" && d.type === "piutang" && d.amount && d.walletId) {
+          financeDelta -= d.amount;
+        }
+        debtsLogged.push({
+          type: d.type,
+          person: d.person,
+          amount: d.amount,
+          note: d.note || "",
+          walletId: d.walletId || undefined,
+        });
+        const wObj = DEMO_WALLETS.find((w) => w.id === d.walletId);
+        demoFinLines.push(
+          `• ${d.type === "piutang" ? "Piutang" : "Utang"} ${d.person}: ${d.amount ? `Rp ${d.amount.toLocaleString("id-ID")}` : "?"}${d.note ? ` (${d.note})` : ""}${wObj ? ` · potong ${wObj.name}` : ""}`
+        );
+      }
+      if (demoFinLines.length > 0) {
+        replyParts.push(`Simulasi #finance (Demo):\n${demoFinLines.join("\n")}`);
+        provider = hasHealthHandled ? "multi_domain" : "diablo_finance";
+      } else if (!hasHealthHandled && topic === "finance") {
+        replyParts.push(
+          "Simulasi #finance (Demo): siap catat transaksi, ketik nominal mis. 'kopi 15.540 spay' atau 'kopi 22k pakai ShopeePay'."
+        );
+      }
+    } else if (!hasHealthHandled) {
+      replyParts.push(
+        "Database Neon belum aktif. Aktifkan DATABASE_URL atau gunakan Try Live Demo untuk simulasi Finance."
+      );
+    }
+  }
+
+  // 3. Conversational AI fallback only when neither Health nor Finance/Debt produced a response
+  if (replyParts.length === 0) {
+    const ai = await generateCielText({
+      prompt: `[Topic: #${topic}] User berkata: ${text}`,
+      byokGeminiKey: body.byokGeminiKey,
+    });
+    replyParts.push(ai.text);
+    telegramReplyParts.push(ai.text);
+    provider = ai.provider;
+    softQuotaWarning = ai.softQuotaWarning;
+  }
+
+  const replyText = replyParts.join("\n\n").trim();
+  const telegramReplyText = telegramReplyParts.join("\n\n").trim();
   const healthFood = healthResult?.foodMeta;
   const isHealthLogged = Boolean(healthResult?.handled && healthResult.loggedCount > 0);
 
@@ -167,9 +214,8 @@ export async function POST(req: NextRequest) {
             tkpiGrounded: true,
           }
         : {}),
-      ...(financeDelta !== 0 || (!isFinanceRoute && amountRp > 0 && (topic === "health" || topic === "general"))
-        ? { financeDelta: financeDelta || -amountRp }
-        : {}),
+      ...(financeDelta !== 0 ? { financeDelta } : {}),
+      ...(debtsLogged.length > 0 ? { debtsLogged } : {}),
     };
     return NextResponse.json({
       isDemo: true,
@@ -202,25 +248,6 @@ export async function POST(req: NextRequest) {
     body: text,
     telegramFileId: body.telegramFileId,
   });
-
-  if (amountRp > 0 && !isFinanceRoute && (topic === "health" || topic === "general")) {
-    const finDate =
-      resolvedDate.matched && resolvedDate.isoDate !== todayWibIso
-        ? resolvedDate.date
-        : undefined;
-    const fin = await recordFinanceTransaction({
-      userId,
-      text,
-      source: "ciel_crosslog",
-      createdAt: finDate,
-    });
-    if (fin.ok && fin.transaction) {
-      financeDelta =
-        fin.transaction.type === "income"
-          ? fin.transaction.amount
-          : -fin.transaction.amount;
-    }
-  }
 
   const metadata: Record<string, unknown> = {
     provider,
@@ -258,6 +285,7 @@ export async function POST(req: NextRequest) {
           }
         : {}),
     ...(financeDelta !== 0 ? { financeDelta } : {}),
+    ...(debtsLogged.length > 0 ? { debtsLogged } : {}),
   };
 
   const cielMsg = await insertChatMessage({
@@ -273,8 +301,8 @@ export async function POST(req: NextRequest) {
   const hqGroupId = (process.env.TELEGRAM_HQ_GROUP_ID || "").trim();
   const threadMap = getTopicThreadMap();
   if (hqGroupId) {
-    const mirrorThread = isFinanceRoute ? threadMap.finance : threadMap[topic];
-    if (isFinanceRoute && telegramReplyText) {
+    const mirrorThread = shouldRunFinance && topic === "finance" ? threadMap.finance : threadMap[topic];
+    if (shouldRunFinance && telegramReplyText) {
       await sendTelegramMessage({
         chatId: hqGroupId,
         messageThreadId: mirrorThread,

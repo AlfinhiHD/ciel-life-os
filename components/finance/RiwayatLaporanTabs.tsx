@@ -12,6 +12,7 @@ import {
   Clock,
   Coffee,
   Download,
+  Loader2,
   PieChart,
   Plus,
   Printer,
@@ -23,6 +24,8 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react";
+import { MimikyuDatePicker } from "../MimikyuDatePicker";
+import { MimikyuTimePicker } from "../MimikyuTimePicker";
 import { IntentDonut } from "../PaceRing";
 import { ScrollTabs } from "../ScrollTabs";
 import { FinanceModal, formatRp, getIntentBadgeClass, RoutineIcon } from "./FinanceUi";
@@ -55,7 +58,7 @@ interface RiwayatTabProps {
   onToggleIntent: (txId: string) => void;
   onChangeWallet: (txId: string, walletId: string) => void;
   onDeleteTx: (txId: string) => void;
-  onMoveDate?: (txId: string, date: string, time: string) => void;
+  onMoveDate?: (txId: string, date: string, time: string) => Promise<boolean> | void;
 }
 
 export function RiwayatTab({
@@ -78,7 +81,11 @@ export function RiwayatTab({
   const [moveTargetTx, setMoveTargetTx] = useState<DiabloTransaction | null>(null);
   const [moveDate, setMoveDate] = useState("");
   const [moveTime, setMoveTime] = useState("12:00");
+  const [movingDate, setMovingDate] = useState(false);
   const refNow = useMemo(() => new Date(ov.referenceIso), [ov.referenceIso]);
+  const isMovingDate = Boolean(
+    moveTargetTx && (movingDate || busyTxId === `move_${moveTargetTx.id}`)
+  );
 
   function openMoveModal(tx: DiabloTransaction) {
     const p = toWibParts(tx.createdAt || refNow);
@@ -97,11 +104,18 @@ export function RiwayatTab({
     );
   }
 
-  function handleMoveSubmit(e: React.FormEvent) {
+  async function handleMoveSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!moveTargetTx || !moveDate) return;
-    onMoveDate?.(moveTargetTx.id, moveDate, moveTime || "12:00");
-    setMoveTargetTx(null);
+    if (!moveTargetTx || !moveDate || isMovingDate) return;
+    setMovingDate(true);
+    try {
+      const ok = await onMoveDate?.(moveTargetTx.id, moveDate, moveTime || "12:00");
+      if (ok !== false) {
+        setMoveTargetTx(null);
+      }
+    } finally {
+      setMovingDate(false);
+    }
   }
 
   const periods = ov.periods || [];
@@ -464,11 +478,14 @@ export function RiwayatTab({
                 <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] overflow-hidden">
                   {items.map((tx) => {
                     const isIncome = tx.type === "income";
-                    const busy = busyTxId === tx.id;
+                    const isMovingRow = busyTxId === `move_${tx.id}`;
+                    const busy = busyTxId === tx.id || isMovingRow;
                     return (
                       <div
                         key={tx.id}
-                        className="p-3 sm:px-4 flex items-center justify-between gap-3 text-xs hover:bg-[var(--inset)] transition-colors"
+                        className={`p-3 sm:px-4 flex items-center justify-between gap-3 text-xs hover:bg-[var(--inset)] transition-colors ${
+                          busy ? "opacity-65" : ""
+                        }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <button
@@ -546,7 +563,11 @@ export function RiwayatTab({
                               aria-label="Pindah tanggal & jam"
                               className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--amber)] hover:bg-[var(--amber-tint)] disabled:opacity-50 cursor-pointer"
                             >
-                              <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
+                              {isMovingRow ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--amber)]" aria-hidden="true" />
+                              ) : (
+                                <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
+                              )}
                             </button>
                           )}
                           <button
@@ -572,7 +593,9 @@ export function RiwayatTab({
 
       <FinanceModal
         isOpen={Boolean(moveTargetTx)}
-        onClose={() => setMoveTargetTx(null)}
+        onClose={() => {
+          if (!isMovingDate) setMoveTargetTx(null);
+        }}
         title="Pindah Tanggal & Jam"
         subtitle={
           moveTargetTx
@@ -590,15 +613,16 @@ export function RiwayatTab({
               <button
                 key={p.label}
                 type="button"
+                disabled={isMovingDate}
                 onClick={() => applyQuickOffsetDays(p.days)}
-                className="px-2.5 py-1 rounded-lg bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--amber-border)] cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-[var(--inset)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--amber-border)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {p.label}
               </button>
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label
                 htmlFor="ciel-move-tx-date"
@@ -606,13 +630,14 @@ export function RiwayatTab({
               >
                 Tanggal (WIB)
               </label>
-              <input
+              <MimikyuDatePicker
                 id="ciel-move-tx-date"
-                type="date"
-                required
                 value={moveDate}
-                onChange={(e) => setMoveDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--inset)] border border-[var(--border-default)] text-xs text-[var(--text-primary)] font-mono focus:outline-none focus:border-[var(--amber)]"
+                onChange={setMoveDate}
+                presetMode="past"
+                clearable={false}
+                fullWidth
+                disabled={isMovingDate}
               />
             </div>
             <div>
@@ -622,13 +647,13 @@ export function RiwayatTab({
               >
                 Jam (WIB)
               </label>
-              <input
+              <MimikyuTimePicker
                 id="ciel-move-tx-time"
-                type="time"
-                required
                 value={moveTime}
-                onChange={(e) => setMoveTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--inset)] border border-[var(--border-default)] text-xs text-[var(--text-primary)] font-mono focus:outline-none focus:border-[var(--amber)]"
+                onChange={setMoveTime}
+                presetMode="general"
+                fullWidth
+                disabled={isMovingDate}
               />
             </div>
           </div>
@@ -636,17 +661,25 @@ export function RiwayatTab({
           <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button"
+              disabled={isMovingDate}
               onClick={() => setMoveTargetTx(null)}
-              className="px-3.5 py-1.5 rounded-xl bg-[var(--inset)] border border-[var(--border-default)] text-xs font-medium text-[var(--text-secondary)] cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-[var(--inset)] border border-[var(--border-default)] text-xs font-medium text-[var(--text-secondary)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
-              disabled={!moveTargetTx || busyTxId === `move_${moveTargetTx?.id}`}
-              className="px-4 py-1.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-60"
+              disabled={!moveTargetTx || !moveDate || isMovingDate}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[var(--amber)] text-[var(--amber-ink)] text-xs font-bold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Simpan Waktu
+              {isMovingDate ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  <span>Memindahkan...</span>
+                </>
+              ) : (
+                "Simpan Waktu"
+              )}
             </button>
           </div>
         </form>

@@ -26,9 +26,9 @@ const SKILLS_KAMUS_MD = `
 hadiah, kado, hampers, bunga, buket, anniv, anniversary, ultah, traktir pacar, buat cewe, buat cewek, buat pacar, buat doi, buat ayang | Belanja & Barang | GIFT
 laptop, hp, handphone, gadget, keyboard, mouse, monitor, headset, earphone, tws, charger, powerbank, ssd, flashdisk, sepatu, jaket, tas, dompet, jam tangan, meja, kursi, rak, helm, alat, tools | Belanja & Barang | ASSET
 starbucks, mixue, kopi, kopi susu, boba, es teh, es kopi, latte, americano, matcha, janji jiwa, kenangan, kopi kenangan, fore, tomoro, point coffee, chatime, haus, tuku | Jajan & Kopi | WANT
-rokok, vape, liquid, pods, cartridge, sampoerna, marlboro, gudang garam, surya, esse, camel, dunhill | Jajan & Kopi | WANT
+rokok, vape, liquid, pods, cartridge, sampoerna, marlboro, marlong, marlboro long, gudang garam, surya, esse, camel, dunhill | Jajan & Kopi | WANT
 snack, jajan, cemilan, camilan, sosis, springles, pringles, chitato, coklat, permen, gorengan, martabak, terang bulan, es krim, kue, roti, donat, croffle, piscok, tahu bulat, cilok, cireng, cimol, seblak, dimsum, takoyaki, indomaret, indomart, alfamart, alfamidi, lawson, familymart, circle k | Jajan & Kopi | WANT
-makan, makan siang, makan malam, makan malem, makan pagi, maksi, sarapan, nasi, nasi padang, padang, nasi goreng, nasgor, ayam, sayur, warteg, bakmi, mie, mie ayam, mie gacoan, gacoan, ramen, udon, soto, rawon, sop, bakso, penyetan, pecel, pecel lele, briyani, sushi, marugame, pizza, burger, geprek, lalapan, katsu, seafood, sate, rendang, gado-gado, ketoprak, bubur, batagor, siomay, pempek, solaria, hokben, mcd, kfc, richeese, warung, katering, lunch, dinner | Makan Pokok | NEED
+makan, makan siang, makan malam, makan malem, makan pagi, maksi, sarapan, nasi, nasi padang, padang, nasi goreng, nasgor, ayam, sayur, warteg, bakmi, bakmie, mie, mie ayam, mie gacoan, gacoan, ramen, udon, soto, rawon, sop, bakso, penyetan, pecel, pecel lele, briyani, sushi, marugame, pizza, burger, geprek, lalapan, katsu, seafood, sate, rendang, gado-gado, ketoprak, bubur, batagor, siomay, pempek, solaria, hokben, mcd, kfc, richeese, warung, katering, lunch, dinner, kerupuk, krupuk, kulit | Makan Pokok | NEED
 galon, aqua, beras, telur, minyak, gula, garam, kecap, sambal, indomie, sabun, sampo, odol, pasta gigi, sikat gigi, deodorant, skincare, tisu, deterjen, pewangi, obat, vitamin, apotek, klinik, dokter | Makan Pokok | NEED
 bensin, pertamax, pertalite, shell, pertamina, gojek, goride, gocar, grab, grabjek, grabcar, maxim, indrive, toll, tol, parkir, kereta, krl, mrt, lrt, transjakarta, busway, damri, travel, ojek, taksi, bluebird, e-toll, etoll, flazz, brizzi, emoney, tambal ban, angin, oli, servis motor | Transport | NEED
 listrik, token, pln, wifi, indihome, biznet, kos, kosan, kontrakan, pulsa, paket data, kuota, telkomsel, byu, xl, indosat, tri, smartfren, bpjs, air pdam, pdam, cicilan, pajak, iuran, laundry, cukur, potong rambut, barbershop | Tagihan | NEED
@@ -375,7 +375,7 @@ export function cleanItemName(str: string): string {
   s = s.replace(/\s+makan$/i, (m, offset: number, whole: string) =>
     offset > 0 && /\S/.test(whole.slice(0, offset)) ? "" : m
   );
-  s = s.replace(/\s+(?:aja|itu|dong|nih|deh|ya|tuh|pake|pakai|dari|via|masuk|ke|spay|shopeepay|shoppepay|spaylater|paylater|spl)$/gi, "");
+  s = s.replace(/\s+(?:aja|itu|dong|nih|deh|ya|tuh|pake|pakai|dari|via|masuk|ke|semua|semuanya|spay|shopeepay|shoppepay|spaylater|paylater|spl)$/gi, "");
   s = cleanPunctuation(s);
 
   if (/^(?:siang|maksi)$/i.test(s)) return "makan siang";
@@ -662,6 +662,27 @@ export function detectAllExplicitWalletIds(
   }
 
   return found;
+}
+
+export function hasSharedAllWalletCue(text: string): boolean {
+  const s = String(text || "");
+  const wPat =
+    "(?:bni|wondr|wonder|cash|tunai|shopeepay|shoppepay|spay|spaylater|paylater|spl|(?:bank\\s+)?(?:saqu|saku)(?:\\s*(?:utama|wishlist|booster|kos))?|dana|gotrade)";
+  return (
+    new RegExp(`\\bsemua(?:nya)?\\s+(?:pake|pakai|via|dari|dr|masuk(?:\\s+ke)?|ke)?\\s*${wPat}\\b`, "i").test(s) ||
+    new RegExp(`\\b(?:pake|pakai|via|dari|dr|masuk(?:\\s+ke)?|ke)\\s+${wPat}\\s+semua(?:nya)?\\b`, "i").test(s) ||
+    new RegExp(`\\b${wPat}\\s+semua(?:nya)?\\b`, "i").test(s)
+  );
+}
+
+function stripNonFinancialHealthClauses(text: string): string {
+  return String(text || "")
+    .replace(
+      /(?:\b(?:dan|terus|trs|lalu|kemudian|sama)\s+)?(?:\b(?:kemarin|kemaren|semalam|semalem|tadi(?:\s+(?:pagi|siang|sore|malem|malam))?|hari\s+ini)\s+)?(?:\b(?:aku|gue|gw|saya)\s+)?(?:habis|abis|ngerokok|merokok|udud|udut|sebat)\s+\d{1,2}\s*(?:batang|btg)(?:\s+rokok)?\b/gi,
+      " "
+    )
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function detectExplicitWalletId(
@@ -1224,15 +1245,17 @@ function parseSingleTransaction(
   }
 
   const isIncome = Boolean(contextHint.forceIncome || isLikelyIncomeText(chunk));
-  const chunkNoAmount = chunk
+  const chunkNoAmount = stripNonFinancialHealthClauses(chunk)
     .replace(/(?:rp\.?\s*)?\b\d{1,3}(?:[.,]\d{3})+\b/gi, "")
-    .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(k|rb|ribu|jt|juta)?/gi, "")
+    .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta)\b/gi, "")
+    .replace(/(?:rp\.?\s*)\d+(?:[.,]\d+)?/gi, "")
+    .replace(/\b\d{4,9}\b/g, "")
     .replace(
       /\b(?:setengah\s+juta|stengah\s+juta|stgh\s+jt|stgh\s+juta|sejuta|satu\s+juta|gocap|noban|ceban|goceng|seceng|seribu|gopek)\b/gi,
       ""
     )
     .replace(/[-*•]/g, " ")
-    .replace(/\b(aku|hari|ini|udah|itu|aja|lagi|dan|lalu|terus|sama|juga)\b/gi, "")
+    .replace(/\b(aku|hari|ini|udah|itu|aja|lagi|dan|lalu|terus|sama|juga|semua|semuanya)\b/gi, "")
     .replace(
       /\b(qris|gopay|ovo|shopeepay|shoppepay|spay|dana|bca|mandiri|bni|wondr|wonder|bank\s*saqu|saqu\s*booster|saku\s*booster|saqu\s*wishlist|saku\s*wishlist|pos\s*wishlist|saqu\s*utama|saku\s*utama|saqu\s*kos|pos\s*kos|saku\s*kos|saqu|saku|booster|gotrade|transfer|cash|tunai|spaylater|paylater|spl)\b/gi,
       ""
@@ -1280,9 +1303,18 @@ function parseSingleTransaction(
   };
 }
 
-function fallbackExpenseParser(text: string, referenceDate = new Date(), wallets: DiabloWallet[] = []): ParsedFinanceTx[] {
-  const normalizedText = normalizeSlangNominals(text);
-  const { date: targetDate, timeKnown: baseTimeKnown } = parseNaturalDate(normalizedText, referenceDate);
+function fallbackExpenseParser(
+  text: string,
+  referenceDate = new Date(),
+  wallets: DiabloWallet[] = [],
+  opts: { overrideWalletId?: string; overrideTimeKnown?: boolean; parseDateRef?: Date } = {}
+): ParsedFinanceTx[] {
+  const normalizedText = normalizeSlangNominals(stripNonFinancialHealthClauses(text));
+  const parsedDate = parseNaturalDate(normalizedText, opts.parseDateRef || referenceDate);
+  const targetDate = parsedDate.matchedText ? parsedDate.date : referenceDate;
+  const baseTimeKnown = parsedDate.matchedText
+    ? parsedDate.timeKnown
+    : (opts.overrideTimeKnown ?? parsedDate.timeKnown);
   const maskedText = normalizedText
     .replace(/(?:^|\n)\s*\d{1,2}[.)]\s+/g, (m) => " ".repeat(m.length))
     .replace(/(?:tanggal|tgl)\s*\d{1,2}/gi, (m) => " ".repeat(m.length))
@@ -1294,7 +1326,10 @@ function fallbackExpenseParser(text: string, referenceDate = new Date(), wallets
   const isGift = hasGiftContext(normalizedText);
   const payment = detectPaymentMethod(normalizedText);
   const forceIncome = isLikelyIncomeText(normalizedText);
-  const globalWalletId = detectExplicitWalletId(normalizedText, wallets, { role: forceIncome ? "any" : "source" });
+  const globalWalletId =
+    detectExplicitWalletId(normalizedText, wallets, { role: forceIncome ? "any" : "source" }) ||
+    opts.overrideWalletId ||
+    "";
 
   const regex =
     /(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(k|rb|ribu|jt|juta)\b|(?:rp\.?\s*)(\d{1,3}(?:[.,]\d{3})+|\d{3,})|\b(\d{1,3}(?:\.\d{3})+)\b|\b(\d{4,9})\b/gi;
@@ -1333,7 +1368,7 @@ function fallbackExpenseParser(text: string, referenceDate = new Date(), wallets
     const nextStart = matches[i + 1] ? matches[i + 1].start : normalizedText.length;
     const afterSlice = normalizedText.slice(matches[i].end, nextStart);
     const trailingMod = afterSlice.match(
-      /^\s*(?:(?:qris|gopay|ovo|dana|shopeepay|shoppepay|spay|cash|tunai|transfer|tf|bca|mandiri|bni|wondr|wonder|bank\s*saqu|saqu\s*booster|saku\s*booster|saqu\s*wishlist|saku\s*wishlist|pos\s*wishlist|saqu\s*utama|saku\s*utama|saqu\s*kos|pos\s*kos|saku\s*kos|saqu|saku|booster|bri|spaylater|paylater|spl|pagi|siang|sore|malem|malam|subuh|(?:jam|pukul)\s*\d{1,2}(?:[.:]\d{2})?(?:\s*(?:pagi|siang|sore|malem|malam|subuh))?|\b(?:[01]?\d|2[0-3])[.:][0-5]\d(?:\s*(?:wib|wita|wit))?)\b[\s,;.•*-]*)+/i
+      /^\s*(?:(?:qris|gopay|ovo|dana|shopeepay|shoppepay|spay|cash|tunai|transfer|tf|bca|mandiri|bni|wondr|wonder|bank\s*saqu|saqu\s*booster|saku\s*booster|saqu\s*wishlist|saku\s*wishlist|pos\s*wishlist|saqu\s*utama|saku\s*utama|saqu\s*kos|pos\s*kos|saku\s*kos|saqu|saku|booster|bri|spaylater|paylater|spl|semua|semuanya|pagi|siang|sore|malem|malam|subuh|(?:jam|pukul)\s*\d{1,2}(?:[.:]\d{2})?(?:\s*(?:pagi|siang|sore|malem|malam|subuh))?|\b(?:[01]?\d|2[0-3])[.:][0-5]\d(?:\s*(?:wib|wita|wit))?)\b[\s,;.•*-]*)+/i
     );
     const chunkEnd = matches[i].end + (trailingMod ? trailingMod[0].length : 0);
     const chunk = normalizedText.slice(prevEnd, chunkEnd);
@@ -1369,11 +1404,8 @@ function normalizeParsedTransactions(
   const globalSourceWalletId = detectExplicitWalletId(scanText, wallets, { role: "source" });
   const globalAnyWalletId = detectExplicitWalletId(scanText, wallets);
   const allExplicitWallets = detectAllExplicitWalletIds(scanText, wallets, { role: "any" });
-  const hasSharedAllWalletCue =
-    /\b(?:semua(?:nya)?)\s+(?:pake|pakai|via|dari|dr|masuk(?:\s+ke)?|ke)?\s*(?:bni|wondr|wonder|cash|tunai|shopeepay|shoppepay|spay|spaylater|paylater|spl|(?:bank\s+)?(?:saqu|saku)(?:\s*(?:utama|wishlist|booster|kos))?|dana|gotrade)\b/i.test(
-      scanText
-    );
-  const hasMultiWallets = allExplicitWallets.length > 1 && !hasSharedAllWalletCue;
+  const hasSharedAllCue = hasSharedAllWalletCue(scanText);
+  const hasMultiWallets = allExplicitWallets.length > 1 && !hasSharedAllCue;
 
   return (items || [])
     .filter((it) => Number(it.amount) > 0)
@@ -1793,7 +1825,8 @@ function parseLocalDebtPhrase(
   line: string,
   wallets: DiabloWallet[] = [],
   baseDate = new Date(),
-  baseTimeKnown = true
+  baseTimeKnown = true,
+  fallbackWalletId = ""
 ): { debt: DebtUpdateOp; userTx: ParsedFinanceTx | null } | null {
   const raw = String(line || "").trim();
   if (!raw) return null;
@@ -1802,11 +1835,15 @@ function parseLocalDebtPhrase(
   const parenStr = parenMatch ? parenMatch[1].trim() : "";
   const outerStr = parenMatch ? raw.replace(/\([^)]+\)/g, " ").replace(/\s+/g, " ").trim() : raw;
 
+  const friendWithNoteMatch = raw.match(
+    /\b([a-zA-Z][a-zA-Z]{1,24})\s+(?:utang|hutang)(?:\s+ke)?\s+(?:aku|gue|gw|saya|ku)\s+([a-zA-Z][a-zA-Z\s]{0,30}?)\s+((?:rp\.?\s*)?[\d.,]+\s*(?:jt|juta|rb|ribu|k)?)(?=\s|$|[,.;!?])/i
+  );
   const friendMatch =
     raw.match(/\b((?:rp\.?\s*)?[\d.,]+\s*(?:jt|juta|rb|ribu|k)?)\s+([a-zA-Z][a-zA-Z]{1,24})\s+(?:utang|hutang)(?:\s+ke)?\s+(?:aku|gue|gw|saya|ku)\b/i) ||
+    friendWithNoteMatch ||
     raw.match(/\b([a-zA-Z][a-zA-Z]{1,24})\s+(?:utang|hutang)(?:\s+ke)?\s+(?:aku|gue|gw|saya|ku)\b(?:\s*(?:rp\.?\s*)?([\d.,]+\s*(?:jt|juta|rb|ribu|k)?))?/i) ||
     raw.match(/\b([a-zA-Z][a-zA-Z]{1,24})\s+piutang\b(?:\s+([a-zA-Z\s]{1,30}?))?\s+((?:rp\.?\s*)?[\d.,]+\s*(?:jt|juta|rb|ribu|k)?)\b/i) ||
-    raw.match(/\b(?:minjemin|pinjemin|pinjamin|minjamin|talangin|nalangin)\s+([a-zA-Z][a-zA-Z]{1,24})\b(?:\s*(?:rp\.?\s*)?([\d.,]+\s*(?:jt|juta|rb|ribu|k)?))?/i);
+    raw.match(/\b(?:bayarin|minjemin|pinjemin|pinjamin|minjamin|talangin|nalangin)\s+([a-zA-Z][a-zA-Z]{1,24})\b(?:\s*(?:rp\.?\s*)?([\d.,]+\s*(?:jt|juta|rb|ribu|k)?))?/i);
 
   let person = "";
   let friendAmt = 0;
@@ -1817,6 +1854,10 @@ function parseLocalDebtPhrase(
     if (/^\d/.test(friendMatch[1])) {
       friendAmt = parseAmount(friendMatch[1]);
       person = friendMatch[2];
+    } else if (friendMatch === friendWithNoteMatch) {
+      person = friendMatch[1];
+      piutangExtraNote = cleanPunctuation(friendMatch[2] || "");
+      friendAmt = parseAmount(friendMatch[3]);
     } else if (/\bpiutang\b/i.test(friendMatch[0]) && friendMatch.length >= 4) {
       person = friendMatch[1];
       piutangExtraNote = cleanPunctuation(friendMatch[2] || "");
@@ -1871,7 +1912,7 @@ function parseLocalDebtPhrase(
   }
 
   const capPerson = capitalizePerson(person);
-  const walletId = detectExplicitWalletId(raw, wallets, { role: "source" });
+  const walletId = detectExplicitWalletId(raw, wallets, { role: "source" }) || fallbackWalletId || "";
   const walletObj = wallets.find((w) => w.id === walletId);
   const strippedWithoutFriend = matchedFriendFragment ? raw.replace(matchedFriendFragment, " ") : raw;
 
@@ -2087,7 +2128,7 @@ export function fallbackAnalyzeMessage(
   const sectioned = parseSectionedLines(rawText);
   const hasSectionHeaders = sectioned.some((e) => e.isDayHeader || e.isBalanceHeader);
   const hasCasualDebtCreationCue =
-    /\b(?:utang\s+(?:ke\s+)?(?:aku|gue|gw|saya|ku)|(?:aku|gue|gw|saya)\s+(?:ada\s+)?(?:utang|hutang)|(?:itu|jadi)\s+(?:utang|hutang)\s+ke|dibayarin|ditalangin|minjemin|talangin|nalangin|bagi\s+dua)\b/i.test(
+    /\b(?:utang\s+(?:ke\s+)?(?:aku|gue|gw|saya|ku)|(?:aku|gue|gw|saya)\s+(?:ada\s+)?(?:utang|hutang)|(?:itu|jadi)\s+(?:utang|hutang)\s+ke|dibayarin|ditalangin|bayarin|minjemin|pinjemin|talangin|nalangin|bagi\s+dua)\b/i.test(
       lower
     );
   const nonEmptyLineCount = rawText.split(/\r?\n/).filter((l) => l.trim()).length;
@@ -2138,6 +2179,14 @@ export function fallbackAnalyzeMessage(
     const compoundTxs: ParsedFinanceTx[] = [];
     const compoundTransfers: ParsedTransferOp[] = [];
     const compoundDebts: DebtUpdateOp[] = [];
+    const allExplicitMsgWallets = detectAllExplicitWalletIds(rawText, wallets, { role: "source" });
+    const sharedWalletId =
+      hasSharedAllWalletCue(rawText) || allExplicitMsgWallets.length === 1
+        ? detectExplicitWalletId(rawText, wallets, { role: "source" })
+        : "";
+    let inheritedDate: Date = referenceDate;
+    let inheritedTimeKnown = true;
+    let hasInheritedDate = false;
 
     for (const entry of sectioned) {
       if (entry.inBalanceSection) continue;
@@ -2146,25 +2195,64 @@ export function fallbackAnalyzeMessage(
       const dateInfo = entry.sectionDateText
         ? parseNaturalDate(entry.sectionDateText, referenceDate)
         : parseNaturalDate(content, referenceDate);
-      const lineDate = dateInfo.matchedText ? dateInfo.date : referenceDate;
-      const lineTimeKnown = dateInfo.matchedText ? (isSameWibDay(lineDate, referenceDate) ? true : dateInfo.timeKnown) : true;
+      if (dateInfo.matchedText) {
+        inheritedDate = dateInfo.date;
+        inheritedTimeKnown = isSameWibDay(dateInfo.date, referenceDate) ? true : dateInfo.timeKnown;
+        hasInheritedDate = true;
+      }
+      const lineDate = dateInfo.matchedText
+        ? dateInfo.date
+        : hasInheritedDate
+          ? inheritedDate
+          : referenceDate;
+      const lineTimeKnown = dateInfo.matchedText
+        ? (isSameWibDay(lineDate, referenceDate) ? true : dateInfo.timeKnown)
+        : hasInheritedDate
+          ? inheritedTimeKnown
+          : true;
 
       const { transfers: lineTransfers, remainingText: afterTr } = parseLocalTransfersAndRemaining(content, wallets);
       if (lineTransfers.length > 0) compoundTransfers.push(...lineTransfers);
       const restContent = lineTransfers.length > 0 ? afterTr : content;
       if (!restContent || !/\d/.test(restContent)) continue;
 
-      const debtRes = parseLocalDebtPhrase(restContent, wallets, lineDate, lineTimeKnown);
-      if (debtRes) {
-        if (debtRes.userTx) compoundTxs.push(debtRes.userTx);
-        if (debtRes.debt) compoundDebts.push(debtRes.debt);
-        continue;
-      }
+      const rawSubs = restContent.includes(",") || restContent.includes(";")
+        ? restContent.split(/[,;]+/).map((c) => c.trim()).filter(Boolean)
+        : [restContent];
+      const subHasDebtCue =
+        rawSubs.length > 1 &&
+        rawSubs.some((sc) =>
+          /\b(?:utang|hutang|piutang|bayarin|talangin|nalangin|minjemin|pinjemin|dibayarin|ditalangin|bagi\s+dua)\b/i.test(sc)
+        );
+      const clausesToProcess = subHasDebtCue ? rawSubs : [restContent];
 
-      const lineTxs = fallbackExpenseParser(restContent, lineDate, wallets);
-      for (const tx of lineTxs) {
-        const txWibSame = isSameWibDay(tx.createdAt, referenceDate);
-        compoundTxs.push({ ...tx, timeKnown: txWibSame ? true : hasTimeHint(restContent) || lineTimeKnown });
+      for (const subClause of clausesToProcess) {
+        if (!subClause || !/\d/.test(subClause)) continue;
+        const debtRes = parseLocalDebtPhrase(
+          subClause,
+          wallets,
+          lineDate,
+          lineTimeKnown,
+          sharedWalletId
+        );
+        if (debtRes) {
+          if (debtRes.userTx) compoundTxs.push(debtRes.userTx);
+          if (debtRes.debt) compoundDebts.push(debtRes.debt);
+          continue;
+        }
+
+        const lineTxs = fallbackExpenseParser(subClause, lineDate, wallets, {
+          overrideWalletId: sharedWalletId,
+          overrideTimeKnown: lineTimeKnown,
+          parseDateRef: referenceDate,
+        });
+        for (const tx of lineTxs) {
+          const txWibSame = isSameWibDay(tx.createdAt, referenceDate);
+          compoundTxs.push({
+            ...tx,
+            timeKnown: txWibSame ? true : hasTimeHint(subClause) || lineTimeKnown,
+          });
+        }
       }
     }
 
@@ -2406,7 +2494,11 @@ Kembalikan 1 JSON valid (TANPA markdown fence):
 }
 ATURAN:
 - Untuk walletId/fromWalletId/toWalletId: isi HANYA jika disebut eksplisit di pesan user. Jika tidak disebut, WAJIB isi "".
+- Untuk frasa "pake <dompet> semua" / "semua pake <dompet>", terapkan walletId tersebut ke SEMUA transactions dan debtUpdates (piutang) yang relevan.
+- Untuk talangan/bayarin orang lain (mis. "bayarin andani ... alias andani utang aku bakmie 18k"): masukkan HANYA ke "debtUpdates" (op="add", type="piutang", walletId=dompet bayar), JANGAN duplikasi nominal tersebut ke "transactions" agar saldo tidak terpotong dua kali.
 - Untuk split bill / patungan: porsi user ke "transactions", porsi teman ke "debtUpdates" (op="add", type="piutang", walletId=dompet bayar).
+- Abaikan catatan health non-finansial (mis. "habis 4 batang rokok", "tidur jam 23", "lari 5 km") saat menamai item transaksi.
+- Wariskan konteks tanggal/waktu (mis. "kemarin malem") ke baris berikutnya kecuali baris tersebut menyebut tanggal/waktu berbeda.
 - Jika pesan membayar Tagihan Tetap -> action="BILL_PAID".
 - Jika pesan ambigu tanpa kata kerja/tujuan -> action="CLARIFY".`;
 
@@ -2468,15 +2560,13 @@ ATURAN:
 
       const validWalletIds = new Set(wallets.map((w) => w.id));
       const allExplicitNonBal = detectAllExplicitWalletIds(nonBalanceText, wallets, { role: "any" });
-      const hasSharedAll =
-        /\b(?:semua(?:nya)?)\s+(?:pake|pakai|via|dari|dr|masuk(?:\s+ke)?|ke)?\s*(?:bni|wondr|wonder|cash|tunai|shopeepay|shoppepay|spay|spaylater|paylater|spl|(?:bank\s+)?(?:saqu|saku)(?:\s*(?:utama|wishlist|booster|kos))?|dana|gotrade)\b/i.test(
-          nonBalanceText
-        );
+      const globalSourceWalletId = detectExplicitWalletId(nonBalanceText, wallets, { role: "source" });
+      const hasSharedAll = hasSharedAllWalletCue(nonBalanceText);
       const hasMultiNonBal = allExplicitNonBal.length > 1 && !hasSharedAll;
 
       if (Array.isArray(parsed.debtUpdates)) {
         const hasIncCue =
-          /\b(?:minjemin|pinjemin|pinjamin|minjamin|talangin|nalangin|nambah|tambah(?:in)?|utang\s+lagi|pinjem\s+lagi|utang\s+(?:ke\s+)?(?:aku|gue|gw|saya|ku)|(?:aku|gue|gw|saya)\s+(?:ada\s+)?(?:utang|hutang)|(?:itu|jadi)\s+(?:utang|hutang)\s+ke|utang\s+aku)\b/i.test(
+          /\b(?:bayarin|minjemin|pinjemin|pinjamin|minjamin|talangin|nalangin|nambah|tambah(?:in)?|utang\s+lagi|pinjem\s+lagi|utang\s+(?:ke\s+)?(?:aku|gue|gw|saya|ku)|(?:aku|gue|gw|saya)\s+(?:ada\s+)?(?:utang|hutang)|(?:itu|jadi)\s+(?:utang|hutang)\s+ke|utang\s+aku)\b/i.test(
             nonBalanceText
           );
         const isListOrCorr =
@@ -2502,6 +2592,9 @@ ATURAN:
                 verifiedW = verifyAiWalletId(String(d.walletId), nonBalanceText, wallets);
               }
             }
+            if (op === "add" && debtType === "piutang" && !verifiedW && (hasSharedAll || (!hasMultiNonBal && globalSourceWalletId))) {
+              verifiedW = globalSourceWalletId;
+            }
             return {
               op,
               type: debtType,
@@ -2514,6 +2607,26 @@ ATURAN:
             };
           })
           .filter((d) => d.op === "simplify" || Boolean(d.person));
+
+        // Safety guard: never double-deduct a piutang talangan already assigned to a wallet
+        if (out.debtUpdates.length > 0 && out.transactions.length > 0) {
+          const walletPiutangs = out.debtUpdates.filter(
+            (d) => d.op === "add" && d.type === "piutang" && Boolean(d.walletId) && (d.amount || 0) > 0
+          );
+          if (walletPiutangs.length > 0) {
+            out.transactions = out.transactions.filter((tx) => {
+              if (tx.type !== "expense") return true;
+              const hay = `${tx.item} ${tx.notes || ""}`.toLowerCase();
+              const isDup = walletPiutangs.some(
+                (d) =>
+                  d.amount === tx.amount &&
+                  (hay.includes(d.person.toLowerCase()) ||
+                    /\b(?:bayarin|talangin|nalangin|utang|piutang)\b/i.test(hay))
+              );
+              return !isDup;
+            });
+          }
+        }
       }
 
       if (Array.isArray(parsed.txEdits)) {

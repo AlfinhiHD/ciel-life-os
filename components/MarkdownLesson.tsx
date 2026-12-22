@@ -259,6 +259,13 @@ const PAPER_SKETCH_ASSETS = new Set<string>([
   "/assets/learn-net-tcp-tls-dns.png",
   "/assets/learn-net-debug-case-study.png",
   "/assets/learn-net-cloud-k8s-stack.png",
+  "/assets/learn-pc-anatomy-flow.png",
+  "/assets/learn-pc-cpu-mobo-map.png",
+  "/assets/learn-pc-gpu-tiers.png",
+  "/assets/learn-pc-bottleneck-psu.png",
+  "/assets/learn-pc-monitor-panels.png",
+  "/assets/learn-pc-mouse-keyboard.png",
+  "/assets/learn-pc-build-blueprint.png",
 ]);
 
 function isPaperSketchAsset(src?: string): boolean {
@@ -414,6 +421,270 @@ function getDiagramNodeTone(tone?: string): string {
 }
 
 function AnalogyIllustrationSvg({ scene }: { scene: string }) {
+  // Editorial Swiss PC Hardware & Peripheral SVGs (viewBox 360x140, 92% neutral + 1 accent)
+  if (scene.includes("pc-kitchen-flow")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="12" y="28" width="68" height="62" rx="7" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="46" y="54" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">SSD</text>
+        <text x="46" y="70" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Kulkas</text>
+        <line x1="80" y1="59" x2="98" y2="59" stroke="var(--text-primary)" strokeWidth="1.6" />
+        <polygon points="102,59 95,55 95,63" fill="var(--text-primary)" />
+        <rect x="103" y="28" width="68" height="62" rx="7" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="137" y="54" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">RAM</text>
+        <text x="137" y="70" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Meja Kerja</text>
+        <line x1="171" y1="59" x2="189" y2="59" stroke="var(--amber)" strokeWidth="1.8" />
+        <polygon points="193,59 186,55 186,63" fill="var(--amber)" />
+        <rect x="194" y="24" width="70" height="70" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="229" y="53" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--amber)">CPU</text>
+        <text x="229" y="69" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Koki Utama</text>
+        <line x1="264" y1="59" x2="280" y2="59" stroke="var(--text-primary)" strokeWidth="1.6" />
+        <polygon points="284,59 277,55 277,63" fill="var(--text-primary)" />
+        <rect x="285" y="28" width="63" height="62" rx="7" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="316" y="54" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">GPU</text>
+        <text x="316" y="70" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Pelukis</text>
+        <text x="180" y="120" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Dapur PC bekerja berantai: 1 titik lambat menahan seluruh sajian</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pc-cpu-cache")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="22" y="22" width="96" height="74" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="70" y="48" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">RAM</text>
+        <text x="70" y="65" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">Ruang Arsip</text>
+        <text x="70" y="81" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">~60-80 ns</text>
+        <line x1="118" y1="59" x2="144" y2="59" stroke="var(--text-muted)" strokeWidth="1.6" strokeDasharray="4 3" />
+        <rect x="146" y="18" width="192" height="82" rx="10" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="242" y="38" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">Di Dalam Chip CPU</text>
+        <rect x="160" y="48" width="76" height="40" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.2" />
+        <text x="198" y="65" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">Core + IPC</text>
+        <text x="198" y="79" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Eksekusi</text>
+        <rect x="248" y="48" width="76" height="40" rx="6" fill="var(--surface)" stroke="var(--amber)" strokeWidth="1.2" />
+        <text x="286" y="65" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--amber)">L3 Cache</text>
+        <text x="286" y="79" textAnchor="middle" fontSize="8" fill="var(--text-primary)">32-96MB</text>
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">L3 Cache besar (X3D) memangkas bolak-balik ke RAM saat 240Hz</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pc-mobo-city")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="24" y="16" width="312" height="86" rx="9" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.5" />
+        <rect x="40" y="30" width="84" height="58" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.5" />
+        <text x="82" y="56" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">Socket CPU</text>
+        <text x="82" y="71" textAnchor="middle" fontSize="8" fill="var(--text-primary)">AM4/AM5/1700</text>
+        <rect x="138" y="30" width="52" height="58" rx="5" fill="var(--inset)" stroke="var(--border-default)" strokeWidth="1.2" />
+        <text x="164" y="56" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">RAM</text>
+        <text x="164" y="71" textAnchor="middle" fontSize="8" fill="var(--text-muted)">A2+B2</text>
+        <rect x="204" y="30" width="118" height="24" rx="5" fill="var(--inset)" stroke="var(--text-primary)" strokeWidth="1.2" />
+        <text x="263" y="45" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text-primary)">PCIe x16 (GPU)</text>
+        <rect x="204" y="64" width="118" height="24" rx="5" fill="var(--inset)" stroke="var(--border-default)" strokeWidth="1.2" />
+        <text x="263" y="79" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text-secondary)">M.2 NVMe (SSD)</text>
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Jalan tol data motherboard: socket, chipset, VRM, dan jalur PCIe</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pc-gpu-painters")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="18" y="24" width="102" height="72" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="69" y="50" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">CPU</text>
+        <text x="69" y="66" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">1 Arsitek</text>
+        <text x="69" y="81" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Logika rumit</text>
+        <line x1="120" y1="60" x2="144" y2="60" stroke="var(--amber)" strokeWidth="1.8" />
+        <polygon points="148,60 141,56 141,64" fill="var(--amber)" />
+        <rect x="150" y="20" width="192" height="80" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="246" y="40" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">GPU: Ribuan Pelukis Paralel</text>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <rect key={i} x={165 + i * 28} y="50" width="22" height="22" rx="4" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1" />
+        ))}
+        <text x="246" y="89" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">VRAM = Palet Cat (8GB / 12GB / 16GB)</text>
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">GPU menggambar jutaan piksel serentak tiap frame ke layar</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pc-ram-desk")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="18" y="24" width="144" height="72" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="90" y="46" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">RAM (Volatile)</text>
+        <text x="90" y="63" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">Meja Kerja: Super Cepat</text>
+        <text x="90" y="79" textAnchor="middle" fontSize="8" fill="var(--text-muted)">DDR4/DDR5 · Dual Channel</text>
+        <line x1="162" y1="60" x2="194" y2="60" stroke="var(--amber)" strokeWidth="1.8" />
+        <polygon points="198,60 191,56 191,64" fill="var(--amber)" />
+        <rect x="198" y="24" width="144" height="72" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="270" y="46" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">SSD NVMe Gen4</text>
+        <text x="270" y="63" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Gudang Permanen Cepat</text>
+        <text x="270" y="79" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">500GB - 1TB · PCIe 4.0</text>
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">RAM penuh memaksa swap ke SSD: gejala alt-tab patah-patah</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pc-psu-heart")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="16" y="26" width="84" height="68" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="58" y="56" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">AC PLN</text>
+        <text x="58" y="73" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">220V Kasar</text>
+        <line x1="100" y1="60" x2="124" y2="60" stroke="var(--amber)" strokeWidth="1.8" />
+        <polygon points="128,60 121,56 121,64" fill="var(--amber)" />
+        <rect x="129" y="20" width="112" height="80" rx="9" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="185" y="47" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--amber)">PSU Gold</text>
+        <text x="185" y="64" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Filter + Proteksi</text>
+        <text x="185" y="80" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">OCP / OVP / SCP</text>
+        <line x1="241" y1="60" x2="265" y2="60" stroke="var(--text-primary)" strokeWidth="1.8" />
+        <polygon points="269,60 262,56 262,64" fill="var(--text-primary)" />
+        <rect x="270" y="26" width="76" height="68" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="308" y="56" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">DC Halus</text>
+        <text x="308" y="73" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">+12V/5V/3.3V</text>
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Kualitas proteksi PSU melindungi seluruh investasi PC kamu</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pc-bottleneck-funnel")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="20" y="26" width="136" height="68" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="88" y="48" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">1080p 240Hz</text>
+        <text x="88" y="65" textAnchor="middle" fontSize="8.5" fill="var(--amber)" fontWeight="600">Leher Sempit di CPU</text>
+        <text x="88" y="80" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Butuh IPC &amp; L3 Cache</text>
+        <rect x="204" y="26" width="136" height="68" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="272" y="48" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">1440p / 4K</text>
+        <text x="272" y="65" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)" fontWeight="600">Leher Sempit di GPU</text>
+        <text x="272" y="80" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Piksel jauh lebih banyak</text>
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Bottleneck bergantung pada pasangan resolusi &amp; target Hz</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pc-monitor-panels")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        {[
+          { x: 16, lbl: "IPS", sub: "Akurat", tone: true },
+          { x: 102, lbl: "VA", sub: "Kontras", tone: false },
+          { x: 188, lbl: "TN", sub: "Pucat", tone: false },
+          { x: 274, lbl: "OLED", sub: "0.03ms", tone: false },
+        ].map((item) => (
+          <g key={item.lbl}>
+            <rect
+              x={item.x}
+              y="22"
+              width="72"
+              height="60"
+              rx="6"
+              fill={item.tone ? "var(--amber-tint)" : "var(--surface)"}
+              stroke={item.tone ? "var(--amber)" : "var(--border-default)"}
+              strokeWidth={item.tone ? "1.6" : "1.3"}
+            />
+            <text x={item.x + 36} y="50" textAnchor="middle" fontSize="11" fontWeight="700" fill={item.tone ? "var(--amber)" : "var(--text-primary)"}>{item.lbl}</text>
+            <text x={item.x + 36} y="67" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">{item.sub}</text>
+            <line x1={item.x + 36} y1="82" x2={item.x + 36} y2="94" stroke="var(--border-default)" strokeWidth="2.5" />
+            <line x1={item.x + 22} y1="94" x2={item.x + 50} y2="94" stroke="var(--border-default)" strokeWidth="2.5" />
+          </g>
+        ))}
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Lenovo Legion 24-10 memakai Fast IPS 240Hz 0.5ms MPRT</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pc-mouse-grip")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        {[
+          { x: 18, lbl: "Palm", sub: "Telapak penuh", hi: false },
+          { x: 132, lbl: "Claw", sub: "Punuk belakang", hi: true },
+          { x: 246, lbl: "Fingertip", sub: "Ringan & pendek", hi: false },
+        ].map((g) => (
+          <g key={g.lbl}>
+            <rect
+              x={g.x}
+              y="22"
+              width="96"
+              height="74"
+              rx="10"
+              fill={g.hi ? "var(--amber-tint)" : "var(--surface)"}
+              stroke={g.hi ? "var(--amber)" : "var(--border-default)"}
+              strokeWidth={g.hi ? "1.6" : "1.3"}
+            />
+            <text x={g.x + 48} y="53" textAnchor="middle" fontSize="11" fontWeight="700" fill={g.hi ? "var(--amber)" : "var(--text-primary)"}>{g.lbl}</text>
+            <text x={g.x + 48} y="73" textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">{g.sub}</text>
+          </g>
+        ))}
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Bentuk &amp; bobot menentukan kenyamanan lebih dari angka DPI</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pc-desk-ergo")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="20" y="24" width="144" height="72" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="92" y="49" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">Keyboard 75%</text>
+        <text x="92" y="65" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">Gasket + Hot-Swap</text>
+        <text x="92" y="80" textAnchor="middle" fontSize="8" fill="var(--text-muted)">Ajazz AK820 V2</text>
+        <rect x="196" y="24" width="144" height="72" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="268" y="49" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">Kursi Mesh</text>
+        <text x="268" y="65" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Lumbar + 90 Derajat</text>
+        <text x="268" y="80" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">Prioritas #1 Kesehatan</text>
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Postur netral mencegah nyeri punggung &amp; pergelangan tangan</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pc-budget-pie")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        <rect x="18" y="26" width="152" height="68" rx="8" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.4" />
+        <text x="94" y="49" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">DDR4 Value (2026)</text>
+        <text x="94" y="65" textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)">Hemat Rp4-6 jt di RAM</text>
+        <text x="94" y="80" textAnchor="middle" fontSize="8" fill="var(--text-muted)">AM4 / LGA1700</text>
+        <rect x="190" y="26" width="152" height="68" rx="8" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.6" />
+        <text x="266" y="49" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--amber)">AM5 DDR5</text>
+        <text x="266" y="65" textAnchor="middle" fontSize="8.5" fill="var(--text-primary)">Upgrade ke X3D nanti</text>
+        <text x="266" y="80" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">B650M + 16GB VRAM</text>
+        <text x="180" y="122" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Sesuaikan platform dengan realita lonjakan harga RAM/SSD 2026</text>
+      </svg>
+    );
+  }
+
+  if (scene.includes("pc-first-boot")) {
+    return (
+      <svg viewBox="0 0 360 140" aria-hidden="true" className="w-full h-full">
+        {[
+          { x: 14, lbl: "DP GPU" },
+          { x: 84, lbl: "XMP/EXPO" },
+          { x: 154, lbl: "240Hz" },
+          { x: 224, lbl: "FreeSync" },
+          { x: 294, lbl: "Driver" },
+        ].map((step, idx) => (
+          <g key={step.lbl}>
+            <rect
+              x={step.x}
+              y="38"
+              width="56"
+              height="44"
+              rx="7"
+              fill={idx === 0 || idx === 2 ? "var(--amber-tint)" : "var(--surface)"}
+              stroke={idx === 0 || idx === 2 ? "var(--amber)" : "var(--border-default)"}
+              strokeWidth="1.4"
+            />
+            <text x={step.x + 28} y="56" textAnchor="middle" fontSize="8" fontFamily="monospace" fill="var(--text-muted)">0{idx + 1}</text>
+            <text x={step.x + 28} y="70" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text-primary)">{step.lbl}</text>
+          </g>
+        ))}
+        <text x="180" y="118" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">5 langkah wajib agar PC baru tidak mentok di 60Hz atau RAM pelan</text>
+      </svg>
+    );
+  }
+
   // Editorial Swiss Technical Networking SVGs (viewBox 360x140, 92% neutral + 1 accent)
   if (scene.includes("net-cable-backbone")) {
     return (
@@ -1743,7 +2014,7 @@ function AnalogyCard({
         onClick={onZoom}
         aria-label={`Lihat ilustrasi lebih besar: ${title}`}
         className={`group w-full max-w-3xl mx-auto ${
-          scene.includes("net-") ? "h-40 sm:h-52" : "h-52 sm:h-64"
+          scene.includes("net-") || scene.includes("pc-") ? "h-40 sm:h-52" : "h-52 sm:h-64"
         } rounded-xl bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--amber)] p-3 sm:p-4 flex items-center justify-center cursor-zoom-in transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)]`}
       >
         <div className="w-full h-full transition-transform duration-200 group-hover:scale-[1.01] motion-reduce:transition-none">

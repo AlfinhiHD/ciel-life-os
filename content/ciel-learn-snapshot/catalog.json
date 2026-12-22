@@ -222,6 +222,41 @@
         "fastTrackQuizScore": 85,
         "summary": "Protokol transport, debugging MTU/BGP/IPv6, dan arsitektur Cloud/Docker/Kubernetes di Jaringan 2 langsung dibangun di atas fondasi kabel, LAN, OSI, CIDR, dan NAT dari Jaringan 1."
       }
+    },
+    {
+      "slug": "rakit-pc-1-fondasi-komponen-dan-spesifikasi",
+      "title": "Hardware & Rakit PC 1: Anatomi Komponen, Seri & Anti-Bottleneck",
+      "subtitle": "Mulai dari 0: peta 8 komponen inti PC, bedah CPU (core, IPC, L3 Cache X3D), Motherboard (socket, chipset, VRM, PCIe), VGA/GPU (RTX 50/40, RX 9000/6000, Arc B580, VRAM & upscaling), RAM DDR4/DDR5 & SSD NVMe di realita harga 2026, PSU Gold, airflow mesh, dan kalkulasi bottleneck.",
+      "category": "System",
+      "level": "Dasar",
+      "dueDate": "2027-02-20",
+      "estimatedHours": 7,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 4,
+      "modulesCount": 12,
+      "reportedTotalModules": 12
+    },
+    {
+      "slug": "rakit-pc-2-desktop-periferal-dan-wishlist",
+      "title": "Hardware & Rakit PC 2: Monitor, Mouse, Keyboard, Ergonomi & Wishlist",
+      "subtitle": "Melengkapi setup desktop seutuhnya: panel monitor IPS/VA/TN/OLED & Hz (bedah Lenovo Legion 24-10), mouse grip (Palm/Claw/Fingertip), eDPI, polling rate & sensor PAW3395/3950, keyboard 75% gasket (Ajazz AK820 V2) & kursi ergonomis mesh, blueprint harga aktual Des 2026 + Add to Wishlist Finance, dan checklist first boot.",
+      "category": "System",
+      "level": "Menengah",
+      "dueDate": "2027-02-28",
+      "estimatedHours": 6,
+      "voiceDrillNextPhase": false,
+      "tracksCount": 4,
+      "modulesCount": 9,
+      "reportedTotalModules": 9,
+      "prerequisite": {
+        "courseSlug": "rakit-pc-1-fondasi-komponen-dan-spesifikasi",
+        "mode": "soft",
+        "requiredQuizIds": [
+          "3.4"
+        ],
+        "minQuizScore": 75,
+        "summary": "Disarankan menuntaskan Rakit PC 1 dulu agar istilah CPU, GPU, RAM, PSU, dan bottleneck sudah matang sebelum memilih periferal dan blueprint belanja."
+      }
     }
   ]
 }

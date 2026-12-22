@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { PomodoroProvider } from "@/components/PomodoroProvider";
 import { resolveTimeTheme } from "@/lib/time-theme";
 
 const inter = Inter({
@@ -50,7 +51,9 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        <PomodoroProvider>{children}</PomodoroProvider>
+      </body>
     </html>
   );
 }

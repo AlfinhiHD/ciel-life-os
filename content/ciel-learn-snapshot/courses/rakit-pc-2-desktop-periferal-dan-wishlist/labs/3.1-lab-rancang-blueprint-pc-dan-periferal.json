@@ -1,0 +1,45 @@
+{
+  "id": "3.1",
+  "title": "Lab Praktik: Rancang Blueprint PC + Periferal & Hitung PSU (JSON)",
+  "prompt": "Rancang blueprint final PC + upgrade periferal untuk setup kamu sendiri yang sudah memiliki monitor Lenovo Legion 24-10 (1080p IPS 240Hz) dan keyboard Ajazz AK820 V2 75%. Pilih salah satu strategi platform (LGA1700 DDR4 Sweet Spot atau AM5 DDR5 Future-Proof), tentukan GPU dengan VRAM minimal 12GB, hitung estimasi daya sistem + PSU 80+ Gold aman, pilih pengganti kursi plastik & mouse Fantech lama, dan lengkapi checklist wajib first boot.",
+  "starterSql": "{\n  \"existingGearKept\": [\"Lenovo Legion 24-10 (1080p IPS 240Hz)\", \"Ajazz AK820 V2 75%\"],\n  \"strategy\": \"TODO_PILIH_DDR4_SWEETSPOT_ATAU_AM5_DDR5\",\n  \"pcBuild\": {\n    \"cpu\": \"TODO_CPU\",\n    \"motherboard\": \"TODO_MOBO_B760M_ATAU_B650M\",\n    \"ram\": \"TODO_RAM_32GB\",\n    \"gpu\": \"TODO_GPU_12GB_ATAU_16GB\",\n    \"ssd\": \"TODO_NVME_1TB\",\n    \"psuWatt\": 0,\n    \"psuRating\": \"TODO_80_PLUS_GOLD\",\n    \"caseType\": \"TODO_MESH\"\n  },\n  \"peripheralUpgrade\": {\n    \"chair\": \"TODO_KURSI_MESH\",\n    \"mouse\": \"TODO_MOUSE_WIRELESS_PAW3395_OR_3950\",\n    \"mouseGrip\": \"TODO_PALM_CLAW_OR_FINGERTIP\"\n  },\n  \"firstBootChecklist\": [\"TODO_1\", \"TODO_2\", \"TODO_3\", \"TODO_4\"]\n}",
+  "expectedHints": [
+    "pcBuild: pilih kombinasi kompatibel (misal Intel i5-14400F + B760M DDR4 + 32GB DDR4, ATAU Ryzen 5 7500F/9600X/7800X3D + B650M DDR5 + 32GB DDR5), GPU 12GB-16GB (Arc B580 12GB, RX 9060 XT 16GB, RTX 5060 Ti 16GB, atau RTX 5070 12GB), SSD NVMe Gen4 1TB, psuWatt 650 atau 750 (80+ Gold), caseType airflow mesh (misal Montech AIR 100).",
+    "peripheralUpgrade: chair berbahan mesh ergonomis (Rexus NC3/NC4 atau Pexio Hervey), mouse wireless ringan (VXE R1 Pro PAW3395 atau Scyrox V6/V8 PAW3950), dan mouseGrip diisi palm, claw, atau fingertip.",
+    "firstBootChecklist: wajib memuat DisplayPort ke GPU, XMP/EXPO di BIOS, set 240Hz di Windows, serta FreeSync/Resizable BAR/driver resmi."
+  ],
+  "checks": [
+    {
+      "label": "Format berupa JSON valid dan dapat di-parse",
+      "requireValidJson": true
+    },
+    {
+      "label": "Memilih chipset B760M atau B650M dengan kapasitas RAM 32GB",
+      "mustMatch": "\"motherboard\"\\s*:\\s*\"[^\"]*(b760|b650|b850)[^\"]*\"[\\s\\S]*\"ram\"\\s*:\\s*\"[^\"]*32\\s*gb[^\"]*\""
+    },
+    {
+      "label": "Memilih GPU dengan VRAM 12GB atau 16GB dan SSD NVMe 1TB",
+      "mustMatch": "\"gpu\"\\s*:\\s*\"[^\"]*(12\\s*gb|16\\s*gb|b580|9060|5060\\s*ti|5070)[^\"]*\"[\\s\\S]*\"ssd\"\\s*:\\s*\"[^\"]*1\\s*tb[^\"]*\""
+    },
+    {
+      "label": "PSU minimal 650W/750W 80+ Gold dan casing bertipe airflow mesh",
+      "mustMatch": "\"psuWatt\"\\s*:\\s*(650|750|850)[\\s\\S]*\"psuRating\"\\s*:\\s*\"[^\"]*gold[^\"]*\"[\\s\\S]*\"caseType\"\\s*:\\s*\"[^\"]*mesh[^\"]*\""
+    },
+    {
+      "label": "Mencantumkan upgrade kursi mesh dan mouse wireless (PAW3395/3950/VXE/Scyrox)",
+      "mustMatch": "\"chair\"\\s*:\\s*\"[^\"]*(mesh|rexus|pexio|fantech)[^\"]*\"[\\s\\S]*\"mouse\"\\s*:\\s*\"[^\"]*(vxe|scyrox|atk|3395|3950)[^\"]*\""
+    },
+    {
+      "label": "Checklist first boot mencakup GPU/DP, XMP/EXPO, dan 240Hz",
+      "mustMatch": "\"firstBootChecklist\"\\s*:\\s*\\[[\\s\\S]*(dp|displayport|gpu)[\\s\\S]*\\][\\s\\S]*"
+    },
+    {
+      "label": "Checklist first boot menyebut XMP/EXPO dan 240Hz",
+      "mustMatch": "(xmp|expo)[\\s\\S]*240\\s*hz|240\\s*hz[\\s\\S]*(xmp|expo)"
+    },
+    {
+      "label": "Bebas dari placeholder TODO_",
+      "mustNotMatch": "TODO_"
+    }
+  ]
+}

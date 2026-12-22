@@ -508,7 +508,7 @@ export const VARIABLE_BUCKETS: Array<{ key: string; label: string; re: RegExp }>
   {
     key: "rokok",
     label: "Rokok",
-    re: /\b(?:rokok|roko|udud|udut|sebat|vape|liquid|pods?|cartridge|sampoerna|marlboro|malboro|gudang\s*garam|surya|esse|camel|dunhill|djarum|la\s*(?:bold|ice|lights?)|magnum\s*(?:mild|filter|blue)|a\s*mild|class\s*mild|avolution|kretek|djisamsoe|samsu|gg\s*(?:mild|surya|signature|move)|garfit|garpit)\b/i,
+    re: /\b(?:rokok|roko|udud|udut|sebat|vape|liquid|pods?|cartridge|sampoerna|marlboro|marlong|marlboro\s*long|malboro|gudang\s*garam|surya|esse|camel|dunhill|djarum|la\s*(?:bold|ice|lights?)|magnum\s*(?:mild|filter|blue)|a\s*mild|class\s*mild|avolution|kretek|djisamsoe|samsu|gg\s*(?:mild|surya|signature|move)|garfit|garpit)\b/i,
   },
 ];
 

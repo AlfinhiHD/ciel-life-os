@@ -1,0 +1,94 @@
+{
+  "id": "2.3",
+  "title": "Kuis Evaluasi: VGA/GPU, RAM DDR4/DDR5 & Storage NVMe",
+  "quizRole": "eval",
+  "passingScore": 75,
+  "durationSeconds": 420,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Kamu ingin bermain game AAA modern di setting tekstur Ultra dan sesekali mencoba model AI lokal di PC. Fitur GPU mana yang paling menentukan agar tidak muncul crash out-of-memory?",
+      "options": [
+        "Jumlah kipas casing yang terpasang pada panel samping berbahan kaca tempered",
+        "Kapasitas VRAM yang lega seperti 12GB atau 16GB dibanding model entry 8GB",
+        "Jenis lampu RGB pada sisi samping bodi kartu grafis beserta aplikasi pengaturnya",
+        "Panjang kabel DisplayPort 1.4 yang menghubungkan kartu grafis menuju monitor"
+      ],
+      "correctIndex": 1,
+      "explanation": "Tekstur game modern dan bobot model AI lokal dimuat langsung ke VRAM. VRAM 12GB-16GB mencegah swap ke RAM sistem atau error out-of-memory."
+    },
+    {
+      "id": "q2",
+      "prompt": "Seorang teman membeli Intel Arc B580 12GB karena harganya menarik, tetapi mengeluh FPS di game ternyata sangat rendah dan patah-patah. Pengaturan BIOS mana yang wajib dicek pertama kali?",
+      "options": [
+        "Mengaktifkan Resizable BAR (ReBAR) agar CPU dapat mengakses seluruh 12GB VRAM sekaligus",
+        "Menurunkan kecepatan RAM ke 2133 MT/s supaya tegangan motherboard lebih dingin",
+        "Mengubah mode penyimpanan dari NVMe menjadi emulasi HDD IDE agar kompatibel dengan Windows",
+        "Mematikan slot PCIe x16 paling atas lalu memindahkan kartu grafis ke slot x4 paling bawah"
+      ],
+      "correctIndex": 0,
+      "explanation": "Intel Arc sangat bergantung pada fitur Resizable BAR (Above 4G Decoding) di BIOS untuk performa optimal."
+    },
+    {
+      "id": "q3",
+      "prompt": "Setelah merakit PC dengan kit RAM DDR5 32GB (2x16GB) 6000MHz, Task Manager ternyata hanya membaca kecepatan 4800 MT/s. Apa penyebab paling umum?",
+      "options": [
+        "Kabel HDMI dari GPU ke monitor belum mendukung standar transfer data GDDR7 terbaru",
+        "Profil XMP (Intel) atau EXPO (AMD) belum diaktifkan di dalam pengaturan BIOS motherboard",
+        "Satu keping RAM rusak permanen sehingga kapasitasnya otomatis dipotong menjadi setengah",
+        "SSD NVMe sudah terisi lebih dari 80% sehingga memperlambat pembacaan kecepatan memori"
+      ],
+      "correctIndex": 1,
+      "explanation": "Secara bawaan, motherboard menjalankan RAM pada kecepatan dasar JEDEC (4800 MT/s di DDR5). Pengguna wajib menyalakan XMP/EXPO di BIOS."
+    },
+    {
+      "id": "q4",
+      "prompt": "Apa keunggulan utama teknologi upscaling AI seperti DLSS 4, FSR 4, atau XeSS 2 pada kartu grafis modern?",
+      "options": [
+        "Menambah kapasitas fisik VRAM dari 8GB menjadi 16GB lewat pembaruan driver Windows",
+        "Memangkas konsumsi daya monitor 240Hz hingga setengahnya saat membuka browser Chrome",
+        "Merender game di resolusi internal lebih ringan lalu merekonstruksi gambar agar FPS naik tajam",
+        "Menggantikan fungsi penuh CPU sehingga prosesor tua bisa mencapai 500 FPS di 1080p"
+      ],
+      "correctIndex": 2,
+      "explanation": "Upscaling AI mengurangi beban render piksel internal GPU lalu memulihkan ketajaman gambar menuju resolusi target layar."
+    },
+    {
+      "id": "q5",
+      "prompt": "Mengapa di akhir 2026 banyak perakit dengan budget Rp15-24 juta memilih bertahan di DDR4 daripada memaksa beli DDR5?",
+      "options": [
+        "Karena RAM DDR5 tidak dapat menjalankan Windows 11 maupun aplikasi Docker versi terbaru",
+        "Karena krisis pasokan DRAM AI membuat DDR5 32GB melambung Rp8,4-11,9 jt (selisih besar vs DDR4)",
+        "Karena kecepatan game esports 1080p di DDR4 selalu dua kali lebih tinggi dibanding DDR5",
+        "Karena tidak ada satu pun motherboard AM5 yang menyediakan slot M.2 NVMe PCIe Gen4"
+      ],
+      "correctIndex": 1,
+      "explanation": "Realita harga Des 2026: lonjakan biaya DDR5 (~Rp4-6 jt lebih mahal dari DDR4 32GB) sering lebih bijak dialihkan ke GPU lebih kencang atau kursi ergonomis."
+    },
+    {
+      "id": "q6",
+      "prompt": "Seseorang mengisi SSD NVMe 500GB miliknya sampai tersisa ruang kosong hanya 4GB, lalu mulai merasakan proses simpan file besar dan loading terasa melambat drastis. Praktik sehatnya adalah:",
+      "options": [
+        "Menghapus seluruh profil XMP di BIOS supaya kecepatan tulis SSD kembali ke titik semula",
+        "Menyisakan ruang kosong minimal 15-20% agar SLC cache dan wear-leveling SSD bekerja lancar",
+        "Memindahkan file Windows ke hard disk eksternal USB 2.0 sambil bermain game berat",
+        "Mengganti kabel DisplayPort menjadi HDMI versi lama untuk mengurangi beban tulis storage"
+      ],
+      "correctIndex": 1,
+      "explanation": "SSD membutuhkan ruang kosong cadangan (15-20%) untuk performa SLC cache, garbage collection, dan umur pakai chip NAND."
+    },
+    {
+      "id": "q7",
+      "prompt": "Di antara pernyataan berikut tentang perbedaan Ray Tracing dan Rasterisasi, manakah yang paling tepat?",
+      "options": [
+        "Rasterisasi hanya dipakai oleh laptop kantor, sedangkan Ray Tracing wajib untuk game 2D ringan",
+        "Ray Tracing selalu meningkatkan FPS dua kali lipat dibanding rasterisasi tanpa perlu upscaling",
+        "Rasterisasi cepat untuk FPS esports, sedangkan Ray Tracing mensimulasikan pantulan cahaya lebih berat",
+        "Kedua teknologi tersebut berjalan murni di dalam SSD NVMe tanpa melibatkan chip kartu grafis"
+      ],
+      "correctIndex": 2,
+      "explanation": "Rasterisasi adalah metode render standar yang ringan dan cepat; Ray Tracing menghitung jalur cahaya realistis dengan beban GPU lebih tinggi."
+    }
+  ]
+}

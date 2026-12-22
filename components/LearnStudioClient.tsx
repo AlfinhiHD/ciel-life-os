@@ -36,6 +36,7 @@ import {
   Search,
   Sparkles,
   Square,
+  Timer,
   Trash2,
   Volume2,
   X,
@@ -43,6 +44,8 @@ import {
 } from "lucide-react";
 import { CielShell } from "./CielShell";
 import { showCielToast } from "./CielToast";
+import { MimikyuDatePicker } from "./MimikyuDatePicker";
+import { usePomodoro } from "./PomodoroProvider";
 import { EmptyState } from "./EmptyState";
 import {
   ChatMarkdownText,
@@ -574,6 +577,47 @@ function CourseCoverVisual({ course }: { course: LearnCatalogEntry }) {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/25 pointer-events-none" />
       </>
+    );
+  }
+
+  if (slug.includes("rakit-pc-")) {
+    const isPart2 = slug.includes("rakit-pc-2");
+    return (
+      <svg viewBox="0 0 320 112" aria-hidden="true" className="w-full h-full">
+        <rect x="0" y="0" width="320" height="112" fill="var(--inset)" />
+        <line x1="20" y1="22" x2="300" y2="22" stroke="var(--border-subtle)" strokeWidth="1" />
+        <line x1="20" y1="90" x2="300" y2="90" stroke="var(--border-subtle)" strokeWidth="1" />
+
+        <line x1="94" y1="56" x2="122" y2="56" stroke="var(--amber)" strokeWidth="1.8" />
+        <line x1="198" y1="56" x2="226" y2="56" stroke="var(--text-muted)" strokeWidth="1.6" strokeDasharray="4 3" />
+
+        <rect x="20" y="34" width="74" height="44" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.2" />
+        <text x="28" y="47" fontSize="7.5" fontFamily="monospace" fontWeight="700" fill="var(--amber)">01</text>
+        <text x="28" y="61" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">
+          {isPart2 ? "MONITOR" : "CPU/GPU"}
+        </text>
+        <text x="28" y="72" fontSize="7.5" fontFamily="monospace" fill="var(--text-muted)">
+          {isPart2 ? "IPS 240Hz" : "Ryzen · RTX"}
+        </text>
+
+        <rect x="122" y="30" width="76" height="52" rx="6" fill="var(--amber-tint)" stroke="var(--amber)" strokeWidth="1.4" />
+        <text x="130" y="44" fontSize="7.5" fontFamily="monospace" fontWeight="700" fill="var(--amber)">02 · FOKUS</text>
+        <text x="130" y="59" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">
+          {isPart2 ? "PERIFERAL" : "BOTTLENECK"}
+        </text>
+        <text x="130" y="72" fontSize="7.5" fontFamily="monospace" fill="var(--text-secondary)">
+          {isPart2 ? "Claw · 75%" : "1080p 240Hz"}
+        </text>
+
+        <rect x="226" y="34" width="74" height="44" rx="6" fill="var(--surface)" stroke="var(--border-default)" strokeWidth="1.2" />
+        <text x="234" y="47" fontSize="7.5" fontFamily="monospace" fontWeight="700" fill="var(--text-muted)">03</text>
+        <text x="234" y="61" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">
+          {isPart2 ? "WISHLIST" : "RAM/PSU"}
+        </text>
+        <text x="234" y="72" fontSize="7.5" fontFamily="monospace" fill="var(--text-muted)">
+          {isPart2 ? "Harga 2026" : "DDR4/5 · Gold"}
+        </text>
+      </svg>
     );
   }
 
@@ -1400,6 +1444,7 @@ export function LearnStudioClient({
   const [activeSlug, setActiveSlug] = useState<string>(initialSlug || "");
   const [course, setCourse] = useState<LearnCourseDetail | null>(null);
   const [activeItem, setActiveItem] = useState<LearnTrackItem | null>(null);
+  const pomodoro = usePomodoro();
   const [rawContent, setRawContent] = useState("");
   const [loadingCourse, setLoadingCourse] = useState(Boolean(initialSlug));
   const [courseError, setCourseError] = useState("");
@@ -3018,6 +3063,7 @@ export function LearnStudioClient({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveFolderId(f.id)}
+                    style={active ? colorStyle.chipActiveStyle : undefined}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer border transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
                       active
                         ? `${colorStyle.chipActive} font-bold`
@@ -3048,7 +3094,7 @@ export function LearnStudioClient({
                       : "bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium"
                   }`}
                 >
-                  <span>Tanpa Folder</span>
+                  <span>Others</span>
                   <span className="text-[10px] font-mono tabular-nums opacity-80">
                     ({unassignedSlugs.length})
                   </span>
@@ -3087,6 +3133,7 @@ export function LearnStudioClient({
 
               return (
                 <section
+                  style={fColor.borderStyle}
                   className={`rounded-2xl bg-[var(--surface)] border ${fColor.border} px-4 py-3 mb-3.5 flex flex-wrap items-center justify-between gap-3`}
                 >
                   <div className="min-w-0 flex-1 space-y-1.5">
@@ -3421,7 +3468,14 @@ export function LearnStudioClient({
                                   title="Atur folder kelas ini"
                                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] hover:border-[var(--amber-border)] text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
                                 >
-                                  <Folder className="w-2.5 h-2.5" />
+                                  {cFolders.length > 0 ? (
+                                    <span
+                                      className="w-2 h-2 rounded-full shrink-0"
+                                      style={{ backgroundColor: getFolderColorStyle(cFolders[0].color).dot }}
+                                    />
+                                  ) : (
+                                    <Folder className="w-2.5 h-2.5" />
+                                  )}
                                   <span>
                                     {cFolders.length === 0
                                       ? "+ Folder"
@@ -3557,7 +3611,14 @@ export function LearnStudioClient({
                                   }}
                                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] hover:border-[var(--amber-border)] text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                                 >
-                                  <Folder className="w-2.5 h-2.5" />
+                                  {cFolders.length > 0 ? (
+                                    <span
+                                      className="w-2 h-2 rounded-full shrink-0"
+                                      style={{ backgroundColor: getFolderColorStyle(cFolders[0].color).dot }}
+                                    />
+                                  ) : (
+                                    <Folder className="w-2.5 h-2.5" />
+                                  )}
                                   <span>
                                     {cFolders.length === 0
                                       ? "+ Folder"
@@ -3634,7 +3695,7 @@ export function LearnStudioClient({
                           })),
                           {
                             key: "unassigned",
-                            groupName: "Tanpa Folder",
+                            groupName: "Others",
                             folder: null as LearnFolder | null,
                             items: filteredCatalog.filter((c) => unassignedSlugs.includes(c.slug)),
                           },
@@ -3845,7 +3906,14 @@ export function LearnStudioClient({
                                 title="Atur folder kelas ini"
                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-subtle)] hover:border-[var(--amber-border)] text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                               >
-                                <Folder className="w-2.5 h-2.5 shrink-0" />
+                                {cFolders.length > 0 ? (
+                                  <span
+                                    className="w-2 h-2 rounded-full shrink-0"
+                                    style={{ backgroundColor: getFolderColorStyle(cFolders[0].color).dot }}
+                                  />
+                                ) : (
+                                  <Folder className="w-2.5 h-2.5 shrink-0" />
+                                )}
                                 <span className="truncate max-w-[140px]">
                                   {cFolders.length === 0
                                     ? "+ Folder"
@@ -4212,12 +4280,13 @@ export function LearnStudioClient({
                     <label htmlFor="gen-due" className="text-[11px] font-semibold text-[var(--text-secondary)]">
                       Target Selesai
                     </label>
-                    <input
+                    <MimikyuDatePicker
                       id="gen-due"
-                      type="date"
                       value={genDueDate}
-                      onChange={(e) => setGenDueDate(e.target.value)}
-                      className="w-full rounded-xl bg-[var(--inset)] border border-[var(--border-default)] px-2.5 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
+                      onChange={setGenDueDate}
+                      presetMode="future"
+                      placeholder="Pilih target"
+                      fullWidth
                     />
                   </div>
                 </div>
@@ -4298,6 +4367,7 @@ export function LearnStudioClient({
         {folderModalState.open ? (
           <FolderEditorModal
             folder={folderModalState.editing}
+            allFolders={folders}
             catalogItems={catalogItems}
             onSave={(input: {
               id?: string;
@@ -4338,12 +4408,16 @@ export function LearnStudioClient({
               void persistFolders(next);
             }}
             onQuickCreateFolder={(name, slug) => {
-              const next = upsertLearnFolder(folders, {
-                name,
-                color: "amber",
-                courseSlugs: [slug],
-              });
-              void persistFolders(next, `Folder "${name}" dibuat & kelas dimasukkan.`);
+              const next = upsertLearnFolder(
+                folders,
+                {
+                  name,
+                  color: "amber",
+                  courseSlugs: [slug],
+                },
+                { allowMove: true }
+              );
+              void persistFolders(next, `Folder "${name}" dibuat & kelas dipindahkan.`);
             }}
             onClose={() => setAssignCourseSlug(null)}
           />
@@ -4502,6 +4576,49 @@ export function LearnStudioClient({
             <span className="md:hidden px-2 py-0.5 rounded-full bg-[var(--inset)] border border-[var(--border-default)] text-[11px] font-mono tabular-nums text-[var(--sage)] font-semibold">
               {completedCount}/{flatItems.length}
             </span>
+
+            {(() => {
+              const isThisCourseTimer =
+                pomodoro.state.status !== "idle" &&
+                pomodoro.state.link.linkedType === "course" &&
+                pomodoro.state.link.linkedId === course.slug;
+              return (
+                <button
+                  type="button"
+                  data-pomodoro-trigger="true"
+                  onClick={() => {
+                    if (isThisCourseTimer) {
+                      pomodoro.toggleOpen();
+                    } else {
+                      pomodoro.startFocusFor({
+                        linkedType: "course",
+                        linkedId: course.slug,
+                        label: activeItem
+                          ? `${course.title} · Bab ${activeItem.id}`
+                          : course.title,
+                      });
+                    }
+                  }}
+                  title={
+                    isThisCourseTimer
+                      ? `Timer fokus aktif (${pomodoro.formattedTime})`
+                      : "Mulai sesi fokus Pomodoro untuk materi ini"
+                  }
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+                    isThisCourseTimer
+                      ? pomodoro.state.mode === "focus"
+                        ? "bg-[var(--amber-tint)] border-[var(--amber-border)] text-[var(--amber)] font-mono tabular-nums"
+                        : "bg-[var(--sage-tint)] border-[var(--sage-border)] text-[var(--sage)] font-mono tabular-nums"
+                      : "bg-[var(--inset)] border-[var(--border-default)] hover:border-[var(--amber-border)] text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">
+                    {isThisCourseTimer ? pomodoro.formattedTime : "Fokus"}
+                  </span>
+                </button>
+              );
+            })()}
 
           <button
             type="button"

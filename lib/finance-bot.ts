@@ -101,6 +101,15 @@ export interface TelegramFinanceMessageContext {
   photoFileId?: string;
   messageTime: Date;
   source?: "telegram" | "web";
+  skipFoodCrossLog?: boolean;
+}
+
+export interface LoggedDebtSummary {
+  type: "utang" | "piutang";
+  person: string;
+  amount: number | null;
+  note: string;
+  walletId?: string;
 }
 
 export interface CrossLoggedFoodSummary {
@@ -117,8 +126,14 @@ export interface CrossLoggedFoodSummary {
 
 const WEB_MANAGED_SINKS = new WeakMap<
   string[],
-  { financeDelta: number; crossLoggedFoods: CrossLoggedFoodSummary[] }
+  {
+    financeDelta: number;
+    crossLoggedFoods: CrossLoggedFoodSummary[];
+    debtsLogged: LoggedDebtSummary[];
+  }
 >();
+
+const SKIP_FOOD_CROSSLOG_SINKS = new WeakSet<string[]>();
 
 async function crossLogDetailedFoodsToHealth(
   userId: string,
@@ -1176,7 +1191,10 @@ async function saveAndConfirmTransactions(
     }
   }
 
-  const healthCross = await crossLogDetailedFoodsToHealth(userId, savedItems);
+  const skipCrossLog = Boolean(opts.sink && SKIP_FOOD_CROSSLOG_SINKS.has(opts.sink));
+  const healthCross = skipCrossLog
+    ? { notes: [] as string[], logged: [] as CrossLoggedFoodSummary[] }
+    : await crossLogDetailedFoodsToHealth(userId, savedItems);
   if (isWebSink && opts.sink && healthCross.logged.length > 0) {
     const metaSink = WEB_MANAGED_SINKS.get(opts.sink);
     if (metaSink) {
@@ -1959,6 +1977,16 @@ export function isFinanceSlashCommand(text: string): boolean {
   return FINANCE_GLOBAL_COMMANDS.includes(firstToken);
 }
 
+export function hasFinanceOrDebtSignal(text: string): boolean {
+  return (
+    isFinanceSlashCommand(text) ||
+    hasExpenseNominal(text) ||
+    /\b(?:utang|hutang|piutang|bayarin|talangin|nalangin|minjemin|pinjemin|dibayarin|ditalangin)\b/i.test(
+      text
+    )
+  );
+}
+
 export async function handleFinanceTelegramMessage(
   ctx: TelegramFinanceMessageContext,
   externalSink?: string[]
@@ -1967,6 +1995,10 @@ export async function handleFinanceTelegramMessage(
   const lower = text.toLowerCase();
   const hasNominal = hasExpenseNominal(text);
   const sentSink: string[] = externalSink || [];
+  if (ctx.skipFoodCrossLog) {
+    SKIP_FOOD_CROSSLOG_SINKS.add(sentSink);
+  }
+  try {
 
   // Record user message to Ciel 2-way mirror chat (Web route inserts its own userMessage)
   if (ctx.source !== "web") {
@@ -2755,7 +2787,19 @@ export async function handleFinanceTelegramMessage(
             await mutateFinanceProfile(userId, { action: "update_wallets", wallets: nextWallets });
             curOv = await getFinanceOverview(userId, false);
             walletNote = ` _(potong ${srcW.name} → sisa ${formatRupiah(srcW.balance - amt)})_`;
+            if (WEB_MANAGED_SINKS.has(sentSink)) {
+              WEB_MANAGED_SINKS.get(sentSink)!.financeDelta -= amt;
+            }
           }
+        }
+        if (WEB_MANAGED_SINKS.has(sentSink)) {
+          WEB_MANAGED_SINKS.get(sentSink)!.debtsLogged.push({
+            type: res.debt.type,
+            person: res.debt.person,
+            amount: amt,
+            note: d.note || "",
+            walletId: d.walletId || undefined,
+          });
         }
         const tag = res.debt.type === "piutang" ? "🟢 Piutang" : "🔴 Utang";
         const nextStr = res.debt.amount === null ? "_nominal ?_" : `*${formatRupiah(res.debt.amount)}*`;
@@ -3146,20 +3190,31 @@ export async function handleFinanceTelegramMessage(
   await addFinanceAdvisorHistory(userId, { question: cleanQuestion, reply: advResult.reply, verdict: advResult.verdict }).catch(() => {});
   await sendFinanceReply({ chatId, threadId, text: advResult.reply, mirrorUserId: userId, sink: sentSink });
   await finalizeHistory();
+  } finally {
+    if (ctx.skipFoodCrossLog) {
+      SKIP_FOOD_CROSSLOG_SINKS.delete(sentSink);
+    }
+  }
 }
 
 export async function handleFinanceWebMessage(params: {
   userId: string;
   text: string;
   messageTime?: Date;
+  skipFoodCrossLog?: boolean;
 }): Promise<{
   replyText: string;
   rawTelegramText: string;
   financeDelta: number;
   crossLoggedFoods: CrossLoggedFoodSummary[];
+  debtsLogged: LoggedDebtSummary[];
 }> {
   const sink: string[] = [];
-  const state = { financeDelta: 0, crossLoggedFoods: [] as CrossLoggedFoodSummary[] };
+  const state = {
+    financeDelta: 0,
+    crossLoggedFoods: [] as CrossLoggedFoodSummary[],
+    debtsLogged: [] as LoggedDebtSummary[],
+  };
   WEB_MANAGED_SINKS.set(sink, state);
   try {
     await handleFinanceTelegramMessage(
@@ -3170,6 +3225,7 @@ export async function handleFinanceWebMessage(params: {
         text: params.text,
         messageTime: params.messageTime || new Date(),
         source: "web",
+        skipFoodCrossLog: params.skipFoodCrossLog,
       },
       sink
     );
@@ -3183,5 +3239,6 @@ export async function handleFinanceWebMessage(params: {
     rawTelegramText,
     financeDelta: state.financeDelta,
     crossLoggedFoods: state.crossLoggedFoods,
+    debtsLogged: state.debtsLogged,
   };
 }

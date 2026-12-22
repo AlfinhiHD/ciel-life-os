@@ -13,6 +13,14 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import type { InteractiveDiagramSpec } from "@/lib/learn-markdown";
+import {
+  PcAnatomyExplorer,
+  PcBottleneckSim,
+  PcBuildWishlistWidget,
+  PcGpuComparator,
+  PcMonitorLab,
+  PcMouseLab,
+} from "./PcLearnWidgets";
 
 interface GenericNode {
   step?: string;
@@ -2054,6 +2062,24 @@ export function InteractiveLessonDiagram({ spec }: { spec: InteractiveDiagramSpe
       break;
     case "net-cloud-vpc-explorer":
       body = <NetCloudVpcExplorer initialFlow={initialFlow} />;
+      break;
+    case "pc-anatomy-explorer":
+      body = <PcAnatomyExplorer />;
+      break;
+    case "pc-gpu-comparator":
+      body = <PcGpuComparator />;
+      break;
+    case "pc-bottleneck-sim":
+      body = <PcBottleneckSim />;
+      break;
+    case "pc-monitor-lab":
+      body = <PcMonitorLab />;
+      break;
+    case "pc-mouse-lab":
+      body = <PcMouseLab />;
+      break;
+    case "pc-build-wishlist":
+      body = <PcBuildWishlistWidget />;
       break;
     default:
       if (spec.mode === "pipeline-explorer") {

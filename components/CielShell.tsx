@@ -13,6 +13,7 @@ import {
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
+  Timer,
   Wallet,
 } from "lucide-react";
 import { resolveTimeTheme, type TimeThemeKey } from "@/lib/time-theme";
@@ -22,6 +23,8 @@ import {
   readStoredThemePref,
 } from "@/lib/theme-client";
 import { CielToastHost } from "@/components/CielToast";
+import { usePomodoro } from "@/components/PomodoroProvider";
+import { PomodoroWidget } from "@/components/PomodoroWidget";
 
 interface CielShellProps {
   children: React.ReactNode;
@@ -65,6 +68,7 @@ export function CielShell({
   const [themePref, setThemePref] = useState<string>(initialTheme);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const pomodoro = usePomodoro();
 
   const activeMeta = resolveTimeTheme(themePref);
 
@@ -153,6 +157,7 @@ export function CielShell({
       ) : null}
 
       <CielToastHost />
+      <PomodoroWidget sidebarCollapsed={sidebarCollapsed} />
 
       {/* Desktop Collapsible Floating Rail */}
       <aside
@@ -233,6 +238,45 @@ export function CielShell({
         </nav>
 
         <div className="flex-1 flex flex-col items-center justify-end gap-2 pb-0.5">
+          <button
+            type="button"
+            data-pomodoro-trigger="true"
+            onClick={pomodoro.toggleOpen}
+            title={
+              pomodoro.state.status === "idle"
+                ? "Pomodoro Fokus"
+                : `Pomodoro ${pomodoro.formattedTime}`
+            }
+            aria-label={
+              pomodoro.state.status === "idle"
+                ? "Buka Pomodoro Fokus"
+                : `Pomodoro ${pomodoro.formattedTime}`
+            }
+            aria-expanded={pomodoro.isOpen}
+            className={`relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
+              pomodoro.isOpen || pomodoro.state.status !== "idle"
+                ? pomodoro.state.mode === "focus"
+                  ? "bg-[var(--amber-tint)] border border-[var(--amber-border)] text-[var(--amber)]"
+                  : "bg-[var(--sage-tint)] border border-[var(--sage-border)] text-[var(--sage)]"
+                : "text-[#9A94A6] hover:text-white hover:bg-white/10"
+            }`}
+          >
+            <Timer className="w-4 h-4" aria-hidden="true" />
+            {pomodoro.state.status !== "idle" ? (
+              <span
+                aria-hidden="true"
+                className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${
+                  pomodoro.state.status === "running"
+                    ? "animate-pulse motion-reduce:animate-none"
+                    : "opacity-60"
+                } ${
+                  pomodoro.state.mode === "focus"
+                    ? "bg-[var(--amber)]"
+                    : "bg-[var(--sage)]"
+                }`}
+              />
+            ) : null}
+          </button>
           <button
             type="button"
             onClick={toggleSidebar}

@@ -1,0 +1,82 @@
+{
+  "id": "0.1",
+  "title": "Pre-Test Diagnostik: Istilah Dasar PC & Komponen Inti",
+  "quizRole": "pretest",
+  "passingScore": 60,
+  "durationSeconds": 300,
+  "cooldownSeconds": 60,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Banyak orang menyebut kotak hitam di samping monitor sebagai 'CPU'. Secara teknis, apakah arti sebenarnya dari istilah CPU?",
+      "options": [
+        "Unit pendingin utama yang menjaga suhu casing tetap stabil sepanjang sesi bermain",
+        "Chip processor di dalam motherboard yang menjalankan logika program dan game",
+        "Papan sirkuit lebar tempat seluruh kabel listrik dan colokan monitor bermuara",
+        "Penyimpanan permanen berkapasitas besar untuk menampung sistem operasi dan file"
+      ],
+      "correctIndex": 1,
+      "explanation": "CPU (Central Processing Unit) adalah chip processor kecil yang terpasang di socket motherboard, bukan keseluruhan kotak PC tower."
+    },
+    {
+      "id": "q2",
+      "prompt": "Komponen mana yang paling bertanggung jawab menggambar piksel 3D, efek pencahayaan, dan mengirim sinyal gambar ke monitor 240Hz?",
+      "options": [
+        "Kartu grafis (VGA/GPU) yang memproses visual paralel lewat memori VRAM khusus",
+        "Keping RAM DDR4/DDR5 yang menyimpan file instalasi Windows secara permanen",
+        "Power Supply Unit (PSU) yang menerjemahkan sinyal HDMI menjadi gambar digital",
+        "Solid State Drive (SSD) NVMe yang mengatur kecepatan refresh rate layar monitor"
+      ],
+      "correctIndex": 0,
+      "explanation": "GPU adalah mesin render visual 3D yang menghasilkan frame demi frame lalu mengirimkannya ke monitor lewat DisplayPort atau HDMI."
+    },
+    {
+      "id": "q3",
+      "prompt": "Saat kamu memasang dua keping RAM di motherboard 4-slot untuk mengaktifkan mode Dual Channel, efek utamanya adalah:",
+      "options": [
+        "Kapasitas SSD otomatis berlipat ganda tanpa harus memasang drive penyimpanan baru",
+        "Suhu kartu grafis turun drastis karena panas GPU dibuang lewat jalur memori utama",
+        "Lebar jalur data memori ke CPU menjadi dua kali lebih lega sehingga FPS minimum lebih stabil",
+        "Watt listrik maksimal PSU berkurang setengah sehingga tagihan listrik rumah turun tajam"
+      ],
+      "correctIndex": 2,
+      "explanation": "Dual Channel menggandakan lebar bandwidth komunikasi antara CPU dan RAM (biasanya pada slot A2 dan B2), penting untuk stabilitas FPS."
+    },
+    {
+      "id": "q4",
+      "prompt": "Kamu sudah memiliki monitor Lenovo Legion 24-10 beresolusi 1080p 240Hz. Dibandingkan bermain di 4K 60Hz, komponen apa yang bebannya paling melonjak?",
+      "options": [
+        "Kecepatan baca sekuensial SSD saat menampilkan teks menu pengaturan Windows",
+        "Daya kipas casing depan agar ukuran piksel monitor tidak mengecil saat panas",
+        "Performa single-core dan L3 Cache CPU karena harus menyiapkan 240 perintah frame tiap detik",
+        "Kapasitas watt PSU minimal karena monitor 240Hz menarik daya listrik dari slot PCIe"
+      ],
+      "correctIndex": 2,
+      "explanation": "Resolusi 1080p relatif ringan untuk GPU modern, sementara target 240Hz memaksa CPU bekerja sangat cepat setiap 4.17 ms per frame."
+    },
+    {
+      "id": "q5",
+      "prompt": "Seorang teman menyarankan membeli CPU AMD Ryzen 5 7500F (AM5) tetapi ingin memasangnya di motherboard B550M (AM4) karena lebih murah. Pendapatmu?",
+      "options": [
+        "Tetap bisa menyala asalkan memakai RAM DDR4 dual channel di slot A2 dan B2",
+        "Tidak kompatibel secara fisik karena socket AM5 berbeda jumlah pin dan hanya memakai DDR5",
+        "Tetap aman dipasang selama kipas pendingin CPU diganti dengan tower dual fan",
+        "Bisa berjalan normal tetapi kecepatan GPU akan terkunci di resolusi maksimal 720p"
+      ],
+      "correctIndex": 1,
+      "explanation": "Socket CPU wajib cocok dengan motherboard: AM5 hanya cocok dengan board seri 600/800 dan RAM DDR5, bukan board AM4 B550M."
+    },
+    {
+      "id": "q6",
+      "prompt": "Mengapa teknisi berpengalaman melarang penggunaan PSU murahan tanpa merek jelas meskipun tertulis stiker '700W' di kotaknya?",
+      "options": [
+        "Karena PSU bermerek murah selalu mengunci refresh rate monitor agar tidak lewat 60Hz",
+        "Karena tidak ada garansi kompatibilitas warna casing dengan kabel PSU non-modular",
+        "Karena kapasitas SSD NVMe langsung berkurang jika dipasangkan dengan kabel non-gold",
+        "Karena daya riil dan proteksi OCP/OVP/SCP sering absen sehingga berisiko merusak seluruh part"
+      ],
+      "correctIndex": 3,
+      "explanation": "PSU adalah pengaman seluruh komponen. PSU berkualitas buruk bisa gagal menjaga tegangan +12V dan membawa risiko rusak berantai."
+    }
+  ]
+}

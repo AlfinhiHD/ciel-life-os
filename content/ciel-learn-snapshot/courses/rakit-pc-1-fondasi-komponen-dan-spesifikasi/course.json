@@ -1,0 +1,265 @@
+{
+  "slug": "rakit-pc-1-fondasi-komponen-dan-spesifikasi",
+  "title": "Hardware & Rakit PC 1: Anatomi Komponen, Seri & Anti-Bottleneck",
+  "dueDate": "2027-02-20",
+  "voiceDrillNextPhase": false,
+  "tracks": [
+    {
+      "id": "track-0",
+      "title": "Pre-Test Diagnostik Awal",
+      "items": [
+        {
+          "id": "0.1",
+          "title": "Pre-Test Diagnostik: Istilah Dasar PC & Komponen Inti",
+          "type": "quiz",
+          "quizRole": "pretest",
+          "gatesFollowing": false,
+          "passingScore": 60,
+          "durationMin": 6,
+          "dueDate": "2027-02-14",
+          "file": "quizzes/0.1-pretest-diagnostik-pc-1.json"
+        }
+      ]
+    },
+    {
+      "id": "track-1",
+      "title": "Otak & Papan Induk: Anatomi PC, CPU & Motherboard",
+      "items": [
+        {
+          "id": "1.1",
+          "title": "Peta Besar 8 Komponen PC & Alur Data ke Monitor 240Hz",
+          "type": "article",
+          "durationMin": 12,
+          "dueDate": "2027-02-15",
+          "file": "modules/1.1-peta-besar-pc-dan-hubungan-antar-komponen.md",
+          "sources": [
+            {
+              "title": "Lenovo Legion 24-10 Product Specifications (PSREF)",
+              "url": "https://psref.lenovo.com/Product/Legion_24_10",
+              "type": "docs"
+            },
+            {
+              "title": "PCI-SIG PCIe Specifications",
+              "url": "https://pcisig.com/specifications",
+              "type": "docs"
+            }
+          ],
+          "diagram": {
+            "title": "Rantai Utama Pengiriman Frame ke Monitor 240Hz",
+            "nodes": [
+              { "id": "ssd", "label": "SSD NVMe", "tone": "info" },
+              { "id": "ram", "label": "RAM", "tone": "primary" },
+              { "id": "cpu", "label": "CPU", "tone": "amber" },
+              { "id": "gpu", "label": "GPU -> DP 1.4", "tone": "sage" }
+            ],
+            "edges": [
+              ["ssd", "ram"],
+              ["ram", "cpu"],
+              ["cpu", "gpu"]
+            ]
+          }
+        },
+        {
+          "id": "1.2",
+          "title": "Bedah CPU (AMD vs Intel): Core, Clock, IPC, L3 Cache & Kode Seri",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-02-16",
+          "file": "modules/1.2-cpu-core-clock-ipc-cache-dan-seri.md",
+          "sources": [
+            {
+              "title": "AMD Ryzen Desktop Processors",
+              "url": "https://www.amd.com/en/products/processors/desktops/ryzen.html",
+              "type": "docs"
+            },
+            {
+              "title": "Intel Core Desktop Processors",
+              "url": "https://www.intel.com/content/www/us/en/products/details/processors/core.html",
+              "type": "docs"
+            },
+            {
+              "title": "EnterKomputer Hardware Pricelist Reference",
+              "url": "https://www.enterkomputer.com/",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "1.3",
+          "title": "Motherboard, Socket, Chipset, VRM & Jalur PCIe",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-02-16",
+          "file": "modules/1.3-motherboard-socket-chipset-vrm-dan-pcie.md",
+          "sources": [
+            {
+              "title": "PCI-SIG PCIe Specifications",
+              "url": "https://pcisig.com/specifications",
+              "type": "docs"
+            },
+            {
+              "title": "AMD Ryzen Desktop Processors",
+              "url": "https://www.amd.com/en/products/processors/desktops/ryzen.html",
+              "type": "docs"
+            },
+            {
+              "title": "EnterKomputer Hardware Pricelist Reference",
+              "url": "https://www.enterkomputer.com/",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "1.4",
+          "title": "Kuis Evaluasi: CPU, Kode Seri & Kompatibilitas Motherboard",
+          "type": "quiz",
+          "quizRole": "eval",
+          "passingScore": 75,
+          "durationMin": 8,
+          "dueDate": "2027-02-17",
+          "file": "quizzes/1.4-kuis-cpu-dan-motherboard.json"
+        }
+      ]
+    },
+    {
+      "id": "track-2",
+      "title": "Grafis, Memori & Storage di Pasar Aktual 2026",
+      "items": [
+        {
+          "id": "2.1",
+          "title": "Mengupas VGA / GPU: Seri RTX, Radeon, Arc, VRAM, Upscaling & Harga",
+          "type": "article",
+          "durationMin": 18,
+          "dueDate": "2027-02-17",
+          "file": "modules/2.1-vga-gpu-seri-vram-upscaling-dan-harga.md",
+          "sources": [
+            {
+              "title": "NVIDIA GeForce RTX 50 Series",
+              "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/",
+              "type": "docs"
+            },
+            {
+              "title": "AMD Radeon RX Graphics",
+              "url": "https://www.amd.com/en/products/graphics/desktops/radeon.html",
+              "type": "docs"
+            },
+            {
+              "title": "Intel Arc B-Series Graphics",
+              "url": "https://www.intel.com/content/www/us/en/products/details/discrete-gpus/arc.html",
+              "type": "docs"
+            },
+            {
+              "title": "EnterKomputer Hardware Pricelist Reference",
+              "url": "https://www.enterkomputer.com/",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "2.2",
+          "title": "RAM (DDR4 vs DDR5) & SSD NVMe: Kecepatan, Timing & Krisis Harga 2026",
+          "type": "article",
+          "durationMin": 16,
+          "dueDate": "2027-02-18",
+          "file": "modules/2.2-ram-ddr4-ddr5-storage-nvme-dan-pasar-2026.md",
+          "sources": [
+            {
+              "title": "JEDEC DDR5 Standard Overview",
+              "url": "https://www.jedec.org/standards-documents/focus/memory-module-design-file-registrations/ddr5",
+              "type": "docs"
+            },
+            {
+              "title": "NVM Express (NVMe) Specification",
+              "url": "https://nvmexpress.org/developers/nvme-specification/",
+              "type": "docs"
+            },
+            {
+              "title": "EnterKomputer Hardware Pricelist Reference",
+              "url": "https://www.enterkomputer.com/",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "2.3",
+          "title": "Kuis Evaluasi: VGA/GPU, RAM DDR4/DDR5 & Storage NVMe",
+          "type": "quiz",
+          "quizRole": "eval",
+          "passingScore": 75,
+          "durationMin": 8,
+          "dueDate": "2027-02-18",
+          "file": "quizzes/2.3-kuis-gpu-ram-dan-storage.json"
+        }
+      ]
+    },
+    {
+      "id": "track-3",
+      "title": "Daya, Pendinginan, Anti-Bottleneck & Audit Build",
+      "items": [
+        {
+          "id": "3.1",
+          "title": "PSU (Power Supply), CPU Cooler & Airflow Casing Mesh",
+          "type": "article",
+          "durationMin": 14,
+          "dueDate": "2027-02-19",
+          "file": "modules/3.1-psu-cooling-dan-airflow-casing.md",
+          "sources": [
+            {
+              "title": "Cybenetics PSU Efficiency & Noise Database",
+              "url": "https://www.cybenetics.com/",
+              "type": "docs"
+            },
+            {
+              "title": "Intel ATX 3.0 / 3.1 PSU Design Guide",
+              "url": "https://www.intel.com/content/www/us/en/gaming/resources/power-supply-guide.html",
+              "type": "docs"
+            },
+            {
+              "title": "EnterKomputer Hardware Pricelist Reference",
+              "url": "https://www.enterkomputer.com/",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "3.2",
+          "title": "Memahami Bottleneck & Keseimbangan Build untuk 1080p 240Hz",
+          "type": "article",
+          "durationMin": 15,
+          "dueDate": "2027-02-19",
+          "file": "modules/3.2-anti-bottleneck-dan-keseimbangan-sistem.md",
+          "sources": [
+            {
+              "title": "Lenovo Legion 24-10 Product Specifications (PSREF)",
+              "url": "https://psref.lenovo.com/Product/Legion_24_10",
+              "type": "docs"
+            },
+            {
+              "title": "Blur Busters Refresh Rate & Motion FAQ",
+              "url": "https://blurbusters.com/faq/120hz-monitors/",
+              "type": "article"
+            }
+          ]
+        },
+        {
+          "id": "3.3",
+          "title": "Lab Praktik: Audit Kompatibilitas, Bottleneck & Watt PSU (JSON)",
+          "type": "lab",
+          "durationMin": 18,
+          "dueDate": "2027-02-20",
+          "file": "labs/3.3-lab-audit-kompatibilitas-dan-bottleneck.json"
+        },
+        {
+          "id": "3.4",
+          "title": "Ujian Akhir Course 1: Fondasi Komponen & Anti-Bottleneck",
+          "type": "quiz",
+          "quizRole": "final",
+          "passingScore": 75,
+          "durationMin": 10,
+          "dueDate": "2027-02-20",
+          "file": "quizzes/3.4-ujian-akhir-pc-1.json"
+        }
+      ]
+    }
+  ]
+}

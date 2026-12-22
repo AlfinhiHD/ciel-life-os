@@ -15,14 +15,48 @@ import {
   X,
 } from "lucide-react";
 import type { LearnCatalogEntry } from "@/lib/learn";
-import type {
-  LearnFolder,
-  LearnFolderColor,
-  PrerequisiteEvaluation,
+import {
+  normalizeFolderColor,
+  normalizeHexColor,
+  type LearnFolder,
+  type LearnFolderColor,
+  type LearnFolderColorPreset,
+  type PrerequisiteEvaluation,
 } from "@/lib/learn-progress";
 
-export const FOLDER_COLOR_OPTIONS: Array<{
+export interface FolderColorStyle {
   id: LearnFolderColor;
+  label: string;
+  dot: string;
+  isCustom: boolean;
+  chipActive: string;
+  chipActiveStyle?: React.CSSProperties;
+  border: string;
+  borderStyle?: React.CSSProperties;
+}
+
+const CUSTOM_COLORS_STORAGE_KEY = "ciel_learn_custom_colors_v1";
+
+const QUICK_CUSTOM_SWATCHES: `#${string}`[] = [
+  "#6366F1",
+  "#A855F7",
+  "#EC4899",
+  "#06B6D4",
+  "#10B981",
+  "#F97316",
+];
+
+function hexToRgba(hex: string, alpha: number): string {
+  const norm = normalizeHexColor(hex);
+  if (!norm) return `rgba(235, 210, 130, ${alpha})`;
+  const r = parseInt(norm.slice(1, 3), 16);
+  const g = parseInt(norm.slice(3, 5), 16);
+  const b = parseInt(norm.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+export const FOLDER_COLOR_OPTIONS: Array<{
+  id: LearnFolderColorPreset;
   label: string;
   dot: string;
   chipActive: string;
@@ -59,15 +93,36 @@ export const FOLDER_COLOR_OPTIONS: Array<{
   },
 ];
 
-export function getFolderColorStyle(color: LearnFolderColor) {
-  return (
-    FOLDER_COLOR_OPTIONS.find((opt) => opt.id === color) ||
-    FOLDER_COLOR_OPTIONS[0]
-  );
+export function getFolderColorStyle(color: LearnFolderColor): FolderColorStyle {
+  const normalized = normalizeFolderColor(color);
+  const preset = FOLDER_COLOR_OPTIONS.find((opt) => opt.id === normalized);
+  if (preset) {
+    return {
+      ...preset,
+      isCustom: false,
+    };
+  }
+  const hex = normalizeHexColor(normalized) || "#EBD282";
+  return {
+    id: hex,
+    label: hex,
+    dot: hex,
+    isCustom: true,
+    chipActive: "text-[var(--text-primary)]",
+    chipActiveStyle: {
+      backgroundColor: hexToRgba(hex, 0.16),
+      borderColor: hexToRgba(hex, 0.65),
+    },
+    border: "",
+    borderStyle: {
+      borderColor: hexToRgba(hex, 0.55),
+    },
+  };
 }
 
 interface FolderEditorModalProps {
   folder: LearnFolder | null;
+  allFolders: LearnFolder[];
   catalogItems: LearnCatalogEntry[];
   onSave: (input: {
     id?: string;
@@ -81,6 +136,7 @@ interface FolderEditorModalProps {
 
 export function FolderEditorModal({
   folder,
+  allFolders,
   catalogItems,
   onSave,
   onDelete,
@@ -88,6 +144,10 @@ export function FolderEditorModal({
 }: FolderEditorModalProps) {
   const [name, setName] = useState(folder?.name || "");
   const [color, setColor] = useState<LearnFolderColor>(folder?.color || "amber");
+  const [hexDraft, setHexDraft] = useState<string>(() =>
+    normalizeHexColor(folder?.color || "") || "#6366F1"
+  );
+  const [savedSwatches, setSavedSwatches] = useState<`#${string}`[]>([]);
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>(
     folder?.courseSlugs || []
   );
@@ -97,10 +157,40 @@ export function FolderEditorModal({
   useEffect(() => {
     setName(folder?.name || "");
     setColor(folder?.color || "amber");
+    setHexDraft(normalizeHexColor(folder?.color || "") || "#6366F1");
     setSelectedSlugs(folder?.courseSlugs || []);
     setSearch("");
     setError("");
   }, [folder]);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CUSTOM_COLORS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown[];
+        if (Array.isArray(parsed)) {
+          const clean = parsed
+            .map((x) => (typeof x === "string" ? normalizeHexColor(x) : null))
+            .filter((x): x is `#${string}` => Boolean(x))
+            .slice(0, 8);
+          setSavedSwatches(clean);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const ownerBySlug = useMemo(() => {
+    const map = new Map<string, LearnFolder>();
+    for (const f of allFolders) {
+      if (folder && f.id === folder.id) continue;
+      for (const s of f.courseSlugs) {
+        if (!map.has(s)) map.set(s, f);
+      }
+    }
+    return map;
+  }, [allFolders, folder]);
 
   const filteredCourses = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -114,9 +204,26 @@ export function FolderEditorModal({
   }, [catalogItems, search]);
 
   function toggleSlug(slug: string) {
+    if (ownerBySlug.has(slug)) return;
     setSelectedSlugs((prev) =>
       prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
     );
+  }
+
+  function handleSaveCustomSwatch() {
+    const valid = normalizeHexColor(hexDraft);
+    if (!valid) return;
+    setColor(valid);
+    setHexDraft(valid);
+    setSavedSwatches((prev) => {
+      const next = [valid, ...prev.filter((x) => x !== valid)].slice(0, 8);
+      try {
+        window.localStorage.setItem(CUSTOM_COLORS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage error
+      }
+      return next;
+    });
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -129,10 +236,17 @@ export function FolderEditorModal({
     onSave({
       id: folder?.id,
       name: cleanName,
-      color,
-      courseSlugs: selectedSlugs,
+      color: normalizeFolderColor(color),
+      courseSlugs: selectedSlugs.filter((s) => !ownerBySlug.has(s)),
     });
   }
+
+  const activePreviewStyle = getFolderColorStyle(color);
+  const validHexDraft = normalizeHexColor(hexDraft);
+  const quickSwatches = useMemo(() => {
+    const set = new Set<`#${string}`>([...savedSwatches, ...QUICK_CUSTOM_SWATCHES]);
+    return Array.from(set).slice(0, 12);
+  }, [savedSwatches]);
 
   return (
     <div
@@ -194,10 +308,25 @@ export function FolderEditorModal({
             ) : null}
           </div>
 
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold text-[var(--text-secondary)] block">
-              Warna Penanda
-            </span>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                Warna Penanda
+              </span>
+              <span
+                style={activePreviewStyle.chipActiveStyle}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${activePreviewStyle.chipActive}`}
+              >
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: activePreviewStyle.dot }}
+                />
+                <span className="truncate max-w-[140px]">
+                  {name.trim() || "Preview Folder"}
+                </span>
+              </span>
+            </div>
+
             <div className="flex flex-wrap items-center gap-2">
               {FOLDER_COLOR_OPTIONS.map((opt) => {
                 const active = color === opt.id;
@@ -221,6 +350,75 @@ export function FolderEditorModal({
                   </button>
                 );
               })}
+            </div>
+
+            <div className="rounded-xl bg-[var(--inset)] border border-[var(--border-subtle)] p-2.5 space-y-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {quickSwatches.map((hex) => {
+                  const active = normalizeHexColor(color) === hex;
+                  return (
+                    <button
+                      key={hex}
+                      type="button"
+                      title={hex}
+                      aria-label={`Pilih warna custom ${hex}`}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setColor(hex);
+                        setHexDraft(hex);
+                      }}
+                      className={`w-6 h-6 rounded-full border cursor-pointer transition-transform hover:scale-105 ${
+                        active
+                          ? "ring-2 ring-[var(--text-primary)] border-transparent"
+                          : "border-white/20"
+                      }`}
+                      style={{ backgroundColor: hex }}
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label
+                  title="Buka color picker"
+                  className="relative w-8 h-8 rounded-lg border border-[var(--border-default)] overflow-hidden shrink-0 cursor-pointer"
+                  style={{ backgroundColor: validHexDraft || "#6366F1" }}
+                >
+                  <input
+                    type="color"
+                    aria-label="Pilih warna folder custom"
+                    value={validHexDraft || "#6366F1"}
+                    onChange={(e) => {
+                      const next = e.target.value.toUpperCase() as `#${string}`;
+                      setHexDraft(next);
+                      setColor(next);
+                    }}
+                    className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                  />
+                </label>
+                <input
+                  type="text"
+                  maxLength={7}
+                  value={hexDraft}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setHexDraft(next);
+                    const valid = normalizeHexColor(next);
+                    if (valid) setColor(valid);
+                  }}
+                  placeholder="#6366F1"
+                  aria-label="Kode hex warna custom"
+                  className="w-28 rounded-lg bg-[var(--surface)] border border-[var(--border-default)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--amber)]"
+                />
+                <button
+                  type="button"
+                  disabled={!validHexDraft}
+                  onClick={handleSaveCustomSwatch}
+                  className="px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border border-[var(--border-default)] hover:border-[var(--amber-border)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-40"
+                >
+                  Simpan Warna
+                </button>
+              </div>
             </div>
           </div>
 
@@ -258,21 +456,26 @@ export function FolderEditorModal({
                 </p>
               ) : (
                 filteredCourses.map((c) => {
-                  const checked = selectedSlugs.includes(c.slug);
+                  const owner = ownerBySlug.get(c.slug);
+                  const ownerStyle = owner ? getFolderColorStyle(owner.color) : null;
+                  const checked = !owner && selectedSlugs.includes(c.slug);
                   return (
                     <label
                       key={c.slug}
-                      className={`flex items-start gap-2.5 rounded-xl border px-3 py-2 cursor-pointer transition-colors ${
-                        checked
-                          ? "bg-[var(--amber-tint)]/60 border-[var(--amber-border)]"
-                          : "bg-[var(--inset)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
+                      className={`flex items-start gap-2.5 rounded-xl border px-3 py-2 transition-colors ${
+                        owner
+                          ? "bg-[var(--inset)]/60 border-[var(--border-subtle)] opacity-60 cursor-not-allowed"
+                          : checked
+                            ? "bg-[var(--amber-tint)]/60 border-[var(--amber-border)] cursor-pointer"
+                            : "bg-[var(--inset)] border-[var(--border-subtle)] hover:border-[var(--border-default)] cursor-pointer"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
+                        disabled={Boolean(owner)}
                         onChange={() => toggleSlug(c.slug)}
-                        className="mt-0.5 accent-[var(--amber)] cursor-pointer"
+                        className="mt-0.5 accent-[var(--amber)] cursor-pointer disabled:cursor-not-allowed"
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block text-xs font-semibold text-[var(--text-primary)] leading-snug">
@@ -282,6 +485,18 @@ export function FolderEditorModal({
                           <span>{c.level}</span>
                           <span>·</span>
                           <span>{c.modulesCount} item</span>
+                          {owner && ownerStyle ? (
+                            <span
+                              style={ownerStyle.chipActiveStyle}
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full border text-[9.5px] font-semibold ${ownerStyle.chipActive}`}
+                            >
+                              <span
+                                className="w-1.5 h-1.5 rounded-full shrink-0"
+                                style={{ backgroundColor: ownerStyle.dot }}
+                              />
+                              <span>Sudah di: {owner.name}</span>
+                            </span>
+                          ) : null}
                           {c.prerequisite?.mode === "hard" ? (
                             <span className="px-1.5 py-0.2 rounded-full bg-[var(--surface)] border border-[var(--amber-border)] text-[var(--amber)] font-mono text-[9.5px]">
                               Prasyarat Wajib
@@ -417,6 +632,7 @@ export function QuickAssignFolderModal({
                   type="button"
                   onClick={() => onToggleFolder(f.id, course.slug)}
                   aria-pressed={assigned}
+                  style={assigned ? colorStyle.chipActiveStyle : undefined}
                   className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--amber)] ${
                     assigned
                       ? `${colorStyle.chipActive} font-semibold`
@@ -443,6 +659,12 @@ export function QuickAssignFolderModal({
             })
           )}
         </div>
+
+        {folders.some((f) => f.courseSlugs.includes(course.slug)) ? (
+          <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">
+            Klik folder lain untuk langsung pindah, atau klik folder aktif untuk keluarkan ke Others.
+          </p>
+        ) : null}
 
         <form
           onSubmit={handleCreate}
