@@ -161,6 +161,9 @@ const OTHER_DOMAIN_LINE_RE =
 const EXPLICIT_FOOD_LOG_CUE_RE =
   /\b(?:catat|log|masukin|makan(?:\s+(?:pagi|siang|sore|malam|malem))?|sarapan|maksi|lunch|dinner|breakfast|snack|cemilan|ngemil|minum)\b/i;
 
+const FOOD_PORTION_CUE_RE =
+  /\b\d+(?:[.,]\d+)?\s*(?:biji|bj|potong|ptg|porsi|piring|mangkok|mangkuk|bungkus|bks|pcs?|buah|butir|tusuk|suap|sendok|sdm|sdt|slice|iris|kotak|box|gelas|cup|botol|btl|gram|gr|g)\b/i;
+
 const DATE_HEADER_ONLY_RE =
   /^(?:[-*•]\s*)?(?:(?:list|catatan|rekap|backfill)\s+)?(?:(?:rokok|health|kesehatan|kebiasaan|habit)(?:\s*(?:ku|saya|gue|gw))?\s+)?((?:hari\s+)?(?:senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu|ahad)(?:\s+(?:kemarin|kemaren|lalu))?|(?:kemarin\s+lusa|kemaren\s+lusa|kemarin|kemaren|semalam|semalem|hari\s+ini)|(?:\d+\s*hari\s*(?:yang\s*)?lalu)|(?:(?:tanggal|tgl)\s*)?\d{1,2}\s+(?:jan(?:uari)?|feb(?:ruari)?|mar(?:et)?|apr(?:il)?|mei|jun(?:i)?|jul(?:i)?|ag(?:u|t|ustus)|sep(?:t|tember)?|okt(?:ober)?|nov(?:ember)?|des(?:ember)?)|(?:tanggal|tgl)\s*\d{1,2}|20\d{2}-\d{2}-\d{2})(?:\s*(?:ku|saya|gue|gw))?\s*(?::|=)?\s*(.*)$/i;
 
@@ -723,10 +726,11 @@ function extractFoodRequestsFromLine(
     const kcalMatch = cleanClause.match(/(\d{2,4})\s*(?:kcal|kal|kalori)\b/i);
     const hasMealPrefix = EXPLICIT_FOOD_LOG_CUE_RE.test(cleanClause);
     const hasFoodDetail = FOOD_DETAIL_RE.test(cleanClause);
+    const hasPortionCue = FOOD_PORTION_CUE_RE.test(cleanClause);
 
     if (!preset && !kcalMatch) {
       if (!hasFoodDetail) continue;
-      if (!hasMealPrefix && !hasDateContext) continue;
+      if (!hasMealPrefix && !hasDateContext && !hasPortionCue) continue;
     }
     // Avoid bare generic words like just "makan" or "kopi" without detail unless kcal is specified
     if (!preset && !kcalMatch && /^(?:makan|sarapan|minum|kopi|teh|jajan)$/i.test(cleanClause)) {
@@ -806,15 +810,18 @@ export function parseHealthChatMessage(
     if (/\b(?:rokok|udud|udut|sebat|batang)\b/i.test(lower)) {
       return { kind: "query_smoking", date: resolved };
     }
-    if (/\b(?:health|kesehatan|kalori|habit|tidur|harian)\b/i.test(lower)) {
+    if (
+      /\b(?:health|kesehatan|kalori|habit|tidur|harian)\b/i.test(lower) &&
+      !FOOD_DETAIL_RE.test(lower)
+    ) {
       return { kind: "query_summary", date: resolved };
     }
   }
 
-  // 3. Avoid hijacking conversational questions ("apakah rokok 3 batang bahaya?")
+  // 3. Avoid hijacking conversational questions ("apakah rokok 3 batang bahaya?", "berapa kalori martabak 3 biji")
   const looksLikeQuestion =
     text.includes("?") ||
-    /^(?:kenapa|mengapa|apakah|bagaimana|gimana|bolehkah|mending|tips|cara|efek|bahaya|normal)\b/i.test(
+    /^(?:kenapa|mengapa|apakah|bagaimana|gimana|bolehkah|mending|tips|cara|efek|bahaya|normal|berapa)\b/i.test(
       lower
     );
   if (looksLikeQuestion && !/\b(?:catat|log|masukin)\b/i.test(lower)) {

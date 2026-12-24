@@ -153,3 +153,27 @@ test("parseHealthChatMessage parses multi-domain marlong + smoking + bakmie + an
   assert.match(parsed.foodRequests[0].query, /kerupuk/i);
   assert.doesNotMatch(parsed.foodRequests[0].query, /andani|marlong|cash|semua/i);
 });
+
+test("parseHealthChatMessage auto-logs bare food + portion cues while skipping questions and opinions", () => {
+  const ref = new Date("2026-12-24T10:46:00+07:00");
+
+  const martabak = parseHealthChatMessage("martabak sapi keju 3 biji", ref);
+  assert.ok(martabak && martabak.kind === "log_actions");
+  assert.equal(martabak.primaryDate.isoDate, "2026-12-24");
+  assert.equal(martabak.foodRequests.length, 1);
+  assert.equal(martabak.foodRequests[0].query, "martabak sapi keju 3 biji");
+
+  const potong = parseHealthChatMessage("ayam goreng 2 potong", ref);
+  assert.ok(potong && potong.kind === "log_actions");
+  assert.equal(potong.foodRequests.length, 1);
+  assert.match(potong.foodRequests[0].query, /ayam goreng 2 potong/i);
+
+  const butir = parseHealthChatMessage("telur rebus 3 butir", ref);
+  assert.ok(butir && butir.kind === "log_actions");
+  assert.equal(butir.foodRequests.length, 1);
+
+  // Bare food mention without meal/date/portion cue, question, or opinion must NOT auto-log
+  assert.equal(parseHealthChatMessage("martabak sapi keju", ref), null);
+  assert.equal(parseHealthChatMessage("berapa kalori martabak sapi keju 3 biji", ref), null);
+  assert.equal(parseHealthChatMessage("martabak sapi keju 3 biji enak banget", ref), null);
+});
