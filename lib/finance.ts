@@ -1517,13 +1517,15 @@ export function computeReminders(
   },
   surplusDailyNow = 0,
   now: Date = new Date(),
-  cycleStartOverride?: Date
+  cycleStartOverride?: Date,
+  cycleEndOverride?: Date
 ): RemindersSummary {
   const wib = toWibParts(now);
   const todayKey = wibDateKey(now);
   const payday = Math.min(28, Math.max(1, Number(profile?.paydayDate) || 25));
   const cycleStartMonth = wib.date < payday ? wib.month - 1 : wib.month;
   const currentCycleStart = cycleStartOverride || fromWib(wib.year, cycleStartMonth, payday, 0, 0);
+  const currentCycleEnd = cycleEndOverride || fromWib(wib.year, cycleStartMonth + 1, payday, 0, 0);
 
   const upcomingBills: UpcomingBillItem[] = [];
   for (const fc of profile?.fixedCosts || []) {
@@ -1600,8 +1602,8 @@ export function computeReminders(
       return { ...d, ageDays, needsNag };
     });
 
-  const isPayday = wib.date === payday;
-  const isPrePaydaySurplusCheck = wib.date === (payday > 1 ? payday - 1 : 28);
+  const isPayday = todayKey === wibDateKey(currentCycleStart);
+  const isPrePaydaySurplusCheck = diffDaysWib(wibDateKey(currentCycleEnd), now) === 1;
   const monthlyFixedNeeded = (profile?.fixedCosts || [])
     .filter((fc) => !fc.activeFrom || todayKey >= fc.activeFrom)
     .reduce((a, fc) => a + (Number(fc.amount) || 0), 0);
@@ -1973,7 +1975,8 @@ export function buildFinanceOverview(params: {
     { paydayDate: payday, wallets, fixedCosts, debts, installments },
     remaining,
     now,
-    cycleStart
+    cycleStart,
+    cycleEnd
   );
   const paydayChecklistComputed = computePaydayChecklist(
     { paydayDate: payday, monthlyIncome: income, wallets, paydayPlan, paydayChecklist, wishlists },
@@ -3301,8 +3304,10 @@ export function buildReminderTelegramMessage(
     const billLines = activeBills
       .map((b) => `  • ${b.name}: *${formatRupiah(b.amount)}*`)
       .join("\n");
+    const paydayDayNum =
+      ov.cycle?.isEarlyPayday && ov.cycle.earlyPaydayDay ? ov.cycle.earlyPaydayDay : ov.paydayDate || 25;
     sections.push(
-      `🎉 *Hari Ini Gajian (Tgl ${ov.paydayDate || 25})!*\n` +
+      `🎉 *Hari Ini Gajian (Tgl ${paydayDayNum})!*\n` +
       `Sisihkan dulu kewajiban tetap *${formatRupiah(rem.monthlyFixedNeeded)}* sebelum belanja:\n${billLines}`
     );
   }

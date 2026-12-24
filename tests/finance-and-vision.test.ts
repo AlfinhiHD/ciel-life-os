@@ -772,6 +772,40 @@ test("early payday rolls cycle forward cleanly, resets prior-cycle paid bills, a
     ["tx_prev_dec16"]
   );
 
+  // Early payday day itself triggers payday reminder with Tgl 17
+  const ovDec17 = buildFinanceOverview({
+    isDemo: true,
+    profile: baseProfile,
+    transactions: txs,
+    now: new Date("2026-12-17T16:00:00+07:00"),
+  });
+  assert.equal(ovDec17.reminders.isPayday, true);
+  assert.equal(ovDec17.reminders.isPrePaydaySurplusCheck, false);
+  assert.match(buildReminderTelegramMessage(ovDec17, { onlyUrgent: true }).text, /Hari Ini Gajian \(Tgl 17\)/);
+
+  // Nominal H-1 (Dec 24) and nominal payday (Dec 25) stay quiet when early payday already happened
+  const ovDec24 = buildFinanceOverview({
+    isDemo: true,
+    profile: baseProfile,
+    transactions: txs,
+    now: new Date("2026-12-24T08:00:00+07:00"),
+  });
+  assert.equal(ovDec24.reminders.isPayday, false);
+  assert.equal(ovDec24.reminders.isPrePaydaySurplusCheck, false);
+
+  const ovDec25 = buildFinanceOverview({
+    isDemo: true,
+    profile: baseProfile,
+    transactions: txs,
+    now: new Date("2026-12-25T08:00:00+07:00"),
+  });
+  assert.equal(ovDec25.reminders.isPayday, false);
+  assert.equal(ovDec25.reminders.isPrePaydaySurplusCheck, false);
+  assert.doesNotMatch(
+    buildReminderTelegramMessage(ovDec25, { onlyUrgent: true }).text,
+    /Hari Ini Gajian|Besok Gajian/
+  );
+
   // Continuity past nominal Dec 25 boundary
   const ovDec26 = buildFinanceOverview({
     isDemo: true,
@@ -781,6 +815,16 @@ test("early payday rolls cycle forward cleanly, resets prior-cycle paid bills, a
   });
   assert.equal(ovDec26.cycle.key, "2027-01");
   assert.equal(ovDec26.cycle.rangeLabel, "17 Des – 25 Jan 2027");
+
+  // Actual H-1 next payday (Jan 24) triggers pre-payday surplus check
+  const ovJan24 = buildFinanceOverview({
+    isDemo: true,
+    profile: baseProfile,
+    transactions: txs,
+    now: new Date("2027-01-24T08:00:00+07:00"),
+  });
+  assert.equal(ovJan24.reminders.isPayday, false);
+  assert.equal(ovJan24.reminders.isPrePaydaySurplusCheck, true);
 
   // Normal reset on Jan 25
   const ovJan25 = buildFinanceOverview({
@@ -792,6 +836,8 @@ test("early payday rolls cycle forward cleanly, resets prior-cycle paid bills, a
   assert.equal(ovJan25.cycle.key, "2027-02");
   assert.equal(ovJan25.cycle.rangeLabel, "25 Jan – 25 Feb 2027");
   assert.equal(ovJan25.cycle.isEarlyPayday, false);
+  assert.equal(ovJan25.reminders.isPayday, true);
+  assert.equal(ovJan25.reminders.isPrePaydaySurplusCheck, false);
 
   // Non-salary income or <50% amount mentioning gajian must NOT trigger early payday
   const nonSalaryTxs: DiabloTransaction[] = [
@@ -832,6 +878,15 @@ test("early payday rolls cycle forward cleanly, resets prior-cycle paid bills, a
   });
   assert.equal(ovNoRollover.cycle.key, "2026-12");
   assert.equal(ovNoRollover.cycle.isEarlyPayday, false);
+
+  const ovNoRolloverDec24 = buildFinanceOverview({
+    isDemo: true,
+    profile: baseProfile,
+    transactions: nonSalaryTxs,
+    now: new Date("2026-12-24T08:00:00+07:00"),
+  });
+  assert.equal(ovNoRolloverDec24.reminders.isPayday, false);
+  assert.equal(ovNoRolloverDec24.reminders.isPrePaydaySurplusCheck, true);
 });
 
 test("fallbackAnalyzeMessage maps multi-domain marlong + smoking + bakmie + andani piutang on cash yesterday night", () => {
