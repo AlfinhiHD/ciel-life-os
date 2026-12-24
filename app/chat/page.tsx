@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AlertTriangle,
   Check,
@@ -24,6 +31,9 @@ import type {
   ChatTopic,
   DashboardSnapshot,
 } from "@/lib/types";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const TOPICS: Array<{ id: ChatTopic | "all"; label: string; desc: string }> = [
   { id: "all", label: "Semua", desc: "Gabungan 5 topic" },
@@ -256,10 +266,14 @@ export default function ChatPage() {
   const [busyMealAction, setBusyMealAction] = useState<string>("");
   const [savedActions, setSavedActions] = useState<Record<string, string>>({});
 
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messageListRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fetchSeqRef = useRef(0);
+  const pendingInstantScrollRef = useRef(true);
+  const prevTopicRef = useRef<ChatTopic | "all">(topic);
+  const prevIsDemoRef = useRef(false);
+  const instantLoadWindowUntilRef = useRef(0);
 
   const flashNotice = useCallback((msg: string) => {
     setNotice(msg);
@@ -361,6 +375,7 @@ export default function ChatPage() {
 
   const fetchChat = useCallback(async (selectedTopic: ChatTopic | "all") => {
     const reqSeq = ++fetchSeqRef.current;
+    pendingInstantScrollRef.current = true;
     setLoadingMessages(true);
     setLoadError("");
     try {
@@ -473,16 +488,50 @@ export default function ChatPage() {
     };
   }, [isDemo, topic]);
 
-  // Auto-scroll to latest message on load/append/sending
-  useEffect(() => {
+  const isDemoMode = Boolean(snapshot?.isDemo);
+
+  // Jump straight to bottom after loading chat; animate only subsequent updates
+  useIsomorphicLayoutEffect(() => {
+    if (prevTopicRef.current !== topic) {
+      prevTopicRef.current = topic;
+      pendingInstantScrollRef.current = true;
+      return;
+    }
+    if (loadingMessages) return;
+    const list = messageListRef.current;
+    if (!list) return;
+
+    if (pendingInstantScrollRef.current) {
+      pendingInstantScrollRef.current = false;
+      prevIsDemoRef.current = isDemoMode;
+      instantLoadWindowUntilRef.current = Date.now() + 2000;
+      list.scrollTop = list.scrollHeight;
+      return;
+    }
+
+    if (prevIsDemoRef.current !== isDemoMode) {
+      prevIsDemoRef.current = isDemoMode;
+      if (list.scrollHeight - list.scrollTop - list.clientHeight < 96) {
+        list.scrollTop = list.scrollHeight;
+      }
+      return;
+    }
+
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    bottomRef.current?.scrollIntoView({
-      behavior: reduced ? "auto" : "smooth",
-      block: "end",
-    });
-  }, [messages.length, topic, sending]);
+    if (reduced || typeof list.scrollTo !== "function") {
+      list.scrollTop = list.scrollHeight;
+    } else {
+      list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+    }
+  }, [loadingMessages, messages.length, topic, sending, isDemoMode]);
+
+  const snapLoadedImageToBottom = useCallback(() => {
+    if (Date.now() > instantLoadWindowUntilRef.current) return;
+    const list = messageListRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, []);
 
   // Auto-resize chat textarea up to ~5-6 lines
   useEffect(() => {
@@ -1262,7 +1311,16 @@ export default function ChatPage() {
             </div>
 
             {/* Scrollable Message Area */}
-            <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5">
+            <div
+              ref={messageListRef}
+              onWheel={() => {
+                instantLoadWindowUntilRef.current = 0;
+              }}
+              onTouchMove={() => {
+                instantLoadWindowUntilRef.current = 0;
+              }}
+              className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5"
+            >
               {loadingMessages ? (
                 <div className="space-y-3 py-2" aria-label="Memuat chat">
                   <div className="flex justify-end">
@@ -1341,6 +1399,7 @@ export default function ChatPage() {
                             <img
                               src={imgSrc}
                               alt="Media chat Telegram"
+                              onLoad={snapLoadedImageToBottom}
                               className="rounded-xl w-full max-h-48 object-cover border border-[var(--border-subtle)]"
                             />
                           ) : null}
@@ -1495,6 +1554,7 @@ export default function ChatPage() {
                           <img
                             src={imgSrc}
                             alt="Media balasan Ciel"
+                            onLoad={snapLoadedImageToBottom}
                             className="rounded-xl w-full max-h-48 object-cover border border-[var(--border-subtle)]"
                           />
                         ) : null}
@@ -1615,7 +1675,6 @@ export default function ChatPage() {
                   </article>
                 </div>
               ) : null}
-              <div ref={bottomRef} />
             </div>
 
             {/* Bottom Composer */}
